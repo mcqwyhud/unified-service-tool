@@ -124,10 +124,27 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: Create and push version tag
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_TAG="v$VERSION"
+          if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Tag $RELEASE_TAG already exists. Refusing to overwrite it." >&2
+            exit 1
+          fi
+          git tag -a "$RELEASE_TAG" "$GITHUB_SHA" -m "Release $RELEASE_TAG"
+          git push origin "refs/tags/$RELEASE_TAG"
       - name: Generate SHA-256 checksums
         shell: bash
         run: |
@@ -147,4 +164,4 @@ jobs:
             echo "Release $RELEASE_TAG already exists. Refusing to overwrite a published version." >&2
             exit 1
           fi
-          gh release create "$RELEASE_TAG" dist/* --title "$RELEASE_TAG" --generate-notes
+          gh release create "$RELEASE_TAG" dist/* --title "$RELEASE_TAG" --generate-notes --verify-tag
