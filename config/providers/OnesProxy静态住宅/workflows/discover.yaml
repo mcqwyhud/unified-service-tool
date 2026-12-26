@@ -15,7 +15,30 @@ input_schema:
           type: integer
           title: 使用天数
           enum: [30, 90, 180, 360]
-      required: [proxy_format, days]
+        region_code:
+          type: string
+          title: 供应商地区代码
+        bandwidth:
+          type: integer
+          title: 带宽 Mbps
+          minimum: 10
+          default: 10
+        bandwidth_country_code:
+          type: string
+          title: 国家 ISO 代码
+          description: 两位国家代码，用于采购国家匹配
+          minLength: 2
+          maxLength: 2
+        udp_status:
+          type: integer
+          title: UDP
+          enum: [0, 1]
+          default: 0
+        label_id:
+          type: integer
+          title: 业务标签 ID
+          minimum: 1
+      required: [proxy_format, days, bandwidth_country_code]
       additionalProperties: true
   required: [parameters]
   additionalProperties: false
