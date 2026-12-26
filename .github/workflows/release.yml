@@ -5,16 +5,7 @@ on:
     branches:
       - main
     paths:
-      - '**.go'
-      - '**/*.go'
-      - 'go.mod'
-      - 'go.sum'
       - 'VERSION'
-      - 'ust.example.yaml'
-      - 'config/**'
-      - 'install.sh'
-      - 'install.ps1'
-      - 'Makefile'
   workflow_dispatch:
 
 permissions:
@@ -154,13 +145,7 @@ jobs:
           set -euo pipefail
           RELEASE_TAG="v$VERSION"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "Release $RELEASE_TAG exists; replacing its generated assets in place."
-            gh release upload "$RELEASE_TAG" dist/* --clobber
-            gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | while IFS= read -r asset; do
-              case "$asset" in
-                unified-cloud-buyer_*|unified-service-tool_*|SHA256SUMS.txt) gh release delete-asset "$RELEASE_TAG" "$asset" --yes ;;
-              esac
-            done
-          else
-            gh release create "$RELEASE_TAG" dist/* --title "$RELEASE_TAG" --generate-notes
+            echo "Release $RELEASE_TAG already exists. Refusing to overwrite a published version." >&2
+            exit 1
           fi
+          gh release create "$RELEASE_TAG" dist/* --title "$RELEASE_TAG" --generate-notes
