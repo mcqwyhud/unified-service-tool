@@ -1,20 +1,6 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '**.go'
-      - '**/*.go'
-      - 'go.mod'
-      - 'go.sum'
-      - 'VERSION'
-      - 'ust.example.yaml'
-      - 'config/**'
-      - 'install.sh'
-      - 'install.ps1'
-      - 'Makefile'
-      - '.github/workflows/**'
   pull_request:
     paths:
       - '**.go'

@@ -290,7 +290,7 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
                         return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: errors.New("collected result exceeds 10000 items")}
                     }
                     for offerIndex, entry := range entries {
-                        if len(step.CollectItemFields) == 0 && len(step.CollectItemIDFrom) == 0 {
+                        if len(step.CollectItemFields) == 0 && len(step.CollectItemIDFrom) == 0 && len(step.CollectGroupBy) == 0 {
                             collected = append(collected, entry)
                             continue
                         }
