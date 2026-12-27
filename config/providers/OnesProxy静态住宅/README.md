@@ -19,7 +19,7 @@
 
 | UST operation | 官方 API | 用途 |
 |---|---|---|
-| discover | POST `/v1/openApi/openApiStaticGetVersionPrice` | 按代理格式、期限、带宽、UDP 和业务标签发现地区报价 |
+| discover | 组合工作流：自动调用 8 次 POST `/v1/openApi/openApiStaticGetVersionPrice` | 遍历 2 种代理格式 × 4 种期限，汇总完整地区报价目录 |
 | bandwidth_list | POST `/v1/openApi/openApiStaticGetBandwidths` | 带宽标签目录 |
 | label_list | POST `/v1/openApi/openApiStaticGetLabels` | 业务标签目录 |
 | purchase | POST `/v1/openApi/openApiStaticPurchaseNewIp` | 购买静态 IP |
