@@ -160,6 +160,7 @@ type Enrichment struct {
 type PaginationConfig struct {
 	Strategy string `yaml:"strategy"`
 	RequestLocation string `yaml:"request_location,omitempty"`
+	RequestValueType string `yaml:"request_value_type,omitempty"`
 	RequestParameter string `yaml:"request_parameter"`
 	NextTokenPath string `yaml:"next_token_path,omitempty"`
 	HasMorePath string `yaml:"has_more_path,omitempty"`
@@ -391,6 +392,7 @@ func (c Config) Validate() error {
 			if op.ResponseCollectionPath == "" || p.ResponseCollectionPath != op.ResponseCollectionPath || len(op.ResponseItemMapping) == 0 { return fmt.Errorf("operation %s: pagination response_collection_path must match response_collection_path and have response_item_mapping", name) }
 			if !validFieldPath(p.ResponseCollectionPath) || !validParameterName(p.RequestParameter) { return fmt.Errorf("operation %s: pagination requires a valid collection path and request_parameter", name) }
 			if p.RequestLocation != "" && p.RequestLocation != "query" && p.RequestLocation != "body" { return fmt.Errorf("operation %s: pagination request_location must be query or body", name) }
+			if p.RequestValueType != "" && p.RequestValueType != "string" && p.RequestValueType != "integer" { return fmt.Errorf("operation %s: pagination request_value_type must be string or integer", name) }
 			if p.RequestLocation == "body" && (op.Method != "POST" || (op.RequestFormat != "json" && op.RequestFormat != "form")) { return fmt.Errorf("operation %s: body pagination requires POST with json or form request_format", name) }
 			if p.RequestLocation == "body" {
 				for _, target := range []string{p.RequestParameter, p.PageSizeParameter} {
