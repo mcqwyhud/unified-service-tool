@@ -90,6 +90,14 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
 		return h.purchases.CallBusinessWorkflow(ctx, request.ProviderID, request.Workflow, request.Input)
+	case ToolProviderWorkflowGet:
+		var request struct {
+			ProviderID string `json:"provider_id"`
+			Workflow string `json:"workflow"`
+			IdempotencyKey string `json:"idempotency_key"`
+		}
+		if err := decode(input, &request); err != nil { return nil, err }
+		return h.purchases.GetBusinessWorkflow(ctx, request.ProviderID, request.Workflow, request.IdempotencyKey)
 	case ToolProviderWorkflowExecute:
 		var request struct {
 			ProviderID string          `json:"provider_id"`
