@@ -145,3 +145,117 @@ An auth profile may declare a `fields` array to describe its configuration form.
 The auth profile name and `credential_ref` are separate identifiers: `providers configure <provider-id> <profile-name> -` stores values under the profile's declared `credential_ref`, which is the key used when loading credentials. Never assume these names are equal.
 
 Credential updates are incremental. A configure request may contain only the fields being changed; omitted fields retain their saved values. This applies to header-based, Basic and other multi-field auth profiles. Required fields affect the provider's `config_status` (for example, `partial` or `not_configured`) but do not prevent saving the first field of a multi-field credential. Blank fields are omitted by the client and must not erase existing values.
+
+
+## 可配置认证
+
+传统认证类型继续兼容：`bearer`、`api_key`、`basic`、`headers` 和专用的 `alibaba_rpc`。其中 API Key 可放在 Header、Query 或 Form Body。需要多个自定义凭证字段或不同注入位置时，使用 `custom`；需要 HMAC 请求签名时，使用 `hmac`。
+
+### Custom：凭证字段与请求位置完全由 YAML 声明
+
+```yaml
+auth_profiles:
+  main:
+    type: custom
+    credential_ref: main
+    fields:
+      - name: api_key
+        label: API Key
+        type: secret
+        required: true
+      - name: tenant_id
+        label: Tenant ID
+        type: string
+        required: true
+    parameters:
+      - field: api_key
+        location: header
+        name: X-API-Key
+      - field: tenant_id
+        location: query
+        name: tenant_id
+```
+
+`parameters` 支持 `header`、`query`、`form`；每项可以设置 `prefix`、`suffix`。例如将 Authorization Header 设置为 `Bearer ` 前缀，或把多个凭证放入不同请求头。Form 注入要求该操作使用非 GET 的 `request_format: form`。凭证值保存在本地 credentials.yaml 的 `values` 对象中，字段名来自 `fields`；增量保存时保留未提交字段。不要把密钥写进 provider.yaml 或 workflow YAML。
+
+### HMAC：声明式签名
+
+```yaml
+auth_profiles:
+  main:
+    type: hmac
+    credential_ref: main
+    fields:
+      - name: client_id
+        label: Client ID
+        type: string
+        required: true
+      - name: client_secret
+        label: Client Secret
+        type: secret
+        required: true
+    parameters:
+      - field: client_id
+        location: header
+        name: X-Client-ID
+    signature:
+      algorithm: hmac-sha256
+      secret_field: client_secret
+      message_template: "{{.method}}|{{.path}}|{{.query}}|{{.unix_timestamp}}|{{.nonce}}|{{.body}}"
+      output_location: header
+      output_name: Authorization
+      prefix: "HMAC "
+      encoding: hex
+```
+
+支持 `hmac-sha1`、`hmac-sha256`、`hmac-sha512`；输出位置支持 Header 或 Query；编码支持 hex 或 base64。模板可引用 `.method`、`.path`、`.query`、`.body`、`.timestamp`、`.unix_timestamp`、`.nonce` 和 `.credentials.<field>`。签名原文必须按供应商官方文档精确配置；UST 不会猜测 canonical request 规则。
+
+OAuth2 Client Credentials 自动换取与刷新 Token、非 HMAC 的自定义签名算法及复杂挑战响应认证目前不属于上述配置能力；遇到这类协议必须先明确记录能力缺口，不得伪装成普通 API Key 或 HMAC。
+
+## 通用分页
+
+分页配置属于单次只读操作，分页数据在进入响应映射前聚合。支持 `next_token`、`cursor`、`page` 和 `offset`，并强制设置 `max_pages`、`max_items` 上限，防止异常响应导致无限请求或内存增长。
+
+```yaml
+pagination:
+  strategy: next_token
+  request_location: query # 默认 query；POST JSON/Form 可使用 body
+  request_parameter: NextToken
+  next_token_path: NextToken
+  page_size_parameter: MaxResults
+  page_size: 100
+  response_collection_path: InstanceTypes.InstanceType
+  max_pages: 100
+  max_items: 10000
+```
+
+当分页参数由 POST 请求体承载时，设置 `request_location: body`，操作必须使用 POST 和 JSON/Form 编码；UST 会保留原始请求体字段，并在每页请求中覆盖分页字段。响应集合路径必须与操作的 `response_collection_path` 一致。
+
+## 跨响应数组关联
+
+组合工作流支持纯数据 Join 步骤，不需要新增供应商 API 操作：
+
+```yaml
+steps:
+  - id: pools
+    operation: discover_pools
+  - id: prices
+    operation: discover_prices
+  - id: attach_prices
+    join:
+      left: steps.pools
+      right: steps.prices
+      left_keys: [pool_id]
+      right_keys: [pool_id]
+      type: left
+      cardinality: many
+      target: price_options
+output:
+  products: "{{steps.attach_prices}}"
+```
+
+Join 仅对两个已收集的对象数组做内存关联；关联键支持多个标量字段，按声明顺序组成复合键。类型支持 `left` 和 `inner`，基数支持 `one` 和 `many`。一对一遇到多个匹配会失败；缺失或 null 关联键会失败；一对多会将匹配数组写入 target。Join 不发起网络请求、不修改源数组，也不允许与操作、循环、重试、轮询或条件步骤混用。
+
+## 目录边界：供应商商品与平台商品
+
+UST 的 `products` 表示**当前供应商提供的商品目录**，不是下游平台面向用户销售的 Product。UST 只负责供应商 API 接入、字段标准化、供应商商品/SKU/报价整理；不决定商品是否上架、是否展示、平台售价或是否允许用户购买。总控可以选择、关联、组合或忽略任何供应商商品；一个供应商商品不必然对应一个平台销售商品，也不因 UST discover 返回结果而自动创建或公开平台商品。
