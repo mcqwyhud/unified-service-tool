@@ -114,6 +114,46 @@ try {
         New-Item -ItemType Directory -Path $destinationDirectory -Force | Out-Null
         if (!(Test-Path -LiteralPath $destination)) { Copy-Item -LiteralPath $_.FullName -Destination $destination }
     }
+    # Synchronize only provider directories shipped by this release. Provider directories
+    # not present in the package are user-defined and remain untouched; credentials.yaml
+    # and other runtime configuration are never replaced.
+    $sourceProviders = Join-Path $sourceConfig "providers"
+    if (Test-Path -LiteralPath $sourceProviders -PathType Container) {
+        $destinationProviders = Join-Path $destinationConfig "providers"
+        New-Item -ItemType Directory -Path $destinationProviders -Force | Out-Null
+        Get-ChildItem -LiteralPath $sourceProviders -Directory | ForEach-Object {
+            $providerName = $_.Name
+            $providerSource = $_.FullName
+            $providerTarget = Join-Path $destinationProviders $providerName
+            $providerStage = Join-Path $destinationProviders (".$providerName.update." + [guid]::NewGuid().ToString("N"))
+            $providerBackup = Join-Path $destinationProviders (".$providerName.backup." + [guid]::NewGuid().ToString("N"))
+            New-Item -ItemType Directory -Path $providerStage -Force | Out-Null
+            try {
+                Copy-Item -Path (Join-Path $providerSource "*") -Destination $providerStage -Recurse -Force
+                $hadProvider = Test-Path -LiteralPath $providerTarget
+                if ($hadProvider) { Move-Item -LiteralPath $providerTarget -Destination $providerBackup }
+                try {
+                    Move-Item -LiteralPath $providerStage -Destination $providerTarget
+                    if (Test-Path -LiteralPath $providerBackup) {
+                        Remove-Item -LiteralPath $providerBackup -Recurse -Force
+                    }
+                } catch {
+                    if (Test-Path -LiteralPath $providerTarget) {
+                        Remove-Item -LiteralPath $providerTarget -Recurse -Force
+                    }
+                    if (Test-Path -LiteralPath $providerBackup) {
+                        Move-Item -LiteralPath $providerBackup -Destination $providerTarget
+                    }
+                    throw
+                }
+            } finally {
+                if (Test-Path -LiteralPath $providerStage) {
+                    Remove-Item -LiteralPath $providerStage -Recurse -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+    }
+
     $runtimeConfig = Join-Path $InstallDir "ust.yaml"
     if (!(Test-Path -LiteralPath $runtimeConfig -PathType Leaf)) {
         Push-Location $InstallDir
