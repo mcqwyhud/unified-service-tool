@@ -181,7 +181,8 @@ func (s *Service) Renew(ctx context.Context, req RenewalRequest) (RenewalResult,
 	if err!=nil { return RenewalResult{},fmt.Errorf("get resource before renewal: %w",err) }
 	if resource.ID!=req.ResourceID || (resource.ProviderID!="" && resource.ProviderID!=req.ProviderID) { return RenewalResult{},errors.New("provider returned a mismatched resource identity") }
 	if !resource.Renewable { return RenewalResult{},errors.New("resource is not renewable") }
-	if resource.Status=="cancelled" || resource.Status=="deleted" || resource.Status=="terminated" { return RenewalResult{},errors.New("resource is not active") }
+	if strings.TrimSpace(resource.Status)=="" { return RenewalResult{},errors.New("resource has no normalized lifecycle status") }
+	if resource.Status=="cancelled" || resource.Status=="deleted" || resource.Status=="terminated" || resource.Status=="inactive" || resource.Status=="disabled" || resource.Status=="suspended" || resource.Status=="expired" || resource.Status=="stopped" || resource.Status=="offline" || resource.Status=="blocked" || resource.Status=="banned" || resource.Status=="failed" { return RenewalResult{},errors.New("resource is not active") }
 	if err:=ctx.Err(); err!=nil { return RenewalResult{},err }
 	if err:=s.store.MarkSubmitting(ctx,storeKey,record.OwnerToken); err!=nil { return RenewalResult{},err }
 	release=false
@@ -416,7 +417,13 @@ func (s *Service) RenewBatch(ctx context.Context, req BatchRenewalRequest) (Batc
 		if !resource.Renewable {
 			return BatchRenewalResult{}, fmt.Errorf("resource %s is not renewable", resourceID)
 		}
-		if resource.Status == "cancelled" || resource.Status == "deleted" || resource.Status == "terminated" {
+		if strings.TrimSpace(resource.Status) == "" {
+			return BatchRenewalResult{}, fmt.Errorf("resource %s has no normalized lifecycle status", resourceID)
+		}
+		if resource.Status == "cancelled" || resource.Status == "deleted" || resource.Status == "terminated" ||
+			resource.Status == "inactive" || resource.Status == "disabled" || resource.Status == "suspended" ||
+			resource.Status == "expired" || resource.Status == "stopped" || resource.Status == "offline" ||
+			resource.Status == "blocked" || resource.Status == "banned" || resource.Status == "failed" {
 			return BatchRenewalResult{}, fmt.Errorf("resource %s is not active", resourceID)
 		}
 	}
