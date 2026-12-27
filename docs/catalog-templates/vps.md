@@ -24,7 +24,7 @@
 - CPU、内存应使用统一英文 key；供应商原始字段名不得直接暴露为标准字段名。
 - 不得假定所有供应商都有磁盘、带宽、独立 IPv4 或地区列表。
 - 内存、磁盘、流量必须附带真实单位。当前映射不执行数值换算，不能把 GiB 数值直接标成 MiB。
-- purchase_price 使用通用采购价格结构，unit 应明确区分 hour、month 等计费周期。
+- 供应商采购成本统一放在 `attributes.purchase_price`，字段对象使用 `{label, type, value}`；币种和计价单位分别放在 `attributes.purchase_currency`、`attributes.purchase_unit`，也使用 `{label, type, value}`。计价单位应明确区分 hour、month 等周期。
 - 供应商未返回价格时省略 purchase_price，不得使用销售价格或虚构价格。
 
 ## 当前映射
