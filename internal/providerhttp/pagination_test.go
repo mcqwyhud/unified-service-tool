@@ -53,7 +53,7 @@ func TestRunOperationSupportsBoundedPaginationStrategies(t *testing.T) {
 				Strategy:tc.strategy, RequestParameter:tc.requestParameter,
 				NextTokenPath:tc.nextTokenPath, HasMorePath:tc.hasMorePath,
 				PageSizeParameter:"limit", PageSize:1, Start:tc.start,
-				ResponseCollectionPath:"items", MaxPages:3, MaxItems:10,
+				ResponseCollectionPath:"items", MaxPages:3, MaxItems:10, MaxTotalResponseBytes:1<<20,
 			}
 			cfg := providerconfig.Config{
 				SchemaVersion:"1",
@@ -88,7 +88,7 @@ func TestRunOperationPaginationFailsInsteadOfReturningPartialResults(t *testing.
 		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{host},Timeout:providerconfig.Duration(5*time.Second)},
 		Operations:map[string]providerconfig.Operation{
 			"discover":{Effect:"read",Method:"GET",Path:"/items",ResponseCollectionPath:"items",ResponseItemMapping:map[string]string{"id":"id"},Pagination:&providerconfig.PaginationConfig{
-				Strategy:"next_token",RequestParameter:"NextToken",NextTokenPath:"next",PageSize:1,ResponseCollectionPath:"items",MaxPages:5,MaxItems:10,
+				Strategy:"next_token",RequestParameter:"NextToken",NextTokenPath:"next",PageSize:1,ResponseCollectionPath:"items",MaxPages:5,MaxItems:10,MaxTotalResponseBytes:1<<20,
 			}},
 		},
 	}
