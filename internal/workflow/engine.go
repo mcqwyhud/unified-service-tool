@@ -14,7 +14,8 @@ import (
 // operation names; those are supplied by provider configuration.
 type Definition struct {
 	Version string `json:"version" yaml:"version"`
-	Steps   []Step `json:"steps" yaml:"steps"`
+	Steps   []Step         `json:"steps" yaml:"steps"`
+	Output  map[string]any `json:"output" yaml:"output"`
 }
 
 type Step struct {
@@ -62,7 +63,6 @@ type Authorize func(operation, effect string) error
 type Event struct {
 	StepID string
 	Status string
-	Result json.RawMessage
 	Err    error
 }
 
@@ -74,8 +74,7 @@ type Options struct {
 }
 
 type Result struct {
-	Outputs map[string]json.RawMessage `json:"outputs"`
-	Context map[string]any             `json:"context"`
+	Output any `json:"output"`
 }
 
 func (d Definition) Validate() error {
@@ -144,7 +143,7 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 		}
 	}
 	root := map[string]any{"input": initial, "steps": map[string]any{}}
-	outputs := map[string]json.RawMessage{}
+
 	for _, step := range definition.Steps {
 		if err := ctx.Err(); err != nil {
 			return Result{}, err
@@ -172,15 +171,16 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 			emit(options, Event{StepID: step.ID, Status: "failed", Err: err})
 			return Result{}, fmt.Errorf("workflow step %s: %w", step.ID, err)
 		}
-		outputs[step.ID] = append(json.RawMessage(nil), result...)
 		var decoded any
 		if err := json.Unmarshal(result, &decoded); err != nil {
 			return Result{}, fmt.Errorf("workflow step %s returned invalid JSON: %w", step.ID, err)
 		}
 		root["steps"].(map[string]any)[step.ID] = decoded
-		emit(options, Event{StepID: step.ID, Status: "succeeded", Result: result})
+		emit(options, Event{StepID: step.ID, Status: "succeeded"})
 	}
-	return Result{Outputs: outputs, Context: root}, nil
+	finalOutput, err := render(definition.Output, root)
+	if err != nil { return Result{}, fmt.Errorf("workflow output: %w", err) }
+	return Result{Output: finalOutput}, nil
 }
 
 func runStep(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, error) {
