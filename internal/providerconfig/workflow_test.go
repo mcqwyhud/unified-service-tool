@@ -64,3 +64,23 @@ func TestBusinessWorkflowRejectsUnknownOperationAndIgnoredWriteFailure(t *testin
 	}
 	if err := base.Validate(); err == nil { t.Fatal("expected non-read on_error continue rejection") }
 }
+
+func TestPurchaseBusinessWorkflowAllowsOnlyOnePurchaseWrite(t *testing.T) {
+	cfg := Config{
+		SchemaVersion:"1",
+		Provider:Provider{ID:"demo",Name:"Demo"},
+		API:API{BaseURL:"https://api.example.test",AllowedHosts:[]string{"api.example.test"},Timeout:Duration(10_000_000_000)},
+		Operations:map[string]Operation{
+			"purchase":{Effect:"write",Method:"POST",Path:"/purchase"},
+			"balance":{Effect:"read",Method:"GET",Path:"/balance"},
+		},
+		Workflows:map[string]workflow.Definition{
+			"purchase":{Version:"1",Steps:[]workflow.Step{
+				{ID:"submit1",Operation:"purchase"},
+				{ID:"submit2",Operation:"purchase"},
+			},Output:map[string]any{"ok":true}},
+		},
+	}
+	if err := cfg.Validate(); err == nil { t.Fatal("expected duplicate purchase writes to be rejected") }
+}
+
