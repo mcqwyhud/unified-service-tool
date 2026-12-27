@@ -167,6 +167,8 @@ func TestForEachStaticValuesCollectsNestedOfferArrays(t *testing.T) {
 			ForEachValues: combinations,
 			Input: map[string]any{"parameters": "{{item}}"},
 			Collect: "offers",
+			CollectItemFields: map[string]string{"attributes.proxy_format.value":"item.proxy_format","attributes.term_days.value":"item.days"},
+			CollectItemIDFrom: []string{"item.proxy_format","item.days","offer.id"},
 		}},
 		Output: map[string]any{"offers": "{{steps.discover}}"},
 	}
@@ -178,6 +180,13 @@ func TestForEachStaticValuesCollectsNestedOfferArrays(t *testing.T) {
 	if err := json.Unmarshal(encoded, &output); err != nil { t.Fatal(err) }
 	if len(runner.calls) != 8 { t.Fatalf("expected 8 provider calls, got %d", len(runner.calls)) }
 	if len(output.Offers) != 16 { t.Fatalf("expected 16 flattened offers, got %d: %s", len(output.Offers), encoded) }
+	if output.Offers[0]["id"] != "StaticNativeISPIP:30:region-a" {
+		t.Fatalf("expected combination-specific offer id, got %#v", output.Offers[0]["id"])
+	}
+	attributes := output.Offers[0]["attributes"].(map[string]any)
+	if attributes["proxy_format"].(map[string]any)["value"] != "StaticNativeISPIP" || attributes["term_days"].(map[string]any)["value"] != float64(30) {
+		t.Fatalf("expected iteration parameters to be attached to each offer, got %#v", attributes)
+	}
 	var firstInput map[string]any
 	if err := json.Unmarshal(runner.inputs[0], &firstInput); err != nil { t.Fatal(err) }
 	parameters := firstInput["parameters"].(map[string]any)
