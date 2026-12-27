@@ -2,9 +2,6 @@ schema_version: "1"
 provider:
   id: rainproxy
   name: Rainproxy
-  categories:
-    - proxy.residential.static
-  max_quantity: 500
 api:
   base_url: https://b2.rainproxy.io/api/v1
   allowed_hosts:

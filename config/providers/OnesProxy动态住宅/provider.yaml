@@ -2,9 +2,6 @@ schema_version: "1"
 provider:
   id: onesproxy-dynamic
   name: OnesProxy动态住宅
-  categories:
-    - proxy.residential.dynamic
-  max_quantity: 1
 api:
   base_url: https://thirdapi.onesproxy.com
   allowed_hosts:
