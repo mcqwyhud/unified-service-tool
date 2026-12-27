@@ -321,9 +321,6 @@ func (p *Provider) Purchase(ctx context.Context, request purchase.Request, offer
 
 // CallWorkflow executes a configured read workflow without adding a provider-specific Go method.
 func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
-	if operationName == "resource_get" {
-		return nil, fmt.Errorf("operation %q uses a dedicated business tool", operationName)
-	}
 	operation, ok := p.config.Operations[operationName]
 	if !ok {
 		return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName)
@@ -337,7 +334,7 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 		if err := json.Unmarshal(input, &cacheEnvelope); err != nil { return nil, fmt.Errorf("decode cache policy: %w", err) }
 		if cacheEnvelope.Cache.Mode != "" { cacheMode = cacheEnvelope.Cache.Mode }
 	}
-	if cacheMode != purchase.CachePrefer && cacheMode != purchase.CacheRefresh && cacheMode != purchase.CacheBypass { return nil, fmt.Errorf("unsupported discover cache mode %q", cacheMode) }
+	if cacheMode != purchase.CachePrefer && cacheMode != purchase.CacheRefresh && cacheMode != purchase.CacheBypass { return nil, fmt.Errorf("unsupported workflow cache mode %q", cacheMode) }
 	var inputValue any = map[string]any{}
 	if len(input) > 0 && string(input) != "null" {
 		if err := json.Unmarshal(input, &inputValue); err != nil {
@@ -350,9 +347,9 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 	}
 	key, keyErr := cacheKey("workflow-"+operationName, inputValue)
 	if keyErr != nil { return nil, keyErr }
-	if operationName == "discover" && cacheMode == purchase.CachePrefer {
+	if cacheMode == purchase.CachePrefer {
 		var cached json.RawMessage
-		if ok, readErr := p.readCache(key, "workflow-discover", &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
+		if ok, readErr := p.readCache(key, "workflow-"+operationName, &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
 	}
 	// Read-only discover is also exposed here for administrator catalog synchronization.
 	// The same parameters object is available as both request.parameters (discover templates)
@@ -374,8 +371,8 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 	body, err := normalizeResponse(operation, response.Body, true)
 	if err != nil { return nil, fmt.Errorf("map workflow %s response: %w", operationName, err) }
 	result := json.RawMessage(body)
-	if operationName == "discover" && (cacheMode == purchase.CachePrefer || cacheMode == purchase.CacheRefresh) {
-		if err := p.writeCache(key, "workflow-discover", inputValue, result); err != nil { return nil, fmt.Errorf("save discover cache: %w", err) }
+	if cacheMode == purchase.CachePrefer || cacheMode == purchase.CacheRefresh {
+		if err := p.writeCache(key, "workflow-"+operationName, inputValue, result); err != nil { return nil, fmt.Errorf("save workflow cache: %w", err) }
 	}
 	return result, nil
 }
