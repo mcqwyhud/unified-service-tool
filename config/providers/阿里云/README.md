@@ -4,14 +4,14 @@
 
 ## 已配置操作
 
-- `discover`：按 `input.requirements.region` 发现 ECS 实例规格，最终通过组合工作流输出标准 `products`；当前接口未返回采购价格。该 API 只查询规格信息，不代表指定地域可购买，且未配置自动分页时默认最多返回前 100 条；调用方不得将此目录当作实时库存承诺。
+- `discover`：按 `input.requirements.region` 发现 ECS 实例规格，最终通过组合工作流输出标准 `products`；使用 NextToken/MaxResults 自动分页（每页 100 条，最多 100 页/10000 条）；当前接口未返回采购价格。该 API 只查询规格信息，不代表指定地域可购买；调用方不得将此目录当作实时库存承诺。
 - `purchase`：创建按量付费 ECS 实例。
 - `resource_get`：按实例 ID 查询实例属性。
 - `release`：释放实例。
 
 ## 目录边界
 
-`DescribeInstanceTypes` 返回实例规格参数，不检查指定地域的可购买库存；官方建议通过 `DescribeAvailableResource` 查询地域可售资源。本配置暂未加入该查询，因此 discover 结果只表示规格信息，不代表当前可购买。官方接口默认只返回最多 100 条；UST 当前没有在此配置中自动追踪 `NextToken`，大于 100 条时可能不完整。
+`DescribeInstanceTypes` 返回实例规格参数，不检查指定地域的可购买库存；官方建议通过 `DescribeAvailableResource` 查询地域可售资源。本配置暂未加入该查询，因此 discover 结果只表示规格信息，不代表当前可购买。UST 通过 `NextToken` 和 `MaxResults` 自动遍历分页；每页最多 100 条，配置上限为 100 页/10000 条。若分页请求失败、令牌重复或达到上限但仍有下一页，整个 discover 失败，不会返回部分目录。
 
 ## 实例查询返回信息
 
