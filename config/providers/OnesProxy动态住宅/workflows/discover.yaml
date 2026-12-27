@@ -27,6 +27,7 @@ response_item_mapping:
   attributes.traffic_gib.value: gigabyte
   attributes.duration_days.value: days
   attributes.purchase_price.value: per_proxy_price
+  attributes.setup_fee.value: set_up_fee
 response_item_defaults:
   attributes.price_role.label: 价格角色
   attributes.price_role.type: string

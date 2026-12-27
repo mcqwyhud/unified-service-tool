@@ -30,6 +30,7 @@ steps:
       - attributes.traffic_gib
       - attributes.duration_days
       - attributes.purchase_price
+      - attributes.setup_fee
       - attributes.purchase_currency
       - attributes.purchase_unit
       - attributes.price_role
@@ -43,6 +44,7 @@ steps:
       specs.traffic_gib: offer.attributes.traffic_gib.value
       specs.duration_days: offer.attributes.duration_days.value
       purchase_price: offer.attributes.purchase_price
+      setup_fee: offer.attributes.setup_fee
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit
       price_role: offer.attributes.price_role
