@@ -1,15 +1,15 @@
 {
   "proxy_type": "StaticResidentialProxy",
-  "proxy_format": "{{request.parameters.proxy_format}}",
+  "proxy_format": "{{input.parameters.proxy_format}}",
   "buy_data": [
     {
-      "country_code": "{{request.parameters.country_code}}",
-      "count": "{{request.quantity}}"
+      "country_code": "{{input.parameters.country_code}}",
+      "count": "{{input.quantity}}"
     }
   ],
-  "days": "{{request.parameters.days}}",
+  "days": "{{input.parameters.days}}",
   "auto_extend": -1,
-  "bandwidth": "{{request.parameters.bandwidth?}}",
-  "label_id": "{{request.parameters.label_id?}}",
-  "udp_status": "{{request.parameters.udp_status?}}"
+  "bandwidth": "{{input.parameters.bandwidth?}}",
+  "label_id": "{{input.parameters.label_id?}}",
+  "udp_status": "{{input.parameters.udp_status?}}"
 }

@@ -1,10 +1,10 @@
 {
-  "RegionId": "{{request.requirements.region}}",
-  "ImageId": "{{request.parameters.image_id}}",
-  "InstanceType": "{{offer.product_id}}",
-  "SecurityGroupId": "{{request.parameters.security_group_id}}",
-  "VSwitchId": "{{request.parameters.vswitch_id}}",
+  "RegionId": "{{input.requirements.region}}",
+  "ImageId": "{{input.parameters.image_id}}",
+  "InstanceType": "{{input.offer.product_id}}",
+  "SecurityGroupId": "{{input.parameters.security_group_id}}",
+  "VSwitchId": "{{input.parameters.vswitch_id}}",
   "InstanceChargeType": "PostPaid",
-  "InternetMaxBandwidthOut": "{{request.parameters.internet_max_bandwidth_out?}}",
+  "InternetMaxBandwidthOut": "{{input.parameters.internet_max_bandwidth_out?}}",
   "Amount": "1"
 }

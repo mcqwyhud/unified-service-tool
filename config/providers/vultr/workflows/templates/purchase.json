@@ -1,11 +1,11 @@
 {
-  "region": "{{request.requirements.region}}",
-  "plan": "{{offer.product_id}}",
-  "os_id": "{{request.parameters.os_id?}}",
-  "snapshot_id": "{{request.parameters.snapshot_id?}}",
-  "enable_ipv6": "{{request.parameters.enable_ipv6?}}",
-  "sshkey_id": "{{request.parameters.ssh_key_ids?}}",
-  "user_data": "{{request.parameters.user_data?}}",
-  "label": "{{request.parameters.label?}}",
-  "tag": "{{request.parameters.tag?}}"
+  "region": "{{input.requirements.region}}",
+  "plan": "{{input.offer.product_id}}",
+  "os_id": "{{input.parameters.os_id?}}",
+  "snapshot_id": "{{input.parameters.snapshot_id?}}",
+  "enable_ipv6": "{{input.parameters.enable_ipv6?}}",
+  "sshkey_id": "{{input.parameters.ssh_key_ids?}}",
+  "user_data": "{{input.parameters.user_data?}}",
+  "label": "{{input.parameters.label?}}",
+  "tag": "{{input.parameters.tag?}}"
 }
