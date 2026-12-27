@@ -57,13 +57,13 @@ Linux / macOS（需要 curl 和 Python 3）：
 curl --retry 3 --retry-delay 2 -fsSL "https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.sh?ref=main" | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["content"]).decode(),end="")' | sh
 ```
 
-Windows（CMD 和 PowerShell 使用同一条命令；需要 Windows 自带的 certutil 和 Windows PowerShell 5.1 或更新版本）：
+Windows（在 PowerShell 5.1 或更新版本中执行）：
 
-```cmd
-cmd.exe /c "certutil -urlcache -split -f https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.cmd ust-install.cmd && call ust-install.cmd"
+```powershell
+irm https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.ps1 | iex
 ```
 
-这条命令在 Windows CMD 和 PowerShell 中均可原样执行。它通过 CMD 下载并启动 `install.cmd`，再由该脚本调用唯一的安装实现 `install.ps1`。安装程序会通过 GitHub API 匿名获取公开 Release 和对应平台安装包，校验 SHA-256，并保留已有配置、凭证和运行数据；无需登录或配置 GitHub Token。
+安装程序会通过 GitHub API 匿名获取最新正式 Release 和对应平台安装包，校验 SHA-256，并保留已有配置、凭证和运行数据；无需登录或配置 GitHub Token。
 ## CLI
 
 ```sh
