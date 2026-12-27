@@ -11,6 +11,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"text/template"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -264,10 +265,18 @@ func (c Config) Validate() error {
 		case "headers":
 		case "custom", "hmac", "oauth2_client_credentials":
 			if len(auth.Fields)==0 { return fmt.Errorf("auth profile %q: %s auth requires credential fields", name, auth.Type) }
+			if auth.Type!="hmac" && auth.Signature!=nil { return fmt.Errorf("auth profile %q: signature is only valid for hmac auth", name) }
+			if auth.Type!="oauth2_client_credentials" && auth.OAuth2!=nil { return fmt.Errorf("auth profile %q: oauth2 settings are only valid for oauth2_client_credentials auth", name) }
 			declared := map[string]CredentialField{}
 			for _, field := range auth.Fields { declared[field.Name] = field }
+			seenParameters := map[string]bool{}
 			for i, parameter := range auth.Parameters {
-				if _, exists := declared[parameter.Field]; !exists { return fmt.Errorf("auth profile %q: parameter %d references undeclared field %q", name, i, parameter.Field) }
+				field, exists := declared[parameter.Field]
+				if !exists { return fmt.Errorf("auth profile %q: parameter %d references undeclared field %q", name, i, parameter.Field) }
+				if !field.Required { return fmt.Errorf("auth profile %q: injected credential field %q must be required", name, parameter.Field) }
+				targetKey := parameter.Location + ":" + strings.ToLower(parameter.Name)
+				if seenParameters[targetKey] { return fmt.Errorf("auth profile %q: duplicate auth parameter target %q", name, targetKey) }
+				seenParameters[targetKey] = true
 				switch parameter.Location {
 				case "header": if !validAuthParameterHeader(parameter.Name) { return fmt.Errorf("auth profile %q: invalid auth header name %q", name, parameter.Name) }
 				case "query", "form": if !validParameterName(parameter.Name) { return fmt.Errorf("auth profile %q: invalid auth parameter name %q", name, parameter.Name) }
@@ -282,6 +291,7 @@ func (c Config) Validate() error {
 				if field, ok := declared[sig.SecretField]; !ok || field.Type!="secret" || !field.Required { return fmt.Errorf("auth profile %q: hmac secret_field must reference a required secret credential field", name) }
 				if sig.Algorithm!="hmac-sha1" && sig.Algorithm!="hmac-sha256" && sig.Algorithm!="hmac-sha512" { return fmt.Errorf("auth profile %q: unsupported HMAC algorithm %q", name, sig.Algorithm) }
 				if strings.TrimSpace(sig.MessageTemplate)=="" { return fmt.Errorf("auth profile %q: hmac message_template is required", name) }
+				if _, parseErr := template.New("provider-hmac").Option("missingkey=error").Parse(sig.MessageTemplate); parseErr != nil { return fmt.Errorf("auth profile %q: invalid hmac message_template: %w", name, parseErr) }
 				if sig.OutputLocation=="header" { if !validAuthParameterHeader(sig.OutputName) { return fmt.Errorf("auth profile %q: invalid HMAC output header", name) } } else if sig.OutputLocation=="query" { if !validParameterName(sig.OutputName) { return fmt.Errorf("auth profile %q: invalid HMAC output query parameter", name) } } else { return fmt.Errorf("auth profile %q: HMAC output_location must be header or query", name) }
 				if sig.Encoding!="hex" && sig.Encoding!="base64" { return fmt.Errorf("auth profile %q: HMAC encoding must be hex or base64", name) }
 			}
@@ -298,7 +308,11 @@ func (c Config) Validate() error {
 				if oauth.ScopeField!="" { if field, ok := declared[oauth.ScopeField]; !ok || field.Type!="string" { return fmt.Errorf("auth profile %q: oauth2 scope_field must reference a string credential field", name) } }
 				if !validFieldPath(oauth.AccessTokenPath) { return fmt.Errorf("auth profile %q: oauth2 access_token_path is invalid", name) }
 				if oauth.ExpiresInPath!="" && !validFieldPath(oauth.ExpiresInPath) { return fmt.Errorf("auth profile %q: oauth2 expires_in_path is invalid", name) }
-				for parameter, fieldName := range oauth.RequestParameters { if !validParameterName(parameter) { return fmt.Errorf("auth profile %q: invalid oauth2 request parameter %q", name, parameter) }; if _, ok := declared[fieldName]; !ok { return fmt.Errorf("auth profile %q: oauth2 request parameter references unknown field %q", name, fieldName) } }
+				for parameter, fieldName := range oauth.RequestParameters {
+					if !validParameterName(parameter) || parameter=="grant_type" || parameter=="client_id" || parameter=="client_secret" || parameter=="scope" { return fmt.Errorf("auth profile %q: invalid or reserved oauth2 request parameter %q", name, parameter) }
+					field, ok := declared[fieldName]
+					if !ok || !field.Required { return fmt.Errorf("auth profile %q: oauth2 request parameter references an unknown or non-required field %q", name, fieldName) }
+				}
 			}
 		default:
 			return fmt.Errorf("auth profile %q: unsupported auth type %q",name,auth.Type)
@@ -417,7 +431,18 @@ func (c Config) Validate() error {
 		if op.ResponseCollectionName!="" && !validFieldPath(op.ResponseCollectionName) { return fmt.Errorf("operation %s: invalid response_collection_name",name) }
 		if op.AuthProfile!="" {
 			auth:=c.AuthProfiles[op.AuthProfile]
-			for _, parameter := range auth.Parameters { if parameter.Location=="form" && (op.RequestFormat!="form" || op.Method=="GET") { return fmt.Errorf("operation %s: custom form authentication requires a non-GET form request", name) } }
+			for _, parameter := range auth.Parameters {
+				if parameter.Location=="form" && (op.RequestFormat!="form" || op.Method=="GET") { return fmt.Errorf("operation %s: custom form authentication requires a non-GET form request", name) }
+				switch parameter.Location {
+				case "header": for header := range op.HeaderMapping { if strings.EqualFold(header, parameter.Name) { return fmt.Errorf("operation %s: auth header %q conflicts with header_mapping", name, parameter.Name) } }
+				case "query": if _, exists := op.QueryMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth query %q conflicts with query_mapping", name, parameter.Name) }
+				case "form": if _, exists := op.RequestMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth form field %q conflicts with request_mapping", name, parameter.Name) }; if _, exists := op.OptionalRequestMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth form field %q conflicts with optional_request_mapping", name, parameter.Name) }
+				}
+			}
+			if auth.Type=="hmac" && auth.Signature!=nil {
+				if auth.Signature.OutputLocation=="header" { for header := range op.HeaderMapping { if strings.EqualFold(header, auth.Signature.OutputName) { return fmt.Errorf("operation %s: HMAC output header conflicts with header_mapping", name) } } }
+				if auth.Signature.OutputLocation=="query" { if _, exists := op.QueryMapping[auth.Signature.OutputName]; exists { return fmt.Errorf("operation %s: HMAC output query conflicts with query_mapping", name) } }
+			}
 			if auth.Type=="alibaba_rpc" {
 				if op.RPCAction=="" || op.RPCVersion=="" { return fmt.Errorf("operation %s: alibaba_rpc requires rpc_action and rpc_version",name) }
 				if op.Method!="GET" && op.RequestFormat!="form" { return fmt.Errorf("operation %s: alibaba_rpc write operations require request_format form",name) }
