@@ -31,7 +31,7 @@ response_enrichments 可配置只读 HTTP 查询。查询参数可引用 input �
 
 ## 供应商统一目录映射
 
-供应商 discover workflow 可以使用 response_item_mapping 将原始字段映射到统一目录字段，并通过 response_item_defaults 补充稳定的 label、type、unit、template 等静态元数据。需要额外请求才能获得的报价或地区信息，可使用 response_enrichments。
+供应商 discover workflow 可以使用 response_item_mapping 将原始字段映射到统一目录字段，并通过 response_item_defaults 补充稳定的 label、type、unit、template 等静态元数据。需要额外请求才能获得的报价或地区信息，可使用 response_enrichments。供 SUI-Master 使用的目录发现必须设置 `response_collection_name: offers`，使响应顶层集合名统一为 `offers`。采购成本统一映射到 `attributes.purchase_price`、`attributes.purchase_currency`、`attributes.purchase_unit`，不得放在目录项目顶层。
 
 目录字段规范、四种资源模板以及当前供应商映射情况见 [供应商统一目录模板](CATALOG_TEMPLATES.md)。该模板目前是文档约定，不是运行时模板加载、继承或校验机制；不需要修改 UST 执行引擎。每个独立可采购 offer 对应一个目录项目，不要求按商品 ID 聚合 SKU。
 
