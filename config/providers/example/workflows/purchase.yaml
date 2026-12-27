@@ -1,3 +1,26 @@
+input_schema:
+  type: object
+  title: 示例供应商采购参数
+  properties:
+    requirements:
+      type: object
+      title: 产品要求
+      properties: {}
+      additionalProperties: true
+    parameters:
+      type: object
+      title: 扩展参数
+      properties:
+        metadata:
+          type: object
+          title: 自定义元数据
+          properties: {}
+          additionalProperties: true
+        callback_url:
+          type: string
+          title: 回调地址
+      additionalProperties: false
+  additionalProperties: false
 effect: write
 method: POST
 path: /v1/orders

@@ -1,3 +1,24 @@
+input_schema:
+  type: object
+  title: 阿里云域名注册参数
+  properties:
+    parameters:
+      type: object
+      title: 域名注册参数
+      properties:
+        domain_name: {type: string, title: 注册域名}
+        registrant_profile_id: {type: integer, title: 实名认证信息模板 ID}
+        subscription_duration:
+          type: integer
+          title: 注册年限
+          minimum: 1
+          maximum: 10
+        enable_domain_proxy: {type: boolean, title: 启用域名隐私保护}
+        permit_premium_activation: {type: boolean, title: 允许注册白金词}
+      required: [domain_name, registrant_profile_id]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
 effect: write
 method: POST
 path: /

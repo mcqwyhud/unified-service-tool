@@ -1,3 +1,40 @@
+input_schema:
+  type: object
+  title: 静态住宅采购参数
+  properties:
+    parameters:
+      type: object
+      title: 采购参数
+      properties:
+        proxy_format:
+          type: string
+          title: 代理格式
+          enum: [StaticNativeISPIP, StaticBroadcastISPIP]
+        country_code:
+          type: string
+          title: 国家 ISO 代码
+          minLength: 2
+          maxLength: 2
+        days:
+          type: integer
+          title: 使用天数
+          enum: [30, 90, 180, 360]
+        bandwidth:
+          type: integer
+          title: 带宽 Mbps
+          minimum: 10
+        label_id:
+          type: integer
+          title: 业务标签 ID
+          minimum: 1
+        udp_status:
+          type: integer
+          title: UDP
+          enum: [0, 1]
+      required: [proxy_format, country_code, days]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
 effect: write
 method: POST
 path: /v1/openApi/openApiStaticPurchaseNewIp
