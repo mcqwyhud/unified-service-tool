@@ -498,7 +498,7 @@ func applyOutputFieldMetadata(output any, metadata map[string]FieldMetadata) {
 			continue
 		}
 		if field.Placement == "sku_spec" { section = "specs" }
-		applyOutputFieldMetadataAt(output, parts, field)
+		applyOutputFieldMetadataAt(output, parts, section, field)
 	}
 }
 
@@ -523,7 +523,7 @@ func applyOutputMetadataToOwners(source any, ownerPath []string, fieldName, sect
 	applyOutputMetadataToOwners(value, ownerPath[1:], fieldName, section, field)
 }
 
-func applyOutputFieldMetadataAt(source any, parts []string, field FieldMetadata) {
+func applyOutputFieldMetadataAt(source any, parts []string, section string, field FieldMetadata) {
 	if len(parts) == 0 { return }
 	part := parts[0]
 	iterate := strings.HasSuffix(part, "[]")
@@ -535,11 +535,11 @@ func applyOutputFieldMetadataAt(source any, parts []string, field FieldMetadata)
 	if iterate {
 		items, ok := value.([]any)
 		if !ok { return }
-		for _, item := range items { applyOutputFieldMetadataAt(item, parts[1:], field) }
+		for _, item := range items { applyOutputFieldMetadataAt(item, parts[1:], section, field) }
 		return
 	}
-	if len(parts) > 1 { applyOutputFieldMetadataAt(value, parts[1:], field); return }
-	attachOutputFieldMetadata(object, key, "attributes", field)
+	if len(parts) > 1 { applyOutputFieldMetadataAt(value, parts[1:], section, field); return }
+	attachOutputFieldMetadata(object, key, section, field)
 }
 
 func attachOutputFieldMetadata(owner any, fieldName, section string, field FieldMetadata) {
