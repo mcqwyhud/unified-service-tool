@@ -55,7 +55,7 @@
 1. 阅读 [目录模板索引](CATALOG_TEMPLATES.md)，根据供应商实际资源类型选择模板。
 2. **必须打开并完整阅读所选模板文件**，以该文件中的字段、类型、单位和约束为准；不能只看索引或凭模板名称推断字段。
 3. 将每条可独立选择、报价或采购的 offer 映射为一个独立目录项目，不强制按商品 ID 聚合 SKU。
-4. 使用 UST 当前支持的响应映射能力输出符合模板约定的 JSON。
+4. 使用 UST 当前支持的响应映射能力输出符合模板约定的 JSON；供 SUI-Master 使用时，必须将集合名设置为 `response_collection_name: offers`。采购成本放入 `attributes.purchase_price`、`attributes.purchase_currency`、`attributes.purchase_unit`。
 5. 如果现有模板无法准确表达供应商资源，先说明差异；不要自行发明模板字段或擅自改变已有字段语义。
 
 目录模板是文档定义的数据规范，不是 UST 运行时加载的模板引擎。供应商 workflow 通过现有 mapping、defaults 和 enrichments 配置输出规范化 JSON。价格、可用状态及属性均须依据供应商真实响应和已确认的语义，不得伪造。
