@@ -7,12 +7,30 @@ response_collection_path: isps
 response_item_mapping:
   id: pool
   product_id: pool
+  name: pool
   available: in_stock
-  attributes.isp: isp
-  attributes.country: country
-  attributes.asn: asn
-  attributes.cities: cities
-  attributes.available_days: days
+  attributes.resource_pool.value: pool
+  attributes.isp.value: isp
+  attributes.country.value: country
+  attributes.asn.value: asn
+  attributes.cities.value: cities
+  attributes.duration_days.value: days
+response_item_defaults:
+  template: residential_ip
+  type: residential_ip
+  attributes.resource_pool.label: 资源池
+  attributes.resource_pool.type: string
+  attributes.isp.label: ISP
+  attributes.isp.type: string
+  attributes.country.label: 国家
+  attributes.country.type: string
+  attributes.asn.label: ASN
+  attributes.asn.type: string
+  attributes.cities.label: 城市
+  attributes.cities.type: array
+  attributes.duration_days.label: 可用天数
+  attributes.duration_days.type: number
+  attributes.duration_days.unit: 天
 auth_profile: main
 success_status: [200]
 max_response_bytes: 4194304
