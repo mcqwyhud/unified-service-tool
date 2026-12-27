@@ -357,9 +357,19 @@ func (c Config) Validate() error {
 					if _, exists := op.OptionalRequestMapping[target]; exists { return fmt.Errorf("operation %s: body pagination parameter %q conflicts with optional_request_mapping", name, target) }
 				}
 			}
-			if _, exists := op.QueryMapping[p.RequestParameter]; exists { return fmt.Errorf("operation %s: pagination request_parameter conflicts with query_mapping", name) }
+			if _, exists := op.QueryMapping[p.RequestParameter]; exists && (p.RequestLocation == "" || p.RequestLocation == "query") { return fmt.Errorf("operation %s: pagination request_parameter conflicts with query_mapping", name) }
+			if p.RequestLocation == "body" {
+				if _, exists := op.RequestMapping[p.RequestParameter]; exists { return fmt.Errorf("operation %s: pagination request_parameter conflicts with request_mapping", name) }
+				if _, exists := op.OptionalRequestMapping[p.RequestParameter]; exists { return fmt.Errorf("operation %s: pagination request_parameter conflicts with optional_request_mapping", name) }
+			}
 			if p.PageSizeParameter != "" && (!validParameterName(p.PageSizeParameter) || p.PageSizeParameter == p.RequestParameter) { return fmt.Errorf("operation %s: invalid pagination page_size_parameter", name) }
-			if p.PageSizeParameter != "" { if _, exists := op.QueryMapping[p.PageSizeParameter]; exists { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with query_mapping", name) } }
+			if p.PageSizeParameter != "" {
+				if _, exists := op.QueryMapping[p.PageSizeParameter]; exists && (p.RequestLocation == "" || p.RequestLocation == "query") { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with query_mapping", name) }
+				if p.RequestLocation == "body" {
+					if _, exists := op.RequestMapping[p.PageSizeParameter]; exists { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with request_mapping", name) }
+					if _, exists := op.OptionalRequestMapping[p.PageSizeParameter]; exists { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with optional_request_mapping", name) }
+				}
+			}
 			if p.PageSize < 1 || p.PageSize > 1000 || p.MaxPages < 1 || p.MaxPages > 1000 || p.MaxItems < 1 || p.MaxItems > 100000 || p.MaxTotalResponseBytes < 1 || p.MaxTotalResponseBytes > 128<<20 { return fmt.Errorf("operation %s: pagination page_size must be 1..1000, max_pages 1..1000, max_items 1..100000, max_total_response_bytes 1..128 MiB", name) }
 			switch p.Strategy {
 			case "next_token", "cursor":
