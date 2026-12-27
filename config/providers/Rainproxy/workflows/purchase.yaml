@@ -30,7 +30,9 @@ request_format: json
 body_file: workflows/templates/purchase.json
 response_mapping:
   id: order_id
-  provider_order_id: order_id
+  provider_order_id: plan_id
+  status: status
+  plan_id: plan_id
 response_defaults:
   status: accepted
 auth_profile: main
