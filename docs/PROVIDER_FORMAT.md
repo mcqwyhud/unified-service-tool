@@ -73,7 +73,9 @@ definitive_failure_status: [400, 401, 403, 404, 422]
 auth_profile: main
 ```
 
-支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_value_mappings（字段值标准化）、response_defaults、response_collection_path、response_collection_name、response_item_mapping、response_item_defaults、response_resources_path、response_resource_mapping、response_resource_defaults、enrichments（资源详情补充查询）、success_status、definitive_failure_status、success_response（JSON 业务成功条件）、auth_profile、timeout 和 max_response_bytes。只读操作支持 GET 或 POST；POST 只读请求可通过 body_file 提供 JSON 请求体。续费周期由供应商 API 和请求模板表达，Runtime 不内置产品周期规则。路径参数必须显式映射，拒绝路径穿越。
+支持的字段以当前配置结构和校验器为准，包含 path_parameters、query_mapping、header_mapping、body_file、request_format、response_format、response_mapping、response_value_mappings（字段值标准化）、response_unix_timestamp_fields（Unix 时间戳转 RFC 3339）、response_defaults、response_collection_path、response_collection_name、response_item_mapping、response_item_defaults、response_resources_path、response_resource_mapping、response_resource_defaults、enrichments（资源详情补充查询）、success_status、definitive_failure_status、success_response（JSON 业务成功条件）、auth_profile、timeout 和 max_response_bytes。只读操作支持 GET 或 POST；POST 只读请求可通过 body_file 提供 JSON 请求体。续费周期由供应商 API 和请求模板表达，Runtime 不内置产品周期规则。路径参数必须显式映射，拒绝路径穿越。
+
+`response_unix_timestamp_fields` 用于将映射后的 Unix 时间戳字段转换为 UTC RFC 3339 时间字符串。运行时按数值量级识别秒或毫秒；字段必须同时声明在 `response_mapping` 中，无法解析的值会导致资源响应解码失败。
 
 `response_value_mappings` 用于把供应商响应中的枚举值转换为统一字段值。它的目标字段必须同时声明在 `response_mapping` 中；未配置的值不会被猜测或自动转换，因此类型不匹配时资源解码会失败，避免把未知供应商状态误判为正常状态。例如：
 
