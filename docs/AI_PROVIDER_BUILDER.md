@@ -144,3 +144,5 @@ AI 完成供应商接入后，必须报告：
 ## Credential form metadata
 
 Define provider-specific credential fields in each provider's `provider.yaml` under `auth_profiles.<profile>.fields`. UST owns the field names, labels, input types and required flags, and returns their current configuration status from `ust providers list`. The management application must consume this JSON metadata generically; it must not maintain provider IDs, credential field mappings or provider-specific form branches. For header-based profiles, the UI submits values under the existing `headers` object using the configured field names.
+
+The auth profile name and its `credential_ref` are independent: save and load credentials using `credential_ref`, never by assuming it equals the profile name. Credential updates are partial/merge operations: submit only non-empty fields, preserve omitted values, and allow multi-field credentials to be completed over multiple saves. Required fields should appear as missing in `config_status` until completed; they must not cause the first partial save to fail.
