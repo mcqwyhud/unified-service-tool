@@ -159,7 +159,7 @@ func TestFieldLabelsConfigLoadsAndValidatesArrayPaths(t *testing.T) {
 func TestPaginationConfigLoadsAndValidates(t *testing.T) {
 	yaml := strings.Replace(validYAML,
 		"    path: /v1/products\n    auth_profile: main",
-		"    path: /v1/products\n    auth_profile: main\n    response_collection_path: data.items\n    response_item_mapping:\n      id: id\n    pagination:\n      strategy: next_token\n      request_parameter: NextToken\n      next_token_path: NextToken\n      page_size_parameter: MaxResults\n      page_size: 100\n      response_collection_path: data.items\n      max_pages: 100\n      max_items: 10000", 1)
+		"    path: /v1/products\n    auth_profile: main\n    response_collection_path: data.items\n    response_item_mapping:\n      id: id\n    pagination:\n      strategy: next_token\n      request_parameter: NextToken\n      next_token_path: NextToken\n      page_size_parameter: MaxResults\n      page_size: 100\n      response_collection_path: data.items\n      max_pages: 100\n      max_items: 10000\n      max_total_response_bytes: 33554432", 1)
 	cfg, err := Load(strings.NewReader(yaml))
 	if err != nil { t.Fatal(err) }
 	p := cfg.Operations["discover"].Pagination
