@@ -48,6 +48,9 @@ response_item_defaults:
   attributes.duration_days.label: 可用天数
   attributes.duration_days.type: number
   attributes.duration_days.unit: 天
+  attributes.proxy_mode.value: static
+  attributes.proxy_mode.label: 代理类型
+  attributes.proxy_mode.type: string
 auth_profile: main
 success_status: [200]
 max_response_bytes: 4194304
