@@ -302,7 +302,7 @@ func TestCallWorkflowAllowsReadOnlyDiscoverWithRequestParameters(t *testing.T) {
 func TestProviderResourceLookupNormalizesNumericStatus(t *testing.T) {
 	server:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		_ = json.NewEncoder(w).Encode(map[string]any{"data":map[string]any{"result":map[string]any{
-			"proxy_id":"proxy-1","proxy_status":1,
+			"proxy_id":"proxy-1","proxy_status":1,"expired_at_unix":1800000000,
 		}}})
 	}))
 	defer server.Close()
@@ -313,7 +313,8 @@ func TestProviderResourceLookupNormalizesNumericStatus(t *testing.T) {
 		Operations:map[string]providerconfig.Operation{
 			"resource_get":{
 				Effect:"read",Method:"GET",Path:"/resource",
-				ResponseMapping:map[string]string{"id":"data.result.proxy_id","status":"data.result.proxy_status"},
+				ResponseMapping:map[string]string{"id":"data.result.proxy_id","status":"data.result.proxy_status","expires_at":"data.result.expired_at_unix"},
+				ResponseUnixTimestampFields:[]string{"expires_at"},
 				ResponseValueMappings:map[string]map[string]string{"status":{"1":"active"}},
 				ResponseDefaults:map[string]any{"renewable":true},
 			},
@@ -323,7 +324,7 @@ func TestProviderResourceLookupNormalizesNumericStatus(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	resource,err:=provider.GetResource(context.Background(),"proxy-1")
 	if err!=nil { t.Fatal(err) }
-	if resource.Status!="active" || !resource.Renewable {
+	if resource.Status!="active" || !resource.Renewable || resource.ExpiresAt!="2027-01-15T08:00:00Z" {
 		t.Fatalf("unexpected normalized resource lifecycle: %+v",resource)
 	}
 }
