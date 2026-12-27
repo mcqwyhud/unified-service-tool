@@ -276,7 +276,7 @@ func newHandler(configPath string) (*toolhandler.Handler,func(),error) {
 	if len(configs) == 0 { return nil,func(){},errors.New("no provider configurations are installed") }
 	registry, err := catalog.LoadRegistry(filepath.Join(paths.ProviderConfigDir,"capabilities")); if err != nil { return nil,func(){},fmt.Errorf("load capability schemas: %w",err) }
 	providers := make([]purchase.Provider,0,len(configs))
-	for _, cfg := range configs { provider, createErr := providerhttp.New(cfg,providerruntime.New(nil),providerhttp.Options{Registry:registry}); if createErr != nil { return nil,func(){},createErr }; providers = append(providers,provider) }
+	for _, cfg := range configs { provider, createErr := providerhttp.New(cfg,providerruntime.New(nil),providerhttp.Options{Registry:registry, CacheDir:filepath.Join(filepath.Dir(paths.ConfigPath), "data", "cache")}); if createErr != nil { return nil,func(){},createErr }; providers = append(providers,provider) }
 	if err := os.MkdirAll(filepath.Dir(paths.Database),0700); err != nil { return nil,func(){},err }
 	store, err := purchase.OpenSQLiteStore(paths.Database); if err != nil { return nil,func(){},err }
 	service, err := purchase.NewServiceWithStore(store,providers...); if err != nil { store.Close(); return nil,func(){},err }

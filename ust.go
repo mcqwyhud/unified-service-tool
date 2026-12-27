@@ -48,6 +48,7 @@ type Options struct {
 	ConfigPath string
 	ConfigDir string
 	DatabasePath string
+	CacheDir string
 	HTTPClient *http.Client
 }
 
@@ -85,9 +86,10 @@ func New(options Options) (*Client, error) {
 	if len(configs) == 0 { return nil, errors.New("no provider configurations are installed") }
 	registry, err := catalog.LoadRegistry(filepath.Join(configDir, "capabilities"))
 	if err != nil { return nil, err }
+	if strings.TrimSpace(options.CacheDir) == "" { options.CacheDir = filepath.Join(filepath.Dir(configDir), "data", "cache") }
 	providers := make([]purchase.Provider, 0, len(configs))
 	for _, cfg := range configs {
-		provider, createErr := providerhttp.New(cfg, providerruntime.New(options.HTTPClient), providerhttp.Options{Registry:registry})
+		provider, createErr := providerhttp.New(cfg, providerruntime.New(options.HTTPClient), providerhttp.Options{Registry:registry, CacheDir:options.CacheDir})
 		if createErr != nil { return nil, createErr }
 		providers = append(providers, provider)
 	}

@@ -70,9 +70,17 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		var request struct {
 			ProviderID string          `json:"provider_id"`
 			Operation  string          `json:"operation"`
+			Cache purchase.CachePolicy `json:"cache,omitempty"`
 			Input      json.RawMessage `json:"input,omitempty"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
+		if request.Operation == "discover" && request.Cache.Mode != "" {
+			var values map[string]json.RawMessage
+			if len(request.Input) > 0 { if err := json.Unmarshal(request.Input, &values); err != nil { return nil, err } }
+			if values == nil { values = map[string]json.RawMessage{} }
+			encoded, _ := json.Marshal(request.Cache); values["cache"] = encoded
+			request.Input, _ = json.Marshal(values)
+		}
 		return h.purchases.CallWorkflow(ctx, request.ProviderID, request.Operation, request.Input)
 	case ToolProviderExecute:
 		var request struct {

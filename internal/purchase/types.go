@@ -8,7 +8,15 @@ import (
 	"strings"
 )
 
+const (
+	CachePrefer = "prefer"
+	CacheRefresh = "refresh"
+	CacheBypass = "bypass"
+)
+type CachePolicy struct { Mode string `json:"mode,omitempty"` }
+
 type Request struct {
+	Cache CachePolicy `json:"cache,omitempty"`
 	Category       string                     `json:"category"`
 	CapabilityID string `json:"capability_id,omitempty"`
 	CapabilityVersion string `json:"capability_version,omitempty"`
@@ -89,6 +97,7 @@ var (
 )
 
 func (r Request) Validate() error {
+	if r.Cache.Mode != "" && r.Cache.Mode != CachePrefer && r.Cache.Mode != CacheRefresh && r.Cache.Mode != CacheBypass { return errors.New("cache.mode must be prefer, refresh, or bypass") }
 	if (r.CapabilityID=="") != (r.CapabilityVersion=="") { return errors.New("capability_id and capability_version must be provided together") }
 	if strings.TrimSpace(r.Category) == "" {
 		return errors.New("category is required")

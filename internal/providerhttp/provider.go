@@ -21,15 +21,16 @@ type Provider struct {
 	config providerconfig.Config
 	runtime *providerruntime.Runtime
 	registry *catalog.Registry
+	cacheDir string
 }
 
-type Options struct { Registry *catalog.Registry }
+type Options struct { Registry *catalog.Registry; CacheDir string }
 
 func New(config providerconfig.Config, runtime *providerruntime.Runtime, options ...Options) (*Provider,error) {
 	if err:=config.Validate(); err!=nil { return nil,err }
 	if runtime==nil { runtime=providerruntime.New(nil) }
 	provider:=&Provider{config:config,runtime:runtime}
-	if len(options)>0 { provider.registry=options[0].Registry }
+	if len(options)>0 { provider.registry=options[0].Registry; provider.cacheDir=options[0].CacheDir }
 	return provider,nil
 }
 func (p *Provider) ID() string { return p.config.Provider.ID }
@@ -46,6 +47,18 @@ func (p *Provider) WorkflowSchema(operationName string) (json.RawMessage, error)
 }
 
 func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purchase.Offer,error) {
+	mode := request.Cache.Mode
+	if mode == "" { mode = purchase.CacheBypass }
+	if mode != purchase.CachePrefer && mode != purchase.CacheRefresh && mode != purchase.CacheBypass { return nil, fmt.Errorf("unsupported discover cache mode %q", mode) }
+	cacheRequest := request
+	cacheRequest.IdempotencyKey = ""
+	cacheRequest.Cache = purchase.CachePolicy{}
+	key, keyErr := cacheKey("purchase-discover", cacheRequest)
+	if keyErr != nil { return nil, keyErr }
+	if mode == purchase.CachePrefer {
+		var cached []purchase.Offer
+		if ok, readErr := p.readCache(key, &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
+	}
 	if p.config.Provider.MaxQuantity>0 && request.Quantity>p.config.Provider.MaxQuantity { return nil,fmt.Errorf("provider %s supports at most %d item(s) per purchase",p.ID(),p.config.Provider.MaxQuantity) }
 	if len(p.config.Provider.Categories)>0 {
 		allowed:=false
@@ -120,6 +133,9 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 		if !matches { continue }
 		offers=append(offers,offer)
 	}
+	if mode == purchase.CachePrefer || mode == purchase.CacheRefresh {
+		if err := p.writeCache(key, offers); err != nil { return nil, fmt.Errorf("save discover cache: %w", err) }
+	}
 	return offers,nil
 }
 
@@ -156,14 +172,28 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 	if operation.Effect != "read" {
 		return nil, fmt.Errorf("generic workflow calls only allow read operations; %q has effect %q", operationName, operation.Effect)
 	}
+	cacheMode := purchase.CacheBypass
+	var cacheEnvelope struct { Cache purchase.CachePolicy `json:"cache"` }
+	if len(input) > 0 && string(input) != "null" {
+		if err := json.Unmarshal(input, &cacheEnvelope); err != nil { return nil, fmt.Errorf("decode cache policy: %w", err) }
+		if cacheEnvelope.Cache.Mode != "" { cacheMode = cacheEnvelope.Cache.Mode }
+	}
+	if cacheMode != purchase.CachePrefer && cacheMode != purchase.CacheRefresh && cacheMode != purchase.CacheBypass { return nil, fmt.Errorf("unsupported discover cache mode %q", cacheMode) }
 	var inputValue any = map[string]any{}
 	if len(input) > 0 && string(input) != "null" {
 		if err := json.Unmarshal(input, &inputValue); err != nil {
 			return nil, fmt.Errorf("decode workflow input: %w", err)
 		}
 	}
+	if object, ok := inputValue.(map[string]any); ok { delete(object, "cache") }
 	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
 		return nil, fmt.Errorf("validate workflow %s input: %w", operationName, err)
+	}
+	key, keyErr := cacheKey("workflow-"+operationName, inputValue)
+	if keyErr != nil { return nil, keyErr }
+	if operationName == "discover" && cacheMode == purchase.CachePrefer {
+		var cached json.RawMessage
+		if ok, readErr := p.readCache(key, &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
 	}
 	// Read-only discover is also exposed here for administrator catalog synchronization.
 	// The same parameters object is available as both request.parameters (discover templates)
@@ -184,7 +214,11 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 	if err != nil { return nil, err }
 	body, err := normalizeResponse(operation, response.Body, true)
 	if err != nil { return nil, fmt.Errorf("map workflow %s response: %w", operationName, err) }
-	return json.RawMessage(body), nil
+	result := json.RawMessage(body)
+	if operationName == "discover" && (cacheMode == purchase.CachePrefer || cacheMode == purchase.CacheRefresh) {
+		if err := p.writeCache(key, result); err != nil { return nil, fmt.Errorf("save discover cache: %w", err) }
+	}
+	return result, nil
 }
 
 // ValidateWorkflow checks a configured write operation and renders its request locally
