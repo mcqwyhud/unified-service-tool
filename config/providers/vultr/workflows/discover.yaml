@@ -43,5 +43,31 @@ response_item_defaults:
   attributes.purchase_unit.label: 计价单位
   attributes.purchase_unit.type: string
   attributes.purchase_unit.value: month
+field_metadata:
+  offers[].attributes.cpu:
+    label: CPU 核心
+    type: number
+    unit: 核
+    placement: sku_spec
+  offers[].attributes.memory:
+    label: 内存
+    type: number
+    unit: MB
+    placement: sku_spec
+  offers[].attributes.disk:
+    label: 磁盘
+    type: number
+    unit: GB
+    placement: sku_spec
+  offers[].attributes.bandwidth:
+    label: 月流量
+    type: number
+    unit: GB
+    placement: sku_spec
+  offers[].attributes.region:
+    label: 可用地区
+    type: array
+    placement: sku_spec
+    normalization: region
 auth_profile: main
 max_response_bytes: 4194304
