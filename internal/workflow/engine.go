@@ -489,8 +489,38 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 func applyOutputFieldMetadata(output any, metadata map[string]FieldMetadata) {
 	for path, field := range metadata {
 		parts := strings.Split(path, ".")
+		if len(parts) < 2 { continue }
+		section := "attributes"
+		if field.Placement == "sku_spec" { section = "specs" }
+		if field.Placement == "resource_attribute" { section = "attributes" }
+		if parts[len(parts)-2] == "attributes" || parts[len(parts)-2] == "specs" {
+			fieldName := parts[len(parts)-1]
+			applyOutputMetadataToOwners(output, parts[:len(parts)-2], fieldName, section, field)
+			continue
+		}
 		applyOutputFieldMetadataAt(output, parts, field)
 	}
+}
+
+func applyOutputMetadataToOwners(source any, ownerPath []string, fieldName, section string, field FieldMetadata) {
+	if len(ownerPath) == 0 {
+		attachOutputFieldMetadata(source, fieldName, section, field)
+		return
+	}
+	part := ownerPath[0]
+	iterate := strings.HasSuffix(part, "[]")
+	key := strings.TrimSuffix(part, "[]")
+	object, ok := source.(map[string]any)
+	if !ok { return }
+	value, exists := object[key]
+	if !exists { return }
+	if iterate {
+		items, ok := value.([]any)
+		if !ok { return }
+		for _, item := range items { applyOutputMetadataToOwners(item, ownerPath[1:], fieldName, section, field) }
+		return
+	}
+	applyOutputMetadataToOwners(value, ownerPath[1:], fieldName, section, field)
 }
 
 func applyOutputFieldMetadataAt(source any, parts []string, field FieldMetadata) {
@@ -508,23 +538,29 @@ func applyOutputFieldMetadataAt(source any, parts []string, field FieldMetadata)
 		for _, item := range items { applyOutputFieldMetadataAt(item, parts[1:], field) }
 		return
 	}
-	if len(parts) > 1 {
-		applyOutputFieldMetadataAt(value, parts[1:], field)
-		return
-	}
+	if len(parts) > 1 { applyOutputFieldMetadataAt(value, parts[1:], field); return }
+	attachOutputFieldMetadata(object, key, "attributes", field)
+}
+
+func attachOutputFieldMetadata(owner any, fieldName, section string, field FieldMetadata) {
+	object, ok := owner.(map[string]any)
+	if !ok { return }
 	fields, ok := object["_display"].(map[string]any)
 	if !ok { fields = map[string]any{}; object["_display"] = fields }
-	section := "attributes"
-	if field.Placement == "sku_spec" { section = "specs" }
 	displayFields, ok := fields[section].(map[string]any)
 	if !ok { displayFields = map[string]any{}; fields[section] = displayFields }
+	raw := any(nil)
+	if section == "attributes" {
+		if attrs, ok := object["attributes"].(map[string]any); ok { raw = attrs[fieldName] }
+	} else if section == "specs" {
+		if specs, ok := object["specs"].(map[string]any); ok { raw = specs[fieldName] }
+	}
 	entry := map[string]any{"label": field.Label, "type": field.Type}
 	if field.Unit != "" { entry["unit"] = field.Unit }
 	if field.Placement != "" { entry["placement"] = field.Placement }
 	if field.Normalization != "" { entry["normalization"] = field.Normalization }
-	raw := value
-	if wrapper, ok := value.(map[string]any); ok {
-		if wrapped, exists := wrapper["value"]; exists { raw = wrapped }
+	if wrapper, ok := raw.(map[string]any); ok {
+		if value, exists := wrapper["value"]; exists { raw = value }
 	}
 	if values, ok := raw.([]any); ok {
 		displays := make([]any, len(values))
@@ -546,7 +582,7 @@ func applyOutputFieldMetadataAt(source any, parts []string, field FieldMetadata)
 			if mapped.StandardValue != nil { entry["standard_value"] = mapped.StandardValue }
 		}
 	}
-	displayFields[key] = entry
+	displayFields[fieldName] = entry
 }
 
 func metadataValueKey(value any) (string, bool) {
