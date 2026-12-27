@@ -4,7 +4,7 @@
 
 ## 已配置操作
 
-- `discover`：发现可购买的实例规格。
+- `discover`：按 `input.requirements.region` 发现 ECS 实例规格，输出标准 `offers` 数组；当前接口未返回采购价格。
 - `purchase`：创建按量付费 ECS 实例。
 - `resource_get`：按实例 ID 查询实例属性。
 - `release`：释放实例。
