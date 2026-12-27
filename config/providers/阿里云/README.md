@@ -11,7 +11,7 @@
 
 ## 实例查询返回信息
 
-`resource_get` 先调用官方 `DescribeInstanceAttribute`，再通过通用 `enrichments` 查询操作系统和磁盘详情，最终合并到同一个通用资源：
+`resource_get` 先调用官方 `DescribeInstanceAttribute`，再通过通用 `response_enrichments` 查询操作系统和磁盘详情，最终合并到同一个通用资源：
 
 - 基础信息：实例名称、主机名、序列号、状态、创建时间、到期时间。
 - 规格信息：地域、可用区、实例规格、CPU、内存、镜像 ID。
@@ -26,7 +26,7 @@
 ## 当前边界
 
 
-- 磁盘明细通过通用 `enrichments` 能力查询；若 RAM 账号没有 `ecs:DescribeDisks` 权限，资源查询会明确报错。
+- 磁盘明细通过通用 `response_enrichments` 能力查询；若 RAM 账号没有 `ecs:DescribeDisks` 权限，资源查询会明确报错。
 - 登录密码不会由实例属性查询接口返回；不要期待查询接口返回创建时的密码。
 - IP 字段按阿里云响应原样返回为数组/对象，不在 Runtime 中擅自挑选或转换成单个 IP。
 - 查询需要对应实例所在地域及实例 ID的 RAM 读取权限；本工作流的 DescribeInstanceAttribute 请求本身只需要 InstanceId。
