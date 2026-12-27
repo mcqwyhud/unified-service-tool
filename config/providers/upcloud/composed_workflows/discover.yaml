@@ -41,6 +41,7 @@ steps:
       specs.storage: offer.attributes.storage.value
       specs.storage_tier: offer.attributes.storage_tier.value
       specs.region: offer.attributes.region.value
+      specs_metadata.region: offer.attributes.region
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit
