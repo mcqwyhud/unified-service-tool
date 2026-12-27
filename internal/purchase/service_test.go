@@ -187,7 +187,7 @@ func TestServiceRenewRejectsNonRenewableResource(t *testing.T) {
 }
 
 func TestServiceRenewUnknownOutcomeIsNotRepeated(t *testing.T) {
-	provider:=&fakeLifecycleProvider{fakeProvider:fakeProvider{id:"cloud"},resource:Resource{ID:"vm-123",ProviderID:"cloud",Renewable:true},renewErr:errors.New("timeout")}
+	provider:=&fakeLifecycleProvider{fakeProvider:fakeProvider{id:"cloud"},resource:Resource{ID:"vm-123",ProviderID:"cloud",Status:"active",Renewable:true},renewErr:errors.New("timeout")}
 	service,_:=NewService(provider)
 	req:=RenewalRequest{ProviderID:"cloud",ResourceID:"vm-123",Period:RenewalPeriod{Unit:"month",Count:1},IdempotencyKey:"renew-unknown"}
 	if _,err:=service.Renew(context.Background(),req); !errors.Is(err,ErrPurchaseOutcomeUnknown) { t.Fatalf("expected unknown outcome, got %v",err) }
