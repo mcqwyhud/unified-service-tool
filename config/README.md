@@ -7,3 +7,27 @@ providers/<name>/provider.yaml 定义供应商、API 地址和认证配置。每
 复制 credentials.example.yaml 为 credentials.yaml，填写本地凭证并限制文件权限。不要提交凭证。运行 ust providers validate 检查配置；ust providers list 查看配置状态。
 
 详细格式见 [PROVIDER_FORMAT](../docs/PROVIDER_FORMAT.md)，工具入口见 [TOOL_CONTRACT](../docs/TOOL_CONTRACT.md)。
+
+
+## 供应商展示资料
+
+每个 `provider.yaml` 的 `provider` 下可配置以下非凭证资料，供 `ust providers list` 和总控供应商卡片使用：
+
+- `description`：供应商简介。
+- `website`：官方网站链接，使用完整 HTTP(S) URL。
+- `logo_url`：可选 Logo 图片 URL；留空时总控使用默认图标。
+- `product_types`：产品类型列表，例如 `vps`、`residential_ip`、`domain`。
+
+示例：
+
+```yaml
+provider:
+  id: vultr
+  name: Vultr
+  description: 全球云计算服务商，提供云服务器、裸金属和网络服务。
+  website: https://www.vultr.com
+  logo_url: ""
+  product_types: [vps]
+```
+
+这些字段仅用于展示，不影响供应商请求、资源发现或凭证配置。产品类型标签不代表资源已发现或已启售。
