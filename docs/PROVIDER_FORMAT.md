@@ -61,7 +61,7 @@ response_enrichments 可配置只读 HTTP 查询。查询参数可引用 input �
 
 ## 字段元数据、标准化与展示值
 
-目录 workflow 在根级使用 `field_metadata` 声明字段语义。该机制同时适用于普通 workflow 响应和组合 workflow 最终输出；不再使用独立的 `field_labels` 展示契约。
+目录 workflow 在根级使用 `field_metadata` 统一声明字段展示和标准化语义。该机制适用于普通 workflow 响应和组合 workflow 最终输出。
 
 ```yaml
 field_metadata:
