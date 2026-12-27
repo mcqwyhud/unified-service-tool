@@ -81,3 +81,79 @@ func TestBusinessWorkflowRejectsMultipleWritesAndDestructiveOperations(t *testin
 	if err := provider.ValidateBusinessWorkflow("two_writes",json.RawMessage(`{}`)); err == nil { t.Fatal("expected multiple writes to be rejected") }
 	if err := provider.ValidateBusinessWorkflow("destructive",json.RawMessage(`{}`)); err == nil { t.Fatal("expected destructive operation to be rejected") }
 }
+
+func TestBusinessWorkflowDoesNotReplayUnknownWriteOutcome(t *testing.T) {
+	writeCalls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		writeCalls++
+		http.Error(w, "gateway timeout", http.StatusBadGateway)
+	}))
+	defer server.Close()
+	provider := newBusinessWorkflowTestProvider(t, server.URL, workflow.Definition{
+		Version:"1",
+		Steps:[]workflow.Step{{ID:"submit",Operation:"topup",Input:map[string]any{"amount":"{{input.amount}}"}}},
+		Output:map[string]any{"id":"{{steps.submit.transaction_id}}"},
+	})
+	service, err := purchase.NewService(provider)
+	if err != nil { t.Fatal(err) }
+	input := json.RawMessage(`{"amount":"5.00"}`)
+	_, firstErr := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","unknown-write-001",input)
+	if !errors.Is(firstErr,purchase.ErrPurchaseOutcomeUnknown) { t.Fatalf("expected unknown write outcome, got %v",firstErr) }
+	_, secondErr := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","unknown-write-001",input)
+	if !errors.Is(secondErr,purchase.ErrPurchaseOutcomeUnknown) { t.Fatalf("replay must retain unknown outcome, got %v",secondErr) }
+	if writeCalls != 1 { t.Fatalf("unknown write was replayed %d times",writeCalls) }
+}
+
+func TestBusinessWorkflowPreconditionFailureDoesNotSubmitWrite(t *testing.T) {
+	writeCalls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/balance" {
+			http.Error(w, "balance service unavailable", http.StatusBadGateway)
+			return
+		}
+		if r.URL.Path == "/topups" { writeCalls++; w.WriteHeader(http.StatusOK); _, _ = w.Write([]byte(`{"data":{"transaction_id":"txn-1"}}`)); return }
+		http.NotFound(w,r)
+	}))
+	defer server.Close()
+	cfg := providerconfig.Config{
+		SchemaVersion:"1",
+		Provider:providerconfig.Provider{ID:"wallet-demo",Name:"Wallet Demo"},
+		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5_000_000_000)},
+		Operations:map[string]providerconfig.Operation{
+			"balance":{Effect:"read",Method:"GET",Path:"/balance"},
+			"topup":{Effect:"write",Method:"POST",Path:"/topups",ResponseMapping:map[string]string{"transaction_id":"data.transaction_id"},SuccessStatus:[]int{200},DefinitiveFailureStatus:[]int{400}},
+		},
+		Workflows:map[string]workflow.Definition{
+			"wallet_topup":{Version:"1",Steps:[]workflow.Step{
+				{ID:"check",Operation:"balance",Input:map[string]any{}},
+				{ID:"submit",Operation:"topup",Input:map[string]any{}},
+			},Output:map[string]any{"id":"{{steps.submit.transaction_id}}"}},
+		},
+	}
+	provider, err := New(cfg,providerruntime.New(server.Client()))
+	if err != nil { t.Fatal(err) }
+	service, err := purchase.NewService(provider)
+	if err != nil { t.Fatal(err) }
+	input := json.RawMessage(`{}`)
+	_, firstErr := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","precheck-fail-001",input)
+	if firstErr == nil || errors.Is(firstErr,purchase.ErrPurchaseOutcomeUnknown) { t.Fatalf("expected a known pre-write failure, got %v",firstErr) }
+	_, secondErr := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","precheck-fail-001",input)
+	if secondErr == nil || errors.Is(secondErr,purchase.ErrPurchaseOutcomeUnknown) { t.Fatalf("pre-write failure should remain a known rejection, got %v",secondErr) }
+	if writeCalls != 0 { t.Fatalf("write operation ran despite failed precondition: %d",writeCalls) }
+}
+
+func newBusinessWorkflowTestProvider(t *testing.T, baseURL string, definition workflow.Definition) *Provider {
+	t.Helper()
+	cfg := providerconfig.Config{
+		SchemaVersion:"1",
+		Provider:providerconfig.Provider{ID:"wallet-demo",Name:"Wallet Demo"},
+		API:providerconfig.API{BaseURL:baseURL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5_000_000_000)},
+		Operations:map[string]providerconfig.Operation{
+			"topup":{Effect:"write",Method:"POST",Path:"/topups",RequestMapping:map[string]string{"amount":"input.amount"},ResponseMapping:map[string]string{"transaction_id":"data.transaction_id"},SuccessStatus:[]int{200},DefinitiveFailureStatus:[]int{400}},
+		},
+		Workflows:map[string]workflow.Definition{"wallet_topup":definition},
+	}
+	provider, err := New(cfg,providerruntime.New(nil))
+	if err != nil { t.Fatal(err) }
+	return provider
+}
