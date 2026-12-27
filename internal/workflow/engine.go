@@ -491,13 +491,13 @@ func applyOutputFieldMetadata(output any, metadata map[string]FieldMetadata) {
 		parts := strings.Split(path, ".")
 		if len(parts) < 2 { continue }
 		section := "attributes"
-		if field.Placement == "sku_spec" { section = "specs" }
-		if field.Placement == "resource_attribute" { section = "attributes" }
 		if parts[len(parts)-2] == "attributes" || parts[len(parts)-2] == "specs" {
+			section = parts[len(parts)-2]
 			fieldName := parts[len(parts)-1]
 			applyOutputMetadataToOwners(output, parts[:len(parts)-2], fieldName, section, field)
 			continue
 		}
+		if field.Placement == "sku_spec" { section = "specs" }
 		applyOutputFieldMetadataAt(output, parts, field)
 	}
 }
@@ -550,10 +550,10 @@ func attachOutputFieldMetadata(owner any, fieldName, section string, field Field
 	displayFields, ok := fields[section].(map[string]any)
 	if !ok { displayFields = map[string]any{}; fields[section] = displayFields }
 	raw := any(nil)
-	if section == "attributes" {
-		if attrs, ok := object["attributes"].(map[string]any); ok { raw = attrs[fieldName] }
-	} else if section == "specs" {
-		if specs, ok := object["specs"].(map[string]any); ok { raw = specs[fieldName] }
+	if fields, ok := object[section].(map[string]any); ok {
+		raw = fields[fieldName]
+	} else {
+		raw = object[fieldName]
 	}
 	entry := map[string]any{"label": field.Label, "type": field.Type}
 	if field.Unit != "" { entry["unit"] = field.Unit }
