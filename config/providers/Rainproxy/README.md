@@ -18,7 +18,7 @@ API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方当前
 
 ## 已配置操作
 
-- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；最终通过组合工作流按资源池聚合为 `products`，1、7、30 天分别成为 SKU。官方 `/isp/pools` 响应还会在顶层返回按期限区分的 `prices` 价格矩阵；当前 UST 映射只收集 `isps`，尚未将顶层价格矩阵可靠地关联到各 SKU，因此 SKU 暂不输出采购价格。不得把缺失价格解释为免费或自行推算。
+- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；最终通过组合工作流按资源池聚合为 `products`，1、7、30 天分别成为 SKU。官方 `/isp/pools` 响应还会在顶层返回按期限区分的 `prices` 价格矩阵；UST Runtime 已支持通过通用 `join` 关联独立响应数组，但本 Provider 仍需根据真实 API 响应样例确认价格矩阵的关联键和期限字段后，才能配置该关联。当前 SKU 暂不输出采购价格，不得把缺失价格解释为免费或自行推算。
 - `purchase`：按池、天数和数量下单。支付从 Rainproxy 钱包余额扣除。
 
 购买参数：
