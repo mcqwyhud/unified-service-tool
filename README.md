@@ -51,17 +51,21 @@ SDK 也提供 GetResource、Renew、RenewBatch、Release、状态查询和通用
 
 ## 安装
 
-Linux / macOS：
+Linux / macOS（需要 curl 和 Python 3）：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.sh | sh
+curl -fsSL https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.sh?ref=main | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["content"]).decode(),end="")' | sh
 ```
 
 Windows PowerShell：
 
 ```powershell
-irm https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.ps1 | iex
+$script = Invoke-RestMethod -Uri "https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.ps1?ref=main"
+$installer = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($script.content))
+Invoke-Expression $installer
 ```
+
+安装脚本通过 GitHub API 匿名获取公开 Release 信息和安装包，无需登录或配置 GitHub Token。
 
 ## CLI
 
