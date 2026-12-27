@@ -61,3 +61,28 @@ auth_profiles:
       output_name: Authorization
       prefix: "HMAC "
       encoding: hex
+
+  oauth2_example:
+    type: oauth2_client_credentials
+    credential_ref: oauth2_example
+    fields:
+      - name: client_id
+        label: Client ID
+        type: string
+        required: true
+      - name: client_secret
+        label: Client Secret
+        type: secret
+        required: true
+      - name: scope
+        label: OAuth Scope
+        type: string
+        required: false
+    oauth2:
+      token_url: https://api.example.invalid/oauth/token
+      client_id_field: client_id
+      client_secret_field: client_secret
+      token_auth_method: client_secret_post
+      scope_field: scope
+      access_token_path: access_token
+      expires_in_path: expires_in
