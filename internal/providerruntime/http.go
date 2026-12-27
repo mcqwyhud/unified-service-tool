@@ -210,8 +210,11 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 			return Response{}, errors.New("provider business response omitted configured success field")
 		}
 		if fmt.Sprint(value) != op.SuccessResponse.Equals {
-			if op.Effect != "read" { return Response{}, fmt.Errorf("%w: provider business response did not match configured success condition", ErrDefinitiveRejection) }
-			return Response{}, errors.New("provider business response did not match configured success condition")
+			detail := providerErrorDetail(normalized)
+			message := "provider business response did not match configured success condition"
+			if detail != "" { message += ": " + detail }
+			if op.Effect != "read" { return Response{}, fmt.Errorf("%w: %s", ErrDefinitiveRejection, message) }
+			return Response{}, errors.New(message)
 		}
 	}
 	return Response{StatusCode: resp.StatusCode, Header: safeHeaders(resp.Header), Body: json.RawMessage(normalized)}, nil
