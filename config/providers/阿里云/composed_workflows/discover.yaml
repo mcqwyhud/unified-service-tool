@@ -22,6 +22,8 @@ steps:
     input:
       requirements: "{{input.requirements}}"
     collect: offers
+    collect_item_fields:
+      attributes.region.value: input.requirements.region
     collect_group_by:
       - offer.id
     collect_group_id_from:
@@ -34,5 +36,7 @@ steps:
       specs.cpu: offer.attributes.cpu.value
       specs.memory: offer.attributes.memory.value
       specs.family: offer.attributes.family.value
+      specs.region: offer.attributes.region.value
+      specs_metadata.region: offer.attributes.region
 output:
   products: "{{steps.discover_instance_types}}"
