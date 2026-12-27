@@ -110,8 +110,8 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	customHeaders := map[string]string{}
 	customForm := map[string]string{}
 	for _, parameter := range auth.Parameters {
-		value := strings.TrimSpace(auth.Values[parameter.Field])
-		if value == "" { return Response{}, fmt.Errorf("credential file is missing custom authentication field %q", parameter.Field) }
+		value := auth.Values[parameter.Field]
+		if strings.TrimSpace(value) == "" { return Response{}, fmt.Errorf("credential file is missing custom authentication field %q", parameter.Field) }
 		if strings.ContainsAny(value, "\r\n\x00") { return Response{}, fmt.Errorf("custom authentication field %q contains invalid control characters", parameter.Field) }
 		value = parameter.Prefix + value + parameter.Suffix
 		switch parameter.Location {
@@ -223,6 +223,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		for name, value := range customHeaders { req.Header.Set(name, value) }
 		for name, value := range hmacHeaders { req.Header.Set(name, value) }
 	case "oauth2_client_credentials":
+		for name, value := range customHeaders { req.Header.Set(name, value) }
 		req.Header.Set("Authorization", "Bearer "+oauthAccessToken)
 	}
 
