@@ -139,3 +139,18 @@ func TestResponseUnixTimestampFieldsConfigValidation(t *testing.T) {
 	bad:=strings.Replace(yaml,"response_unix_timestamp_fields: [expires_at]","response_unix_timestamp_fields: [missing]",1)
 	if _,err:=Load(strings.NewReader(bad)); err==nil { t.Fatal("expected unmapped unix timestamp target rejection") }
 }
+
+
+func TestFieldLabelsConfigLoadsAndValidatesArrayPaths(t *testing.T) {
+	yaml:=strings.Replace(validYAML,
+		"    path: /v1/products\n    auth_profile: main",
+		"    path: /v1/products\n    auth_profile: main\n    field_labels:\n      offers[].region:\n        us-west-1: 美国西部\n      network.regions[].id:\n        eu-west-1: 欧洲西部",1)
+	cfg,err:=Load(strings.NewReader(yaml))
+	if err!=nil { t.Fatal(err) }
+	labels:=cfg.Operations["discover"].FieldLabels
+	if labels["offers[].region"]["us-west-1"]!="美国西部" || labels["network.regions[].id"]["eu-west-1"]!="欧洲西部" {
+		t.Fatalf("field labels were not loaded: %#v",labels)
+	}
+	bad:=strings.Replace(yaml,"offers[].region","offers..[].region",1)
+	if _,err:=Load(strings.NewReader(bad));err==nil { t.Fatal("expected invalid field label path rejection") }
+}
