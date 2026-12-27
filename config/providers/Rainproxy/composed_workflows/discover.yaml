@@ -31,6 +31,7 @@ steps:
       - item.days
     collect_variant_fields:
       specs.duration_days: item.days
+      specs_metadata.duration_days: offer.attributes.duration_days
       specs.country: offer.attributes.country.value
       specs.cities: offer.attributes.cities.value
       specs.isp: offer.attributes.isp.value
