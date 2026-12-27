@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 )
@@ -203,6 +204,23 @@ func normalizeResponse(operation providerconfig.Operation,raw []byte,collection 
 			if normalized,exists:=values[key]; exists {
 				if err:=setPath(root,target,normalized); err!=nil{return nil,err}
 			}
+		}
+		for _,target:=range operation.ResponseUnixTimestampFields {
+			value,exists:=getPath(root,target); if !exists { continue }
+			var unix int64
+			switch typed:=value.(type) {
+			case float64:
+				unix=int64(typed)
+			case string:
+				parsed,parseErr:=strconv.ParseInt(strings.TrimSpace(typed),10,64)
+				if parseErr!=nil { return nil,fmt.Errorf("response unix timestamp %q is not an integer",target) }
+				unix=parsed
+			default:
+				return nil,fmt.Errorf("response unix timestamp %q must be a number or numeric string",target)
+			}
+			if unix>0 && unix<10_000_000_000 { unix*=1000 }
+			normalized:=time.UnixMilli(unix).UTC().Format(time.RFC3339Nano)
+			if err:=setPath(root,target,normalized); err!=nil{return nil,err}
 		}
 		mapped,err=json.Marshal(root); if err!=nil{return nil,err}
 	}
