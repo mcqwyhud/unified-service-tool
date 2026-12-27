@@ -135,6 +135,7 @@ type Operation struct {
 	BodyFile string `yaml:"body_file,omitempty"`
 	ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
 	ResponseValueMappings map[string]map[string]string `yaml:"response_value_mappings,omitempty"`
+	FieldLabels map[string]map[string]string `yaml:"field_labels,omitempty"`
 	ResponseUnixTimestampFields []string `yaml:"response_unix_timestamp_fields,omitempty"`
 	ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
@@ -231,6 +232,10 @@ func (c Config) Validate() error {
 			if _,mapped:=op.ResponseMapping[target]; !mapped { return fmt.Errorf("operation %s: response_value_mappings target %q must exist in response_mapping",name,target) }
 			for source,value:=range values { if strings.TrimSpace(source)=="" || strings.TrimSpace(value)=="" { return fmt.Errorf("operation %s: response_value_mappings entries must be non-empty",name) } }
 		}
+		for target,values:=range op.FieldLabels {
+			if !validDisplayFieldPath(target) || len(values)==0 { return fmt.Errorf("operation %s: field_labels requires a valid path and non-empty values",name) }
+			for source,label:=range values { if strings.TrimSpace(source)=="" || strings.TrimSpace(label)=="" { return fmt.Errorf("operation %s: field_labels entries must be non-empty",name) } }
+		}
 		for _,target:=range op.ResponseUnixTimestampFields {
 			if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_unix_timestamp_fields path",name) }
 			if _,mapped:=op.ResponseMapping[target]; !mapped { return fmt.Errorf("operation %s: response_unix_timestamp_fields target %q must exist in response_mapping",name,target) }
@@ -315,6 +320,16 @@ func isLoopbackHost(host string) bool {
 	if strings.EqualFold(host,"localhost") { return true }
 	ip:=net.ParseIP(host)
 	return ip!=nil && ip.IsLoopback()
+}
+
+func validDisplayFieldPath(value string) bool {
+	if value=="" || strings.HasPrefix(value,".") || strings.HasSuffix(value,".") || strings.Contains(value,"..") { return false }
+	for _,part:=range strings.Split(value,".") {
+		if strings.HasSuffix(part,"[]") { part=strings.TrimSuffix(part,"[]") }
+		if part=="" { return false }
+		for _,r:=range part { if !(r>='a'&&r<='z') && !(r>='A'&&r<='Z') && !(r>='0'&&r<='9') && r!='_' && r!='-' { return false } }
+	}
+	return true
 }
 
 func validFieldPath(value string) bool {
