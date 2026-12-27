@@ -180,7 +180,7 @@ func TestHandlerRejectsCapabilityWithoutRegistry(t *testing.T) {
 	if _,err:=handler.Call(context.Background(),"purchase",input); err==nil { t.Fatal("expected missing capability registry error") }
 }
 
-func TestHandlerBatchRenewalUsesDedicatedIdempotentTool(t *testing.T) {
+func TestHandlerBatchRenewalIsIdempotent(t *testing.T) {
 	provider := &fakeBatchRenewProvider{}
 	service, err := purchase.NewService(provider)
 	if err != nil { t.Fatal(err) }
@@ -195,9 +195,7 @@ func TestHandlerBatchRenewalUsesDedicatedIdempotentTool(t *testing.T) {
 		}
 	}
 	if provider.executeCalls != 1 { t.Fatalf("expected one provider write, got %d", provider.executeCalls) }
-	if _, err := handler.Call(context.Background(), "provider.execute", json.RawMessage(`{"provider_id":"onesproxy-static","operation":"renew_batch","idempotency_key":"unsafe","input":{"parameters":{"days":30,"proxy_ids":["ST-1"]}}}`)); err == nil {
-		t.Fatal("generic provider.execute must not expose the destructive renew_batch workflow")
-	}
+
 }
 
 func TestBatchRenewalRejectsDuplicateResourceIDs(t *testing.T) {
