@@ -214,6 +214,55 @@ func (p *Provider) CallBusinessWorkflow(ctx context.Context, name string, input 
 	return encoded, nil
 }
 
+func reservedBusinessOperation(name string) bool {
+	switch name {
+	case "purchase", "renew", "renew_batch", "release", "resource_get":
+		return true
+	default:
+		return false
+	}
+}
+
+// ValidateBusinessWorkflow checks that a generic write workflow has exactly one
+// non-destructive write step and does not invoke reserved lifecycle operations.
+func (p *Provider) ValidateBusinessWorkflow(name string, input json.RawMessage) error {
+	if reservedBusinessOperation(name) { return fmt.Errorf("business workflow %q requires a dedicated business entry", name) }
+	definition, ok := p.config.Workflows[name]
+	if !ok { return fmt.Errorf("provider %s does not define business workflow %q", p.ID(), name) }
+	if len(input) > 0 && !json.Valid(input) { return errors.New("business workflow input must be valid JSON") }
+	if err := definition.Validate(); err != nil { return err }
+	writeSteps := 0
+	for _, step := range definition.Steps {
+		operation, exists := p.config.Operations[step.Operation]
+		if !exists { return fmt.Errorf("business workflow %s references unknown operation %q", name, step.Operation) }
+		if reservedBusinessOperation(step.Operation) { return fmt.Errorf("business workflow %s cannot invoke reserved operation %q", name, step.Operation) }
+		if operation.Effect == "destructive" { return fmt.Errorf("business workflow %s cannot invoke destructive operation %q", name, step.Operation) }
+		if operation.Effect == "write" {
+			writeSteps++
+			if step.Retry != nil || step.Poll != nil { return fmt.Errorf("business workflow step %s cannot retry or poll a write operation", step.ID) }
+		}
+	}
+	if writeSteps != 1 { return fmt.Errorf("business workflow %s must contain exactly one write operation", name) }
+	return nil
+}
+
+// ExecuteBusinessWorkflow runs one generic non-destructive business write under
+// durable idempotency in the application service. It never runs purchase/renew/release.
+func (p *Provider) ExecuteBusinessWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
+	if err := p.ValidateBusinessWorkflow(name, input); err != nil { return nil, err }
+	definition := p.config.Workflows[name]
+	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{Authorize: func(operation, effect string) error {
+		if effect == "read" { return nil }
+		if effect == "write" && !reservedBusinessOperation(operation) { return nil }
+		return fmt.Errorf("business workflow cannot execute operation %q with effect %q", operation, effect)
+	}})
+	if err != nil { return nil, err }
+	if !result.WriteStarted { return nil, errors.New("business workflow completed without executing its write operation") }
+	encoded, err := json.Marshal(result.Output)
+	if err != nil { return nil, fmt.Errorf("encode business workflow output: %w", err) }
+	return encoded, nil
+}
+
 func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer purchase.Offer)(purchase.Order,error) {
 	if _,ok:=p.config.Operations["purchase"]; !ok { return purchase.Order{},errors.New("provider does not define purchase operation") }
 	if definition, configured := p.config.Workflows["purchase"]; configured {
