@@ -44,5 +44,12 @@ steps:
     input:
       parameters: "{{item}}"
     collect: offers
+    collect_item_fields:
+      attributes.proxy_format.value: item.proxy_format
+      attributes.term_days.value: item.days
+    collect_item_id_from:
+      - item.proxy_format
+      - item.days
+      - offer.id
 output:
   offers: "{{steps.discover_all_combinations}}"
