@@ -10,6 +10,7 @@ import (
     "strings"
 
     "gopkg.in/yaml.v3"
+    "github.com/mcqwyhud/unified-service-tool/internal/workflow"
 )
 
 // LoadDirectory loads provider metadata and discovers one workflow YAML per
@@ -75,6 +76,26 @@ func LoadDirectory(configDir string) ([]Config, error) {
             cfg.Operations[name] = operation
         }
         if len(cfg.Operations) == 0 { return nil, fmt.Errorf("provider %s has no workflow files", entry.Name()) }
+
+        cfg.Workflows = make(map[string]workflow.Definition)
+        businessDir := filepath.Join(providerDir, "business_workflows")
+        businessFiles, businessErr := os.ReadDir(businessDir)
+        if businessErr != nil && !os.IsNotExist(businessErr) { return nil, fmt.Errorf("read business workflows for %s: %w", entry.Name(), businessErr) }
+        for _, file := range businessFiles {
+            if file.IsDir() || !strings.HasSuffix(file.Name(), ".yaml") { continue }
+            name := strings.TrimSuffix(file.Name(), ".yaml")
+            if !operationPattern.MatchString(name) { return nil, fmt.Errorf("provider %s: invalid business workflow filename %q", entry.Name(), file.Name()) }
+            data, readErr := os.ReadFile(filepath.Join(businessDir, file.Name()))
+            if readErr != nil { return nil, readErr }
+            decoder := yaml.NewDecoder(strings.NewReader(string(data)))
+            decoder.KnownFields(true)
+            var definition workflow.Definition
+            if decodeErr := decoder.Decode(&definition); decodeErr != nil { return nil, fmt.Errorf("provider %s business workflow %s: %w", entry.Name(), name, decodeErr) }
+            var extra any
+            if decodeErr := decoder.Decode(&extra); decodeErr != io.EOF { return nil, fmt.Errorf("provider %s business workflow %s must contain one YAML document", entry.Name(), name) }
+            if _, exists := cfg.Workflows[name]; exists { return nil, fmt.Errorf("provider %s: duplicate business workflow %q", entry.Name(), name) }
+            cfg.Workflows[name] = definition
+        }
         if err := cfg.Validate(); err != nil { return nil, fmt.Errorf("validate provider %s workflows: %w", entry.Name(), err) }
         for name, operation := range cfg.Operations {
             if operation.BodyFile == "" { continue }
