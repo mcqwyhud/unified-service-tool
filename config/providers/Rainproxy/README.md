@@ -18,7 +18,7 @@ API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方当前
 
 ## 已配置操作
 
-- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；最终通过组合工作流按资源池聚合为 `products`，1、7、30 天分别成为 SKU。官方 `/isp/pools` 响应还会在顶层返回按期限区分的 `prices` 价格矩阵；UST Runtime 已支持通过通用 `join` 关联独立响应数组，但本 Provider 仍需根据真实 API 响应样例确认价格矩阵的关联键和期限字段后，才能配置该关联。当前 SKU 暂不输出采购价格，不得把缺失价格解释为免费或自行推算。虽然 Rainproxy 官网 ISP 产品页展示公开目录价，但该页面价格不能替代供应商 API 的账户级实时采购报价，也不能未经核验直接写入 `purchase_price`。取得脱敏的 `/isp/pools` 真实响应后，再确认 `prices` 数组的关联键、期限字段、币种及计价单位，并通过 YAML Join 映射；在此之前不猜测 Join 键。
+- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；最终通过组合工作流按资源池聚合为 `products`，1、7、30 天分别成为 SKU。国家、城市、ISP、ASN 与期限也作为 SKU 规格元数据输出；国家英文值通过已确认的 YAML 映射显示中文，未知值保留原始值。官方 `/isp/pools` 响应还会在顶层返回按期限区分的 `prices` 价格矩阵；UST Runtime 已支持通过通用 `join` 关联独立响应数组，但本 Provider 仍需根据真实 API 响应样例确认价格矩阵的关联键和期限字段后，才能配置该关联。当前 SKU 暂不输出采购价格，不得把缺失价格解释为免费或自行推算。虽然 Rainproxy 官网 ISP 产品页展示公开目录价，但该页面价格不能替代供应商 API 的账户级实时采购报价，也不能未经核验直接写入 `purchase_price`。取得脱敏的 `/isp/pools` 真实响应后，再确认 `prices` 数组的关联键、期限字段、币种及计价单位，并通过 YAML Join 映射；在此之前不猜测 Join 键。
 - `purchase`：按池、天数和数量下单。支付从 Rainproxy 钱包余额扣除。
 
 购买参数：
