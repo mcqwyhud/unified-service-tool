@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+	"github.com/mcqwyhud/unified-service-tool/internal/workflow"
 )
 
 const MaxConfigBytes = 1 << 20
@@ -40,6 +41,7 @@ type Config struct {
 	API API `yaml:"api"`
 	AuthProfiles map[string]Auth `yaml:"auth_profiles,omitempty"`
 	Operations map[string]Operation `yaml:"operations"`
+	Workflows map[string]workflow.Definition `yaml:"-"`
 }
 
 type Provider struct {
@@ -304,6 +306,15 @@ func (c Config) Validate() error {
 		seen:=map[int]struct{}{}
 		for _,status:=range op.SuccessStatus { if status<200 || status>299 { return fmt.Errorf("operation %s: invalid success status",name) }; seen[status]=struct{}{} }
 		for _,status:=range op.DefinitiveFailureStatus { if status<400 || status>499 { return fmt.Errorf("operation %s: definitive failure status must be 4xx",name) }; if _,ok:=seen[status]; ok { return fmt.Errorf("operation %s: status appears in multiple classes",name) }; seen[status]=struct{}{} }
+	}
+	for name, definition := range c.Workflows {
+		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid business workflow name %q", name) }
+		if err := definition.Validate(); err != nil { return fmt.Errorf("business workflow %s: %w", name, err) }
+		for _, step := range definition.Steps {
+			if _, exists := c.Operations[step.Operation]; !exists {
+				return fmt.Errorf("business workflow %s references unknown operation %q", name, step.Operation)
+			}
+		}
 	}
 	return nil
 }
