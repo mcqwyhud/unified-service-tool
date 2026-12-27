@@ -237,8 +237,10 @@ func buildFieldDisplayAt(source any,parts []string,values map[string]string)(any
 	part:=parts[0]
 	iterate:=strings.HasSuffix(part,"[]")
 	key:=strings.TrimSuffix(part,"[]")
+	object,ok:=source.(map[string]any); if !ok { return nil,false }
+	value,exists:=object[key]; if !exists { return nil,false }
 	if iterate {
-		items,ok:=source.([]any); if !ok { return nil,false }
+		items,ok:=value.([]any); if !ok { return nil,false }
 		out:=make([]any,len(items))
 		anyFound:=false
 		for i,item:=range items {
@@ -247,14 +249,22 @@ func buildFieldDisplayAt(source any,parts []string,values map[string]string)(any
 			if found { out[i]=child; anyFound=true }
 		}
 		if !anyFound { return nil,false }
-		return out,true
+		return map[string]any{key:out},true
 	}
-	object,ok:=source.(map[string]any); if !ok { return nil,false }
-	value,exists:=object[key]; if !exists { return nil,false }
-	if len(parts)==1 { return fieldLabelMetadata(value,values) }
+	if len(parts)==1 { return map[string]any{key:mustFieldLabelMetadata(value,values)},hasFieldLabel(value,values) }
 	child,found:=buildFieldDisplayAt(value,parts[1:],values)
 	if !found { return nil,false }
 	return map[string]any{key:child},true
+}
+
+func hasFieldLabel(value any,values map[string]string) bool {
+	_,ok:=fieldLabelMetadata(value,values)
+	return ok
+}
+
+func mustFieldLabelMetadata(value any,values map[string]string) any {
+	metadata,_:=fieldLabelMetadata(value,values)
+	return metadata
 }
 
 func fieldLabelMetadata(value any,values map[string]string)(any,bool) {
