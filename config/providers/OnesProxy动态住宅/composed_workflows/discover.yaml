@@ -43,6 +43,9 @@ steps:
       specs.proxy_format: offer.attributes.proxy_format.value
       specs.traffic_gib: offer.attributes.traffic_gib.value
       specs.duration_days: offer.attributes.duration_days.value
+      specs_metadata.proxy_format: offer.attributes.proxy_format
+      specs_metadata.traffic_gib: offer.attributes.traffic_gib
+      specs_metadata.duration_days: offer.attributes.duration_days
       purchase_price: offer.attributes.purchase_price
       setup_fee: offer.attributes.setup_fee
       purchase_currency: offer.attributes.purchase_currency
