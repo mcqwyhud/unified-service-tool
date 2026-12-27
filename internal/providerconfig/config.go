@@ -316,6 +316,9 @@ func (c Config) Validate() error {
 			if !exists {
 				return fmt.Errorf("business workflow %s references unknown operation %q", name, step.Operation)
 			}
+			if step.ForEach != "" && operation.Effect != "read" {
+				return fmt.Errorf("workflow %s step %s: for_each is only allowed for read operations", name, step.ID)
+			}
 			if step.OnError == "continue" && operation.Effect != "read" {
 				return fmt.Errorf("business workflow %s step %s: on_error continue is only allowed for read operations", name, step.ID)
 			}
