@@ -14,7 +14,9 @@
 
 - `discover`：POST `/v1/openApi/openApiDynamicGetVersionPrice`，读取动态住宅流量套餐价格；`gigabyte` 是数字筛选值。UST 最终以 `products` 输出商品，套餐流量、期限、采购报价和装机费进入 SKU。
 - `area_list`：POST `/v1/openApi/openApiDynamicGetResidentialAreaList`，按国家/州读取可用城市。每个城市使用 city_code 作为目录项 ID，避免同一国家多城市时 ID 重复。
-- `resource_get`：POST `/v1/openApi/openApiDynamicGetIPDetailInfo`，读取动态产品详情、套餐和线路信息；官方响应包含 proxy_info、route_list 和 setting_info。
+- `balance`：GET `/v1/openApi/user/balance`，查询账户余额。
+- `account_get` / `resource_get`：POST `/v1/openApi/openApiDynamicGetIPDetailInfo`，按代理 ID 查询资源详情。
+- `subaccount_list` / `subaccount_detail` / `subaccount_simple_list`：查询动态住宅子账户列表、详情和简要列表。
 - `generate`：POST `/v1/openApi/openApiDynamicGenerateProxyRule`，按代理 ID、粘性/轮转模式、协议、连接格式和地区生成连接字符串。
 - `purchase`：POST `/v1/openApi/openApiDynamicPurchaseNewIp`，当前按官方字段保留独立购买工作流。
 

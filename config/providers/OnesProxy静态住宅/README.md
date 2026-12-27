@@ -19,10 +19,12 @@
 
 | UST operation | 官方 API | 用途 |
 |---|---|---|
-| discover | 组合工作流：自动调用 8 次 POST `/v1/openApi/openApiStaticGetVersionPrice` | 遍历 2 种代理格式 × 4 种期限，汇总完整地区报价目录 |
+| discover | 组合工作流：自动调用 8 次 POST `/v1/openApi/openApiStaticGetVersionPrice` | 遍历 2 种代理格式 × 4 种期限，汇总完整地区报价目录并输出 `products` |
 | bandwidth_list | POST `/v1/openApi/openApiStaticGetBandwidths` | 带宽标签目录 |
 | label_list | POST `/v1/openApi/openApiStaticGetLabels` | 业务标签目录 |
+| balance | GET `/v1/openApi/user/balance` | 查询账户余额 |
 | purchase | POST `/v1/openApi/openApiStaticPurchaseNewIp` | 购买静态 IP |
+| renew | POST `/v1/openApi/openApiStaticRenewalIp` | 单个静态 IP 续费 |
 | list | POST `/v1/openApi/openApiStaticGetList` | 按代理 ID、订单或分页查询资源 |
 | resource_get | POST `/v1/openApi/openApiStaticGetIPDetailInfo` | 查询单个静态 IP |
 | renew_batch | POST `/v1/openApi/openApiStaticRenewalIpBatch` | 批量续费 |
