@@ -118,6 +118,20 @@ type Enrichment struct {
  SkipMissing bool `yaml:"skip_missing,omitempty"`
 }
 
+// PaginationConfig bounds provider-neutral pagination for a read operation.
+type PaginationConfig struct {
+	Strategy string `yaml:"strategy"`
+	RequestParameter string `yaml:"request_parameter"`
+	NextTokenPath string `yaml:"next_token_path,omitempty"`
+	HasMorePath string `yaml:"has_more_path,omitempty"`
+	PageSizeParameter string `yaml:"page_size_parameter,omitempty"`
+	PageSize int `yaml:"page_size"`
+	Start int `yaml:"start,omitempty"`
+	ResponseCollectionPath string `yaml:"response_collection_path"`
+	MaxPages int `yaml:"max_pages"`
+	MaxItems int `yaml:"max_items"`
+}
+
 type Operation struct {
 	Effect string `yaml:"effect"`
 	InputSchema map[string]any `yaml:"input_schema,omitempty"`
@@ -151,6 +165,7 @@ type Operation struct {
 	ResponseItemMapping map[string]string `yaml:"response_item_mapping,omitempty"`
 	ResponseItemDefaults map[string]any `yaml:"response_item_defaults,omitempty"`
 	ResponseEnrichments []Enrichment `yaml:"response_enrichments,omitempty"`
+	Pagination *PaginationConfig `yaml:"pagination,omitempty"`
 	AllowedQueryParameters []string `yaml:"-"`
 }
 
@@ -278,6 +293,26 @@ func (c Config) Validate() error {
    for target := range e.ResponseDefaults { if !validFieldPath(target) { return fmt.Errorf("%s: invalid response_defaults target", prefix) } }
    for target, path := range e.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(path) { return fmt.Errorf("%s: invalid response_item_mapping", prefix) } }
   }
+		if op.Pagination != nil {
+			p := op.Pagination
+			if op.Effect != "read" || (op.Method != "GET" && op.Method != "POST") { return fmt.Errorf("operation %s: pagination is allowed only for read GET/POST operations", name) }
+			if op.ResponseCollectionPath == "" || p.ResponseCollectionPath != op.ResponseCollectionPath || len(op.ResponseItemMapping) == 0 { return fmt.Errorf("operation %s: pagination response_collection_path must match response_collection_path and have response_item_mapping", name) }
+			if !validFieldPath(p.ResponseCollectionPath) || !validParameterName(p.RequestParameter) { return fmt.Errorf("operation %s: pagination requires a valid collection path and request_parameter", name) }
+			if _, exists := op.QueryMapping[p.RequestParameter]; exists { return fmt.Errorf("operation %s: pagination request_parameter conflicts with query_mapping", name) }
+			if p.PageSizeParameter != "" && (!validParameterName(p.PageSizeParameter) || p.PageSizeParameter == p.RequestParameter) { return fmt.Errorf("operation %s: invalid pagination page_size_parameter", name) }
+			if p.PageSizeParameter != "" { if _, exists := op.QueryMapping[p.PageSizeParameter]; exists { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with query_mapping", name) } }
+			if p.PageSize < 1 || p.PageSize > 1000 || p.MaxPages < 1 || p.MaxPages > 1000 || p.MaxItems < 1 || p.MaxItems > 100000 { return fmt.Errorf("operation %s: pagination page_size must be 1..1000, max_pages 1..1000, max_items 1..100000", name) }
+			switch p.Strategy {
+			case "next_token", "cursor":
+				if !validFieldPath(p.NextTokenPath) || p.HasMorePath != "" { return fmt.Errorf("operation %s: next_token/cursor pagination requires next_token_path only", name) }
+			case "page":
+				if !validFieldPath(p.HasMorePath) || p.NextTokenPath != "" || p.Start < 1 { return fmt.Errorf("operation %s: page pagination requires has_more_path and start >= 1", name) }
+			case "offset":
+				if !validFieldPath(p.HasMorePath) || p.NextTokenPath != "" || p.Start < 0 { return fmt.Errorf("operation %s: offset pagination requires has_more_path and start >= 0", name) }
+			default:
+				return fmt.Errorf("operation %s: unsupported pagination strategy %q", name, p.Strategy)
+			}
+		}
 		if op.SuccessResponse!=nil && (!validFieldPath(op.SuccessResponse.Path) || strings.TrimSpace(op.SuccessResponse.Equals)=="") { return fmt.Errorf("operation %s: success_response requires a valid path and non-empty equals",name) }
 		if op.SuccessResponse!=nil && op.ResponseFormat!="" && op.ResponseFormat!="json" { return fmt.Errorf("operation %s: success_response requires JSON responses",name) }
 		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }
@@ -303,6 +338,7 @@ func (c Config) Validate() error {
 		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid composed workflow name %q", name) }
 		if err := definition.Validate(); err != nil { return fmt.Errorf("composed workflow %s: %w", name, err) }
 		for _, step := range definition.Steps {
+			if step.Join != nil { continue }
 			operation, exists := c.Operations[step.Operation]
 			if !exists {
 				return fmt.Errorf("composed workflow %s references unknown operation %q", name, step.Operation)
