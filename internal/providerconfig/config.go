@@ -76,6 +76,7 @@ type Auth struct {
 	Values map[string]string `yaml:"-" json:"-"`
 	Parameters []AuthParameter `yaml:"parameters,omitempty"`
 	Signature *AuthSignature `yaml:"signature,omitempty"`
+	OAuth2 *OAuth2Config `yaml:"oauth2,omitempty"`
 }
 
 type CredentialField struct {
@@ -103,6 +104,18 @@ type AuthSignature struct {
 	OutputName string `yaml:"output_name"`
 	Encoding string `yaml:"encoding"`
 	Prefix string `yaml:"prefix,omitempty"`
+}
+
+// OAuth2Config describes the standard client-credentials grant.
+type OAuth2Config struct {
+	TokenURL string `yaml:"token_url"`
+	ClientIDField string `yaml:"client_id_field"`
+	ClientSecretField string `yaml:"client_secret_field"`
+	TokenAuthMethod string `yaml:"token_auth_method,omitempty"`
+	ScopeField string `yaml:"scope_field,omitempty"`
+	AccessTokenPath string `yaml:"access_token_path"`
+	ExpiresInPath string `yaml:"expires_in_path,omitempty"`
+	RequestParameters map[string]string `yaml:"request_parameters,omitempty"`
 }
 
 type Credential struct {
@@ -234,7 +247,7 @@ func (c Config) Validate() error {
 		for _, field := range auth.Fields {
 			if strings.TrimSpace(field.Name)=="" || strings.TrimSpace(field.Label)=="" { return fmt.Errorf("auth profile %q: field name and label are required", name) }
 			if field.Type!="string" && field.Type!="secret" { return fmt.Errorf("auth profile %q: unsupported credential field type %q", name, field.Type) }
-			if (auth.Type=="custom" || auth.Type=="hmac") && !validParameterName(field.Name) { return fmt.Errorf("auth profile %q: invalid custom credential field name %q", name, field.Name) }
+			if (auth.Type=="custom" || auth.Type=="hmac" || auth.Type=="oauth2_client_credentials") && !validParameterName(field.Name) { return fmt.Errorf("auth profile %q: invalid custom credential field name %q", name, field.Name) }
 			if seenFields[field.Name] { return fmt.Errorf("auth profile %q: duplicate credential field %q", name, field.Name) }
 			seenFields[field.Name] = true
 			if auth.Type=="headers" && !validHeaderName(field.Name) { return fmt.Errorf("auth profile %q: invalid credential header name %q", name, field.Name) }
@@ -249,7 +262,7 @@ func (c Config) Validate() error {
 		case "basic":
 		case "alibaba_rpc":
 		case "headers":
-		case "custom", "hmac":
+		case "custom", "hmac", "oauth2_client_credentials":
 			if len(auth.Fields)==0 { return fmt.Errorf("auth profile %q: %s auth requires credential fields", name, auth.Type) }
 			declared := map[string]CredentialField{}
 			for _, field := range auth.Fields { declared[field.Name] = field }
@@ -266,11 +279,26 @@ func (c Config) Validate() error {
 			if auth.Type=="hmac" {
 				sig := auth.Signature
 				if sig==nil { return fmt.Errorf("auth profile %q: hmac signature is required", name) }
-				if field, ok := declared[sig.SecretField]; !ok || field.Type!="secret" { return fmt.Errorf("auth profile %q: hmac secret_field must reference a secret credential field", name) }
+				if field, ok := declared[sig.SecretField]; !ok || field.Type!="secret" || !field.Required { return fmt.Errorf("auth profile %q: hmac secret_field must reference a required secret credential field", name) }
 				if sig.Algorithm!="hmac-sha1" && sig.Algorithm!="hmac-sha256" && sig.Algorithm!="hmac-sha512" { return fmt.Errorf("auth profile %q: unsupported HMAC algorithm %q", name, sig.Algorithm) }
 				if strings.TrimSpace(sig.MessageTemplate)=="" { return fmt.Errorf("auth profile %q: hmac message_template is required", name) }
 				if sig.OutputLocation=="header" { if !validAuthParameterHeader(sig.OutputName) { return fmt.Errorf("auth profile %q: invalid HMAC output header", name) } } else if sig.OutputLocation=="query" { if !validParameterName(sig.OutputName) { return fmt.Errorf("auth profile %q: invalid HMAC output query parameter", name) } } else { return fmt.Errorf("auth profile %q: HMAC output_location must be header or query", name) }
 				if sig.Encoding!="hex" && sig.Encoding!="base64" { return fmt.Errorf("auth profile %q: HMAC encoding must be hex or base64", name) }
+			}
+			if auth.Type=="oauth2_client_credentials" {
+				oauth := auth.OAuth2
+				if oauth==nil { return fmt.Errorf("auth profile %q: oauth2 configuration is required", name) }
+				tokenURL, parseErr := url.Parse(oauth.TokenURL)
+				if parseErr!=nil || tokenURL.Scheme!="https" || tokenURL.Host=="" || tokenURL.User!=nil || tokenURL.RawQuery!="" || tokenURL.Fragment!="" { return fmt.Errorf("auth profile %q: oauth2 token_url must be an absolute HTTPS URL without credentials, query, or fragment", name) }
+				if _, ok := allowed[strings.ToLower(tokenURL.Hostname())]; !ok { return fmt.Errorf("auth profile %q: oauth2 token_url host must appear in api.allowed_hosts", name) }
+				clientID, idOK := declared[oauth.ClientIDField]
+				clientSecret, secretOK := declared[oauth.ClientSecretField]
+				if !idOK || clientID.Type!="string" || !clientID.Required || !secretOK || clientSecret.Type!="secret" || !clientSecret.Required { return fmt.Errorf("auth profile %q: oauth2 client_id_field and client_secret_field must reference required string and secret fields", name) }
+				if oauth.TokenAuthMethod!="" && oauth.TokenAuthMethod!="client_secret_post" && oauth.TokenAuthMethod!="client_secret_basic" { return fmt.Errorf("auth profile %q: unsupported oauth2 token_auth_method", name) }
+				if oauth.ScopeField!="" { if field, ok := declared[oauth.ScopeField]; !ok || field.Type!="string" { return fmt.Errorf("auth profile %q: oauth2 scope_field must reference a string credential field", name) } }
+				if !validFieldPath(oauth.AccessTokenPath) { return fmt.Errorf("auth profile %q: oauth2 access_token_path is invalid", name) }
+				if oauth.ExpiresInPath!="" && !validFieldPath(oauth.ExpiresInPath) { return fmt.Errorf("auth profile %q: oauth2 expires_in_path is invalid", name) }
+				for parameter, fieldName := range oauth.RequestParameters { if !validParameterName(parameter) { return fmt.Errorf("auth profile %q: invalid oauth2 request parameter %q", name, parameter) }; if _, ok := declared[fieldName]; !ok { return fmt.Errorf("auth profile %q: oauth2 request parameter references unknown field %q", name, fieldName) } }
 			}
 		default:
 			return fmt.Errorf("auth profile %q: unsupported auth type %q",name,auth.Type)
