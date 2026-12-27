@@ -24,6 +24,7 @@ response_collection_path: InstanceTypes.InstanceType
 response_collection_name: offers
 pagination:
   strategy: next_token
+  request_location: query
   request_parameter: NextToken
   next_token_path: NextToken
   page_size_parameter: MaxResults
