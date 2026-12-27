@@ -4,6 +4,43 @@ input_schema:
   title: Rainproxy 静态 ISP 商品目录发现
   properties: {}
   additionalProperties: false
+field_metadata:
+  products[].skus[].specs.duration_days:
+    label: 使用期限
+    type: integer
+    unit: 天
+    placement: sku_spec
+  products[].skus[].specs.country:
+    label: 国家或地区
+    type: string
+    placement: sku_spec
+    normalization: region
+    values:
+      United States:
+        label: 美国
+        standard_value: US
+      Germany:
+        label: 德国
+        standard_value: DE
+      Japan:
+        label: 日本
+        standard_value: JP
+      United Kingdom:
+        label: 英国
+        standard_value: GB
+  products[].skus[].specs.cities:
+    label: 城市
+    type: array
+    placement: sku_spec
+  products[].skus[].specs.isp:
+    label: ISP
+    type: string
+    placement: sku_spec
+  products[].skus[].specs.asn:
+    label: ASN
+    type: string
+    placement: sku_spec
+
 steps:
   - id: discover_all_terms
     operation: discover
@@ -31,14 +68,9 @@ steps:
       - item.days
     collect_variant_fields:
       specs.duration_days: item.days
-      specs_metadata.duration_days: offer.attributes.duration_days
       specs.country: offer.attributes.country.value
       specs.cities: offer.attributes.cities.value
       specs.isp: offer.attributes.isp.value
       specs.asn: offer.attributes.asn.value
-      specs_metadata.country: offer.attributes.country
-      specs_metadata.cities: offer.attributes.cities
-      specs_metadata.isp: offer.attributes.isp
-      specs_metadata.asn: offer.attributes.asn
 output:
   products: "{{steps.discover_all_terms}}"
