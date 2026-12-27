@@ -136,6 +136,7 @@ type Operation struct {
 	OptionalRequestMapping map[string]string `yaml:"optional_request_mapping,omitempty"`
 	BodyFile string `yaml:"body_file,omitempty"`
 	ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
+	ResponseValueMappings map[string]map[string]string `yaml:"response_value_mappings,omitempty"`
 	ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
 	ResponseCollectionName string `yaml:"response_collection_name,omitempty"`
@@ -239,6 +240,11 @@ func (c Config) Validate() error {
 		for target,source:=range op.RequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid request_mapping path",name) } }
 		for target,source:=range op.OptionalRequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid optional_request_mapping path",name) }; if _,exists:=op.RequestMapping[target]; exists { return fmt.Errorf("operation %s: request mapping target %q is both required and optional",name,target) } }
 		for target,source:=range op.ResponseMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_mapping path",name) } }
+		for target,values:=range op.ResponseValueMappings {
+			if !validFieldPath(target) || len(values)==0 { return fmt.Errorf("operation %s: response_value_mappings requires a valid target and non-empty values",name) }
+			if _,mapped:=op.ResponseMapping[target]; !mapped { return fmt.Errorf("operation %s: response_value_mappings target %q must exist in response_mapping",name,target) }
+			for source,value:=range values { if strings.TrimSpace(source)=="" || strings.TrimSpace(value)=="" { return fmt.Errorf("operation %s: response_value_mappings entries must be non-empty",name) } }
+		}
 		for target:=range op.ResponseDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_defaults path",name) } }
 		for target,source:=range op.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_item_mapping path",name) } }
 		for target:=range op.ResponseItemDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_item_defaults path",name) } }
