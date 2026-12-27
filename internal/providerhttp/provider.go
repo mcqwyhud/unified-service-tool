@@ -33,6 +33,9 @@ func (p *Provider) ID() string { return p.config.Provider.ID }
 // WorkflowSchema returns the declared input contract for a configured operation.
 // A JSON null result means the provider has no declared schema (legacy workflow).
 func (p *Provider) WorkflowSchema(operationName string) (json.RawMessage, error) {
+	if _, exists := p.config.Workflows[operationName]; exists {
+		return p.ComposedWorkflowSchema(operationName)
+	}
 	operation, ok := p.config.Operations[operationName]
 	if !ok { return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
 	if operation.InputSchema == nil { return json.RawMessage("null"), nil }
@@ -106,6 +109,11 @@ func validateComposedInput(d workflow.Definition,input json.RawMessage) error {
 func (p *Provider) CallComposedWorkflow(ctx context.Context,name string,input json.RawMessage)(json.RawMessage,error) {
  d,ok:=p.config.Workflows[name];if !ok{return nil,fmt.Errorf("unknown composed workflow %q",name)}
  if err:=validateComposedInput(d,input);err!=nil{return nil,err}
+ for _, step := range d.Steps {
+  operation, exists := p.config.Operations[step.Operation]
+  if !exists { return nil, fmt.Errorf("workflow %q references unknown operation %q", name, step.Operation) }
+  if operation.Effect != "read" { return nil, fmt.Errorf("provider.workflow only allows read operations; %q has effect %q", step.Operation, operation.Effect) }
+ }
  result,err:=workflow.Execute(ctx,d,input,p,workflow.Options{});if err!=nil{return nil,err}
  return json.Marshal(result.Output)
 }
@@ -147,10 +155,13 @@ func (p *Provider) executeComposed(ctx context.Context,name string,input json.Ra
  return json.Marshal(result.Output)
 }
 
-// CallWorkflow executes a read operation, optionally using the persistent cache.
+// CallWorkflow executes a configured read operation or, when a same-named
+// composed workflow exists, executes that provider-defined read workflow.
+// This keeps the public provider.call contract stable while allowing providers
+// to expand discovery internally without teaching callers provider-specific logic.
 func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage,error) {
  op,ok:=p.config.Operations[operationName]
- if !ok { return nil,fmt.Errorf("provider %s does not define operation %q",p.ID(),operationName) }
+ if !ok { return nil,fmt.Errorf("provider %s does not define workflow %q",p.ID(),operationName) }
  if op.Effect!="read" { return nil,fmt.Errorf("provider.call requires a read operation: %s",operationName) }
  values:=map[string]any{}
  if len(input)>0 && string(input)!="null" { if err:=json.Unmarshal(input,&values); err!=nil {return nil,err} }
@@ -170,7 +181,13 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
   if ok,err:=p.readCache(key,"workflow-"+operationName,&cached);err!=nil{return nil,err}else if ok{return cached,nil}
  }
  encoded,err:=json.Marshal(values);if err!=nil{return nil,err}
- result,err:=p.RunOperation(ctx,operationName,encoded);if err!=nil{return nil,err}
+ var result json.RawMessage
+ if _, composed := p.config.Workflows[operationName]; composed {
+  result,err=p.CallComposedWorkflow(ctx,operationName,encoded)
+ } else {
+  result,err=p.RunOperation(ctx,operationName,encoded)
+ }
+ if err!=nil{return nil,err}
  if mode!=operations.CacheBypass { if err:=p.writeCache(key,"workflow-"+operationName,values,result);err!=nil{return nil,fmt.Errorf("save workflow cache: %w",err)} }
  return result,nil
 }
