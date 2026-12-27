@@ -29,9 +29,28 @@
 - 原始值保留在 `value` 或 `skus[].specs`，用于稳定标识、筛选和供应商采购参数。
 - 标准化值用于跨供应商归一化；只有明确映射时才输出。
 - 展示值用于中文界面，不得覆盖原始值。
-- 字段元数据通过 SKU `specs` 对象内的 `_field_metadata` 与规格 key 对应，使展示层不需要维护供应商专属翻译字典。
+- 字段元数据由商品或 SKU 对象的 `_display.attributes` / `_display.specs` 输出，与原始字段一一对应，使展示层不需要维护供应商专属翻译字典。
 - 未知字段、未知地区代码和未知枚举值必须保留原始数据，并回退显示原始值。
 - 地区代码必须区分供应商自定义区域标识与 ISO 国家/地区代码，不得仅凭字符串形态推断。
+
+### 字段元数据输出契约
+
+供应商 YAML 在组合 workflow 根级声明 `field_metadata`，例如：
+
+```yaml
+field_metadata:
+  products[].skus[].specs.region:
+    label: 地区
+    type: string
+    placement: sku_spec
+    normalization: region
+    values:
+      us-chi1:
+        label: 美国芝加哥
+        standard_value: US-CHI
+```
+
+UST 将展示元数据输出到对应 SKU 的 `_display.specs.region`，包括字段标签、类型、单位、展示值和标准值（仅在有明确映射时输出）。原始 `skus[].specs.region` 保持供应商原始值。商品属性使用 `_display.attributes`。总控只需读取统一元数据，不维护供应商名称或枚举翻译表。
 
 ## 当前供应商映射状态
 
