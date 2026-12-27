@@ -174,9 +174,6 @@ func normalizeResponse(operation providerconfig.Operation,raw []byte,collection 
 		if err:=json.Unmarshal(mapped,&decoded); err!=nil{return nil,err}
 		root,ok:=decoded.(map[string]any)
 		if !ok{return nil,errors.New("mapped provider response must be an object for response metadata")}
-		for target, metadata := range operation.FieldMetadata {
-			applyFieldMetadata(root, target, metadata)
-		}
 		for target,values:=range operation.ResponseValueMappings {
 			value,exists:=getPath(root,target); if !exists { continue }
 			var key string
@@ -222,6 +219,14 @@ func normalizeResponse(operation providerconfig.Operation,raw []byte,collection 
 	}
 	if !json.Valid(mapped){return nil,errors.New("mapped provider response is not valid JSON")}
 	return mapped,nil
+}
+
+func applyFieldMetadataJSON(body []byte, metadata map[string]providerconfig.FieldMetadata) ([]byte, error) {
+	if len(metadata)==0 { return body,nil }
+	var root any
+	if err:=json.Unmarshal(body,&root); err!=nil { return nil,err }
+	for path, field := range metadata { applyFieldMetadata(root,path,field) }
+	return json.Marshal(root)
 }
 
 // applyFieldMetadata annotates an existing structured field while preserving its raw value.
