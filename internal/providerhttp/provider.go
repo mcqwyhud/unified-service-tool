@@ -30,8 +30,8 @@ func New(config providerconfig.Config, runtime *providerruntime.Runtime, options
 }
 func (p *Provider) ID() string { return p.config.Provider.ID }
 
-// WorkflowSchema returns the declared input contract for a configured operation.
-// A JSON null result means the provider has no declared schema (legacy workflow).
+// WorkflowSchema returns the declared input contract for a configured read operation.
+// A same-named composed workflow takes precedence over the single-operation schema.
 func (p *Provider) WorkflowSchema(operationName string) (json.RawMessage, error) {
 	if _, exists := p.config.Workflows[operationName]; exists {
 		return p.ComposedWorkflowSchema(operationName)
@@ -175,10 +175,12 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
   delete(values,"cache")
  }
  if mode!=operations.CachePrefer && mode!=operations.CacheRefresh && mode!=operations.CacheBypass {return nil,fmt.Errorf("unsupported cache mode %q",mode)}
- key,err:=cacheKey("workflow-"+operationName,values);if err!=nil{return nil,err}
+ cacheNamespace := "workflow-" + operationName
+ if _, composed := p.config.Workflows[operationName]; composed { cacheNamespace = "composed-" + operationName }
+ key,err:=cacheKey(cacheNamespace,values);if err!=nil{return nil,err}
  if mode==operations.CachePrefer {
   var cached json.RawMessage
-  if ok,err:=p.readCache(key,"workflow-"+operationName,&cached);err!=nil{return nil,err}else if ok{return cached,nil}
+  if ok,err:=p.readCache(key,cacheNamespace,&cached);err!=nil{return nil,err}else if ok{return cached,nil}
  }
  encoded,err:=json.Marshal(values);if err!=nil{return nil,err}
  var result json.RawMessage
@@ -188,7 +190,7 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
   result,err=p.RunOperation(ctx,operationName,encoded)
  }
  if err!=nil{return nil,err}
- if mode!=operations.CacheBypass { if err:=p.writeCache(key,"workflow-"+operationName,values,result);err!=nil{return nil,fmt.Errorf("save workflow cache: %w",err)} }
+ if mode!=operations.CacheBypass { if err:=p.writeCache(key,cacheNamespace,values,result);err!=nil{return nil,fmt.Errorf("save workflow cache: %w",err)} }
  return result,nil
 }
 
