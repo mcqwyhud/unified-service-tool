@@ -480,7 +480,82 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 	}
 	finalOutput, err := render(definition.Output, root)
 	if err != nil { return Result{}, &ExecutionError{WriteStarted: writeStarted, Err: fmt.Errorf("workflow output: %w", err)} }
+	applyOutputFieldMetadata(finalOutput, definition.FieldMetadata)
 	return Result{Output: finalOutput, WriteStarted: writeStarted}, nil
+}
+
+// applyOutputFieldMetadata attaches presentation and normalization metadata to the
+// object that owns each field. It never replaces or mutates the provider's raw value.
+func applyOutputFieldMetadata(output any, metadata map[string]FieldMetadata) {
+	for path, field := range metadata {
+		parts := strings.Split(path, ".")
+		applyOutputFieldMetadataAt(output, parts, field)
+	}
+}
+
+func applyOutputFieldMetadataAt(source any, parts []string, field FieldMetadata) {
+	if len(parts) == 0 { return }
+	part := parts[0]
+	iterate := strings.HasSuffix(part, "[]")
+	key := strings.TrimSuffix(part, "[]")
+	object, ok := source.(map[string]any)
+	if !ok { return }
+	value, exists := object[key]
+	if !exists { return }
+	if iterate {
+		items, ok := value.([]any)
+		if !ok { return }
+		for _, item := range items { applyOutputFieldMetadataAt(item, parts[1:], field) }
+		return
+	}
+	if len(parts) > 1 {
+		applyOutputFieldMetadataAt(value, parts[1:], field)
+		return
+	}
+	fields, ok := object["_display"].(map[string]any)
+	if !ok { fields = map[string]any{}; object["_display"] = fields }
+	section := "attributes"
+	if field.Placement == "sku_spec" { section = "specs" }
+	displayFields, ok := fields[section].(map[string]any)
+	if !ok { displayFields = map[string]any{}; fields[section] = displayFields }
+	entry := map[string]any{"label": field.Label, "type": field.Type}
+	if field.Unit != "" { entry["unit"] = field.Unit }
+	if field.Placement != "" { entry["placement"] = field.Placement }
+	if field.Normalization != "" { entry["normalization"] = field.Normalization }
+	raw := value
+	if wrapper, ok := value.(map[string]any); ok {
+		if wrapped, exists := wrapper["value"]; exists { raw = wrapped }
+	}
+	if values, ok := raw.([]any); ok {
+		displays := make([]any, len(values))
+		standards := make([]any, len(values))
+		for i, item := range values {
+			displays[i], standards[i] = item, item
+			if rawKey, valid := metadataValueKey(item); valid {
+				if mapped, found := field.Values[rawKey]; found {
+					displays[i] = mapped.Label
+					if mapped.StandardValue != nil { standards[i] = mapped.StandardValue }
+				}
+			}
+		}
+		entry["display_values"] = displays
+		entry["standard_values"] = standards
+	} else if rawKey, valid := metadataValueKey(raw); valid {
+		if mapped, found := field.Values[rawKey]; found {
+			entry["display_value"] = mapped.Label
+			if mapped.StandardValue != nil { entry["standard_value"] = mapped.StandardValue }
+		}
+	}
+	displayFields[key] = entry
+}
+
+func metadataValueKey(value any) (string, bool) {
+	switch v := value.(type) {
+	case string: return v, true
+	case float64: return strconv.FormatFloat(v, 'f', -1, 64), true
+	case bool: return strconv.FormatBool(v), true
+	default: return "", false
+	}
 }
 
 func runStep(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, string, bool, error) {
