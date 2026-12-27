@@ -21,9 +21,9 @@ func TestDiscoverCacheRoundTripAndOperationIsolation(t *testing.T) {
 	if key == otherOperationKey { t.Fatal("cache keys must include operation") }
 
 	want := map[string]any{"resources": []any{map[string]any{"id": "r-1", "region": "us"}}}
-	if err := provider.writeCache(key, want); err != nil { t.Fatal(err) }
+	if err := provider.writeCache(key, "discover", input, want); err != nil { t.Fatal(err) }
 	var got map[string]any
-	ok, err := provider.readCache(key, &got)
+	ok, err := provider.readCache(key, "discover", &got)
 	if err != nil { t.Fatal(err) }
 	if !ok { t.Fatal("expected cache hit") }
 	encodedWant, _ := json.Marshal(want)
@@ -32,16 +32,16 @@ func TestDiscoverCacheRoundTripAndOperationIsolation(t *testing.T) {
 	if _, err := filepath.Rel(provider.cacheDir, provider.cacheFile(key)); err != nil { t.Fatal(err) }
 
 	var missing map[string]any
-	ok, err = provider.readCache(otherOperationKey, &missing)
+	ok, err = provider.readCache(otherOperationKey, "list", &missing)
 	if err != nil { t.Fatal(err) }
 	if ok { t.Fatal("expected cache miss for a different operation") }
 }
 
 func TestDiscoverCacheDisabledWithoutDirectory(t *testing.T) {
 	provider := &Provider{config: providerconfig.Config{Provider: providerconfig.Provider{ID: "demo"}}}
-	if err := provider.writeCache("key", map[string]string{"ok": "yes"}); err != nil { t.Fatal(err) }
+	if err := provider.writeCache("key", "discover", map[string]string{}, map[string]string{"ok": "yes"}); err != nil { t.Fatal(err) }
 	var got map[string]string
-	ok, err := provider.readCache("key", &got)
+	ok, err := provider.readCache("key", "discover", &got)
 	if err != nil { t.Fatal(err) }
 	if ok { t.Fatal("cache should be disabled without a configured directory") }
 }

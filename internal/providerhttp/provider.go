@@ -63,7 +63,7 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 	}
 	if mode == purchase.CachePrefer {
 		var cached []purchase.Offer
-		if ok, readErr := p.readCache(key, &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
+		if ok, readErr := p.readCache(key, "purchase-discover", &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
 	}
 	if _,ok:=p.config.Operations["discover"]; !ok { return nil,errors.New("provider does not define discover operation") }
 	operation:=p.config.Operations["discover"]
@@ -134,7 +134,7 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 		offers=append(offers,offer)
 	}
 	if mode == purchase.CachePrefer || mode == purchase.CacheRefresh {
-		if err := p.writeCache(key, offers); err != nil { return nil, fmt.Errorf("save discover cache: %w", err) }
+		if err := p.writeCache(key, "purchase-discover", cacheRequest, offers); err != nil { return nil, fmt.Errorf("save discover cache: %w", err) }
 	}
 	return offers,nil
 }
@@ -193,7 +193,7 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 	if keyErr != nil { return nil, keyErr }
 	if operationName == "discover" && cacheMode == purchase.CachePrefer {
 		var cached json.RawMessage
-		if ok, readErr := p.readCache(key, &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
+		if ok, readErr := p.readCache(key, "workflow-discover", &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
 	}
 	// Read-only discover is also exposed here for administrator catalog synchronization.
 	// The same parameters object is available as both request.parameters (discover templates)
@@ -216,7 +216,7 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 	if err != nil { return nil, fmt.Errorf("map workflow %s response: %w", operationName, err) }
 	result := json.RawMessage(body)
 	if operationName == "discover" && (cacheMode == purchase.CachePrefer || cacheMode == purchase.CacheRefresh) {
-		if err := p.writeCache(key, result); err != nil { return nil, fmt.Errorf("save discover cache: %w", err) }
+		if err := p.writeCache(key, "workflow-discover", inputValue, result); err != nil { return nil, fmt.Errorf("save discover cache: %w", err) }
 	}
 	return result, nil
 }
