@@ -35,7 +35,7 @@ config/
 - 不创建 products.yaml；商品、套餐和 SKU 由 discover API 实时返回。没有 discover 工作流的供应商由上层手工维护目录。
 - 新供应商原则上只需要新增配置，不需要新增供应商专属 Go 代码。
 - 模板占位符只支持安全路径引用，不执行脚本或表达式。
-- provider.call 仅执行 effect: read API 操作；provider.workflow 执行只读多步骤业务流程。provider.execute 仅执行受限 effect: write API 操作。采购流程只通过采购专用入口执行，释放仍走资源身份校验入口。
+- provider.call 执行单个 effect: read API 操作；provider.workflow 执行只读多步骤流程；provider.workflow.execute 通过幂等记录执行恰好一个 effect: write 的多步骤业务流程，拒绝 destructive 及采购/续费/释放等专用操作。采购流程只通过采购专用入口执行，释放仍走资源身份校验入口。
 
 ## 当前供应商配置目录
 
