@@ -51,6 +51,9 @@ response_item_defaults:
   attributes.memory.unit: GiB
   attributes.family.label: 实例规格族
   attributes.family.type: string
+  attributes.region.label: 地域
+  attributes.region.type: string
+  attributes.region.placement: sku_spec
 field_metadata:
   offers[].attributes.cpu:
     label: CPU 核心
