@@ -139,3 +139,8 @@ AI 完成供应商接入后，必须报告：
 - 任何依赖账户权限、区域、余额或控制台手动设置的事项。
 
 不要把“配置文件已生成”“配置校验通过”和“真实供应商 API 已验证”混为一谈。
+
+
+## Credential form metadata
+
+Define provider-specific credential fields in each provider's `provider.yaml` under `auth_profiles.<profile>.fields`. UST owns the field names, labels, input types and required flags, and returns their current configuration status from `ust providers list`. The management application must consume this JSON metadata generically; it must not maintain provider IDs, credential field mappings or provider-specific form branches. For header-based profiles, the UI submits values under the existing `headers` object using the configured field names.
