@@ -54,7 +54,7 @@
 
 1. 阅读 [目录模板索引](CATALOG_TEMPLATES.md)，根据供应商实际资源类型选择模板。
 2. **必须打开并完整阅读所选模板文件**，以该文件中的字段、类型、单位和约束为准；不能只看索引或凭模板名称推断字段。
-3. 根据供应商商品语义确定商品分组键和 SKU 规格键：同一商品下存在多个可购买组合时，使用 YAML 聚合为一个商品及多个 SKU；如果每条方案本身就是独立商品，则配置为一商品一 SKU。
+3. 根据供应商商品语义确定商品分组键和 SKU 规格键：同一商品下存在多个可购买组合时，使用 YAML 聚合为一个商品及多个 SKU；如果每条方案本身就是独立商品，则配置为一商品一 SKU。字段是否属于 SKU 规格不取决于当前取值数量；地区、期限或带宽即使只有一个值，也可以明确归类为 SKU 规格。
 4. 所有 discover 的最终结果必须统一输出 `products` 数组，每个商品包含 `id`、`name`、`template`、`type`、`attributes` 和 `skus`。组合工作流内部可以用 `collect: offers` 收集供应商原始报价；`offers` 只是内部变量，不是最终输出协议。采购成本、币种和计价单位按 SKU 粒度放入 SKU 的 `purchase_price`、`purchase_currency`、`purchase_unit` 字段。
 5. 如果现有模板无法准确表达供应商资源，先说明差异；不要自行发明模板字段或擅自改变已有字段语义。
 
@@ -87,26 +87,41 @@ UST `products` 仅表示供应商商品目录，不代表平台必须创建、�
 
 如果目标认证或数据转换超出现有配置能力，先说明缺口和最小通用能力建议；未经授权不得写供应商专属 Go 分支，也不能通过伪造数据绕过限制。
 
-### 字段展示标签
+### 字段元数据、枚举标准化与中文展示
 
-当供应商返回地区代码、枚举值或需要面向用户显示的机器值时，优先使用 workflow 的 `field_labels`，不要替换原始字段，也不要为每个供应商编写专用代码。
+优先使用 UST 的通用 `field_metadata`，不要只依赖旧版 `field_labels`。它支持字段 label、type、unit、placement、normalization 和 values 映射。
 
-- 标签配置只负责展示；采购、续费、查询和释放仍使用原始字段值。
-- 路径支持普通对象、嵌套对象、标量数组、对象数组及嵌套数组；数组路径段使用 `[]`，例如 `offers[].attributes.region.value`、`offers[].locations[].code`。
-- 标量字段生成 `_display.<path>.label`；标量数组生成与原数组顺序一致的 `labels`；对象数组生成与原数组元素对应的展示结构。
-- 未配置或未命中的值保留原值，不得猜测地区代码或枚举含义；只有官方文档或真实 API 响应能够确认的标签才可写入配置。
-- 标签配置放在实际产生该响应的 workflow 中。不要为没有可靠标签的供应商增加空配置，也不要为展示标签额外请求供应商 API。
-- 总控及 MCP 应透传展示元数据；展示层优先使用 label，没有 label 时回退原始值。
+- `label`：字段中文名称；`type`：string、number、integer、boolean、array、object；`unit`：真实单位。
+- `placement`：明确字段属于 `product_attribute`、`sku_spec` 或 `resource_attribute`。这是语义声明，不会自动改变聚合；实际 SKU 生成仍由 collect 配置决定。
+- `normalization`：可声明 enum、region 或 boolean；具体映射由 `values` 提供，不得根据字符串形态猜测。
+- `values.<raw>` 可同时声明 `label` 和 `standard_value`。原始 `value` 永远保留；标准值用于跨供应商归一化，展示值用于中文界面。
+- 未知代码或枚举值必须保留原始值并回退显示，不能让目录发现失败。
+- operation 的 `field_metadata` 处理 API 响应和补充查询产生的结构化字段；composed workflow 根级 `field_metadata` 可直接声明最终路径，例如 `products[].skus[].specs.region`，覆盖循环和 collect 动态生成的 SKU 字段。
+- 对象字段的元数据附加在字段对象上；标量字段保持原类型，元数据写入同级 `_field_metadata.<field>`。数组字段按原顺序生成逐项展示值和标准值。
+- SKU 原始规格放在 `skus[].specs`；不要把展示中文值覆盖原始规格或用于 SKU ID。展示元数据变化不得改变 SKU 身份。
+- 旧版 `field_labels` 仍兼容，用于生成 `_display` 展示树；新配置优先采用 `field_metadata`。
 
-示例：
+示例（组合工作流根级）：
 
 ```yaml
-field_labels:
-  offers[].attributes.region.value:
-    us-west-1: 美国西部
-  offers[].locations[].code:
-    eu-west-1: 欧洲西部
+field_metadata:
+  products[].skus[].specs.region:
+    label: 地区
+    type: string
+    placement: sku_spec
+    normalization: region
+    values:
+      us-chi1:
+        label: 美国芝加哥
+        standard_value: US-CHI
+  products[].skus[].specs.duration_days:
+    label: 使用期限
+    type: integer
+    unit: 天
+    placement: sku_spec
 ```
+
+地区映射必须区分供应商自定义区域 ID、ISO 国家代码和城市/数据中心代码。只有官方资料或真实响应能够确认的映射才可写入 YAML；不能确认时只保留原始值，不伪造标准值。展示元数据由 UST 输出，总控及 MCP 只需透传并按通用规则渲染，不应维护供应商专属翻译字典。
 
 ## 6. 安全与操作语义
 
