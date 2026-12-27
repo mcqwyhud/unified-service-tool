@@ -74,7 +74,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			Input      json.RawMessage `json:"input,omitempty"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
-		if request.Operation == "discover" && request.Cache.Mode != "" {
+		if request.Cache.Mode != "" {
 			var values map[string]json.RawMessage
 			if len(request.Input) > 0 { if err := json.Unmarshal(request.Input, &values); err != nil { return nil, err } }
 			if values == nil { values = map[string]json.RawMessage{} }
