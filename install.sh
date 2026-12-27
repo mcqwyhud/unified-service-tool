@@ -7,7 +7,8 @@ OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 case "$OS" in linux|darwin) ;; *) echo "Unsupported OS: $OS (use install.ps1 on Windows)." >&2; exit 1 ;; esac
 MACHINE=$(uname -m)
 case "$MACHINE" in x86_64|amd64) ARCH=amd64 ;; aarch64|arm64) ARCH=arm64 ;; *) echo "Unsupported architecture: $MACHINE" >&2; exit 1 ;; esac
-ASSET="unified-service-tool_"$OS"_"$ARCH".tar.gz"
+PACKAGE_ARCH=$ARCH
+[ "$ARCH" = "amd64" ] && PACKAGE_ARCH=x64
 command -v curl >/dev/null 2>&1 || { echo "curl is required for GitHub API downloads." >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { echo "python3 is required to read GitHub API responses." >&2; exit 1; }
 TMP=$(mktemp -d)
@@ -19,11 +20,12 @@ if [ -n "$VERSION" ]; then
 else
   curl --retry 3 --retry-delay 2 -fsSL "$API/latest" -o "$TMP/release.json"
 fi
-ASSET_ID=$(python3 - "$TMP/release.json" "$ASSET" <<'PY'
+ASSET_ID=$(python3 - "$TMP/release.json" "$OS" "$PACKAGE_ARCH" <<'PY'
 import json, sys
 data=json.load(open(sys.argv[1], encoding="utf-8"))
-asset=next((x for x in data.get("assets", []) if x.get("name")==sys.argv[2]), None)
-if not asset: raise SystemExit("Release %s is missing asset %s" % (data.get("tag_name","unknown"), sys.argv[2]))
+name="ust-%s-%s-%s.tar.gz" % (data.get("tag_name", ""), sys.argv[2], sys.argv[3])
+asset=next((x for x in data.get("assets", []) if x.get("name")==name), None)
+if not asset: raise SystemExit("Release %s is missing asset %s" % (data.get("tag_name","unknown"), name))
 print(asset["id"])
 PY
 )
