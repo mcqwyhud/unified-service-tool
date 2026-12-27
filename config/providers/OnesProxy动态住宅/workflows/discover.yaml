@@ -5,8 +5,12 @@ input_schema:
     parameters:
       type: object
       title: 采购参数
-      properties: {}
-      additionalProperties: true
+      properties:
+        gigabyte:
+          type: string
+          title: 流量 GiB
+          description: 可选的流量筛选值；留空时按供应商默认目录查询。
+      additionalProperties: false
   additionalProperties: false
 effect: read
 method: POST
