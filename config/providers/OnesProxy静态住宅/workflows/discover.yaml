@@ -44,8 +44,8 @@ response_item_mapping:
   id: country_code
   product_id: country_code
   name: country_name
-  attributes.country_code.value: country_code
-  attributes.country_name.value: country_name
+  attributes.region_code.value: country_code
+  attributes.region_name.value: country_name
   attributes.proxy_format.value: proxy_format
   attributes.setup_fee.value: set_up_fee
   attributes.is_allowed_direct.value: is_allowed_direct
@@ -62,10 +62,10 @@ response_item_defaults:
   attributes.proxy_type.label: 供应商代理类型
   attributes.proxy_type.type: string
   attributes.proxy_type.value: StaticResidentialProxy
-  attributes.country_code.label: 供应商地区代码
-  attributes.country_code.type: string
-  attributes.country_name.label: 国家
-  attributes.country_name.type: string
+  attributes.region_code.label: 供应商地区代码
+  attributes.region_code.type: string
+  attributes.region_name.label: 供应商地区名称
+  attributes.region_name.type: string
   attributes.proxy_format.label: 代理格式
   attributes.proxy_format.type: string
   attributes.setup_fee.label: 安装费
