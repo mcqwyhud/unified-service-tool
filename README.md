@@ -16,6 +16,13 @@ Windows（在 PowerShell 5.1 或更新版本中执行）：
 
 安装程序会通过 GitHub API 匿名获取最新正式 Release 和对应平台安装包，校验 SHA-256，并保留已有配置、凭证和运行数据；无需登录或配置 GitHub Token。
 
+
+### 官方供应商配置同步
+
+每次安装或更新时，安装器都会用当前 UST Release 中的版本同步同名官方供应商目录（\`config/providers/<official-provider>/\`）。本地新增的自定义供应商目录（名称不属于该 Release 的官方供应商）会保留；\`config/credentials.yaml\`、\`ust.yaml\`、SQLite 数据库及其他运行数据不会被覆盖。
+
+官方供应商目录属于随 UST 发布维护的配置。如果需要长期维护自己的供应商配置，请使用独立的供应商目录名称，不要直接修改官方供应商目录；更新时同名官方目录会被新版覆盖。配置同步采用临时目录替换，失败时恢复原目录。
+
 ## 使用
 
     ust init
