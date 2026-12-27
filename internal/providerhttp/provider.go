@@ -251,16 +251,39 @@ func (p *Provider) runPaginated(ctx context.Context, operationName string, opera
 		if err := ctx.Err(); err != nil { return providerruntime.Response{}, err }
 		query := make(map[string]string, len(baseQuery)+2)
 		for key, value := range baseQuery { query[key] = value }
-		if policy.PageSizeParameter != "" { query[policy.PageSizeParameter] = strconv.Itoa(policy.PageSize) }
+		pagePayload := payload
+		requestLocation := policy.RequestLocation
+		if requestLocation == "" { requestLocation = "query" }
+		setParameter := func(name, value string) error {
+			if requestLocation == "query" { query[name] = value; return nil }
+			encoded, err := json.Marshal(payload); if err != nil { return err }
+			object := map[string]any{}
+			if payload != nil { if err := json.Unmarshal(encoded, &object); err != nil { return fmt.Errorf("body pagination requires an object request payload: %w", err) } }
+			object[name] = value
+			pagePayload = object
+			payload = object
+			return nil
+		}
+		if requestLocation == "body" {
+			encoded, err := json.Marshal(payload); if err != nil { return providerruntime.Response{}, err }
+			object := map[string]any{}
+			if payload != nil { if err := json.Unmarshal(encoded, &object); err != nil { return providerruntime.Response{}, fmt.Errorf("body pagination requires an object request payload: %w", err) } }
+			delete(object, policy.RequestParameter)
+			if policy.PageSizeParameter != "" { object[policy.PageSizeParameter] = policy.PageSize }
+			pagePayload = object
+		}
+		if policy.PageSizeParameter != "" && requestLocation == "query" { query[policy.PageSizeParameter] = strconv.Itoa(policy.PageSize) }
+		var pageValue string
 		switch policy.Strategy {
 		case "next_token", "cursor":
-			if page > 0 { query[policy.RequestParameter] = nextToken }
+			if page > 0 { pageValue = nextToken }
 		case "page":
-			query[policy.RequestParameter] = strconv.Itoa(policy.Start + page)
+			pageValue = strconv.Itoa(policy.Start + page)
 		case "offset":
-			query[policy.RequestParameter] = strconv.Itoa(policy.Start + page*policy.PageSize)
+			pageValue = strconv.Itoa(policy.Start + page*policy.PageSize)
 		}
-		response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
+		if pageValue != "" { if err := setParameter(policy.RequestParameter, pageValue); err != nil { return providerruntime.Response{}, err } }
+		response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, pagePayload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
 		if err != nil { return providerruntime.Response{}, fmt.Errorf("pagination page %d: %w", page+1, err) }
 		totalResponseBytes += int64(len(response.Body))
 		if totalResponseBytes > policy.MaxTotalResponseBytes { return providerruntime.Response{}, fmt.Errorf("pagination exceeded max_total_response_bytes (%d)", policy.MaxTotalResponseBytes) }
