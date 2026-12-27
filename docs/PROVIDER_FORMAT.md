@@ -212,6 +212,40 @@ auth_profiles:
 
 OAuth2 `client_credentials` grant 支持通过 `oauth2` 配置声明 Token URL、Client ID/Secret 字段、client_secret_post/basic、Scope、额外请求参数、Token 响应路径和过期时间路径；Token 会在 Runtime 实例内按供应商和认证 Profile 缓存，并在到期前重新获取。Token URL 主机必须列入 `api.allowed_hosts`。Authorization Code/PKCE、Refresh Token grant、mTLS、JWT client assertion 和复杂挑战响应认证目前不属于该配置能力；遇到这些协议必须先明确记录能力缺口，不得伪装成普通 API Key 或 client_credentials。
 
+### OAuth2 Client Credentials
+
+```yaml
+auth_profiles:
+  main:
+    type: oauth2_client_credentials
+    credential_ref: main
+    fields:
+      - name: client_id
+        label: Client ID
+        type: string
+        required: true
+      - name: client_secret
+        label: Client Secret
+        type: secret
+        required: true
+      - name: scope
+        label: Scope
+        type: string
+        required: false
+    oauth2:
+      token_url: https://api.example.com/oauth/token
+      client_id_field: client_id
+      client_secret_field: client_secret
+      token_auth_method: client_secret_post # or client_secret_basic
+      scope_field: scope
+      access_token_path: access_token
+      expires_in_path: expires_in
+      request_parameters:
+        audience: audience
+```
+
+`request_parameters` 将其他必需的凭证字段映射到 Token 请求参数。Token endpoint 的 Host 必须包含在 `api.allowed_hosts`；默认使用 client_secret_post，Token 默认缓存一小时，若响应提供 expires_in 则按其值并提前少量时间刷新。
+
 ## 通用分页
 
 分页配置属于单次只读操作，分页数据在进入响应映射前聚合。支持 `next_token`、`cursor`、`page` 和 `offset`，并强制设置 `max_pages`、`max_items` 上限，防止异常响应导致无限请求或内存增长。
