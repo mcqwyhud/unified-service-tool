@@ -324,6 +324,34 @@ func (s *Service) CallBusinessWorkflow(ctx context.Context, providerID, workflow
 	return nil, fmt.Errorf("provider %q is not configured", providerID)
 }
 
+type BusinessWorkflowStatus struct {
+	ProviderID string          `json:"provider_id"`
+	Workflow string             `json:"workflow"`
+	IdempotencyKey string      `json:"idempotency_key"`
+	Status string               `json:"status"`
+	Result json.RawMessage     `json:"result,omitempty"`
+	UpdatedAt time.Time         `json:"updated_at"`
+}
+
+// GetBusinessWorkflow returns the durable status of a generic business workflow
+// without exposing its internal error text or credentials.
+func (s *Service) GetBusinessWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string) (BusinessWorkflowStatus, error) {
+	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(workflowName) == "" || strings.TrimSpace(idempotencyKey) == "" {
+		return BusinessWorkflowStatus{}, errors.New("provider_id, workflow, and idempotency_key are required")
+	}
+	storeKey := "business-workflow:" + providerID + ":" + workflowName + ":" + idempotencyKey
+	record, err := s.store.Get(ctx, storeKey)
+	if err != nil { return BusinessWorkflowStatus{}, err }
+	return BusinessWorkflowStatus{
+		ProviderID: providerID,
+		Workflow: workflowName,
+		IdempotencyKey: idempotencyKey,
+		Status: record.Status,
+		Result: append(json.RawMessage(nil), record.ResultJSON...),
+		UpdatedAt: record.UpdatedAt,
+	}, nil
+}
+
 // ExecuteBusinessWorkflow executes a provider-declared multi-step business workflow
 // with a durable idempotency record. The provider validates that exactly one
 // non-destructive write operation is present; all other steps are read-only.
