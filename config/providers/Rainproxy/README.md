@@ -24,7 +24,9 @@ API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方说明
 购买参数：
 - `input.parameters.days`：必填，官方 API 支持 1、7、30 天。
 - `input.quantity`：必填，数量 1–500。
-- `input.offer.product_id`：由 discover 返回的 ISP pool 标识。
+- `input.parameters.pool`：由 discover 返回的 ISP pool 标识；总控将其作为 SKU 的供应商参数保存，并在 purchase 时传入。
+
+当前标准住宅 IP 履约仍不能启用 Rainproxy：官方公开 API 虽提供 `GET /plans` 和 `POST /proxy-strings`，但现有 UST 标准资源列表契约要求逐条返回 host、port、username、password、protocol、status 和 expiry。Rainproxy 的公开接口需要额外生成并解析代理字符串，当前 UST 尚未完成这一标准化适配。总控转换只能生成禁用草稿，不得启用销售。
 
 ## 暂未配置的操作
 
