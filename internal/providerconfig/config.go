@@ -62,6 +62,7 @@ type API struct {
 
 type Auth struct {
 	Type string `yaml:"type"`
+	Fields []CredentialField `yaml:"fields,omitempty"`
 	CredentialRef string `yaml:"credential_ref"`
 	KeyLocation string `yaml:"key_location,omitempty"`
 	KeyName string `yaml:"key_name,omitempty"`
@@ -72,6 +73,13 @@ type Auth struct {
 	AccessKeyID string `yaml:"-" json:"-"`
 	AccessKeySecret string `yaml:"-" json:"-"`
 	Headers map[string]string `yaml:"-" json:"-"`
+}
+
+type CredentialField struct {
+	Name string `yaml:"name"`
+	Label string `yaml:"label"`
+	Type string `yaml:"type"`
+	Required bool `yaml:"required"`
 }
 
 type Credential struct {
@@ -181,6 +189,14 @@ func (c Config) Validate() error {
 	for name,auth:=range c.AuthProfiles {
 		if !idPattern.MatchString(name) { return fmt.Errorf("invalid auth profile name %q",name) }
 		if strings.TrimSpace(auth.CredentialRef)=="" { return fmt.Errorf("auth profile %q: credential_ref is required",name) }
+		seenFields := map[string]bool{}
+		for _, field := range auth.Fields {
+			if strings.TrimSpace(field.Name)=="" || strings.TrimSpace(field.Label)=="" { return fmt.Errorf("auth profile %q: field name and label are required", name) }
+			if field.Type!="string" && field.Type!="secret" { return fmt.Errorf("auth profile %q: unsupported credential field type %q", name, field.Type) }
+			if seenFields[field.Name] { return fmt.Errorf("auth profile %q: duplicate credential field %q", name, field.Name) }
+			seenFields[field.Name] = true
+			if auth.Type=="headers" && !validHeaderName(field.Name) { return fmt.Errorf("auth profile %q: invalid credential header name %q", name, field.Name) }
+		}
 		switch auth.Type {
 		case "bearer":
 		case "api_key":

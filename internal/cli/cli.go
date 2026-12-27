@@ -191,6 +191,9 @@ func runDoctor(configPath string, args []string, stdout io.Writer) error {
 
 type providerField struct {
     Name string `json:"name"`
+    Label string `json:"label"`
+    Type string `json:"type"`
+    Required bool `json:"required"`
     Configured bool `json:"configured"`
 }
 type providerProfile struct {
@@ -225,24 +228,25 @@ func configsSummary(configs []providerconfig.Config) []providerSummary {
         profiles := make([]providerProfile, 0, len(cfg.AuthProfiles))
         missing, present := 0, 0
         for name, auth := range cfg.AuthProfiles {
-            fields := []providerField{}
-            add := func(key, value string) {
+            add := func(key, label, fieldType string, required bool, value string) {
                 configured := strings.TrimSpace(value) != ""
-                fields = append(fields, providerField{Name:key, Configured:configured})
+                fields = append(fields, providerField{Name:key, Label:label, Type:fieldType, Required:required, Configured:configured})
                 if configured { present++ } else { missing++ }
             }
-            switch auth.Type {
-            case "bearer": add("token", auth.Token)
-            case "api_key": add("api_key", auth.APIKey)
-            case "basic": add("username", auth.Username); add("password", auth.Password)
-            case "alibaba_rpc": add("access_key_id", auth.AccessKeyID); add("access_key_secret", auth.AccessKeySecret)
-            case "headers":
-                // Header names are supplied by the provider configuration.
-                // A nonempty map with nonempty values is required.
-                if len(auth.Headers)==0 { add("headers", "") } else {
-                    valid := true
-                    for _, value := range auth.Headers { if strings.TrimSpace(value)=="" { valid=false } }
-                    if valid { add("headers", "configured") } else { add("headers", "") }
+            if len(auth.Fields) > 0 {
+                for _, field := range auth.Fields {
+                    value := ""
+                    if auth.Type == "headers" { value = auth.Headers[field.Name] }
+                    fields = append(fields, providerField{Name:field.Name, Label:field.Label, Type:field.Type, Required:field.Required, Configured:strings.TrimSpace(value)!=""})
+                    if strings.TrimSpace(value)!="" { present++ } else if field.Required { missing++ }
+                }
+            } else {
+                switch auth.Type {
+                case "bearer": add("token", "Token", "secret", true, auth.Token)
+                case "api_key": add("api_key", "API Key", "secret", true, auth.APIKey)
+                case "basic": add("username", "Username", "string", true, auth.Username); add("password", "Password", "secret", true, auth.Password)
+                case "alibaba_rpc": add("access_key_id", "Access Key ID", "string", true, auth.AccessKeyID); add("access_key_secret", "Access Key Secret", "secret", true, auth.AccessKeySecret)
+                case "headers": add("headers", "Headers", "string", true, "")
                 }
             }
             profiles = append(profiles, providerProfile{Name:name, AuthType:auth.Type, Fields:fields})

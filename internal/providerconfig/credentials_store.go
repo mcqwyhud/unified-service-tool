@@ -140,9 +140,11 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 			}
 			merged := make(map[string]string, len(current.Headers)+len(headers))
 			for name, oldValue := range current.Headers { merged[name] = oldValue }
+			allowedHeaders := map[string]bool{}
+			for _, field := range mustHeaderFields(configDir, providerID, profileName) { allowedHeaders[field] = true }
 			for name, raw := range headers {
-				if !validHeaderName(name) {
-					return nil, errors.New("headers contains an invalid header name")
+				if !validHeaderName(name) || (len(allowedHeaders)>0 && !allowedHeaders[name]) {
+					return nil, fmt.Errorf("headers contains an undefined header name %q", name)
 				}
 				text, convErr := credentialString(raw, "header value")
 				if convErr != nil { return nil, convErr }
@@ -203,4 +205,13 @@ func credentialString(value any, field string) (string, error) {
 		return "", fmt.Errorf("%s contains invalid control characters", field)
 	}
 	return text, nil
+}
+
+func mustHeaderFields(configDir, providerID, profileName string) []string {
+	cfg, err := LoadFile(filepath.Join(configDir, "providers", providerID, "provider.yaml"))
+	if err != nil { return nil }
+	auth := cfg.AuthProfiles[profileName]
+	fields := make([]string, 0, len(auth.Fields))
+	for _, field := range auth.Fields { fields = append(fields, field.Name) }
+	return fields
 }

@@ -15,3 +15,12 @@ auth_profiles:
   main:
     type: headers
     credential_ref: main
+    fields:
+      - name: Userid
+        label: 用户 ID
+        type: string
+        required: true
+      - name: Token
+        label: API Token
+        type: secret
+        required: true
