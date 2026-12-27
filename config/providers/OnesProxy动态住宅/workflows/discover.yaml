@@ -26,6 +26,9 @@ response_item_mapping:
   attributes.traffic_gib.value: gigabyte
   attributes.duration_days.value: days
   attributes.purchase_price.value: per_proxy_price
+  attributes.price_role.label: 价格角色
+  attributes.price_role.type: string
+  attributes.price_role.value: supplier_purchase_cost
 response_item_defaults:
   template: residential_ip
   type: residential_ip
