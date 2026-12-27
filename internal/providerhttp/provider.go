@@ -244,6 +244,7 @@ func (p *Provider) runPaginated(ctx context.Context, operationName string, opera
 	policy := operation.Pagination
 	var first providerruntime.Response
 	var aggregate []any
+	var totalResponseBytes int64
 	var nextToken string
 	seenTokens := map[string]bool{}
 	for page := 0; page < policy.MaxPages; page++ {
@@ -261,6 +262,8 @@ func (p *Provider) runPaginated(ctx context.Context, operationName string, opera
 		}
 		response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
 		if err != nil { return providerruntime.Response{}, fmt.Errorf("pagination page %d: %w", page+1, err) }
+		totalResponseBytes += int64(len(response.Body))
+		if totalResponseBytes > policy.MaxTotalResponseBytes { return providerruntime.Response{}, fmt.Errorf("pagination exceeded max_total_response_bytes (%d)", policy.MaxTotalResponseBytes) }
 		var decoded map[string]any
 		if err := json.Unmarshal(response.Body, &decoded); err != nil { return providerruntime.Response{}, fmt.Errorf("pagination page %d: response must be a JSON object: %w", page+1, err) }
 		value, ok := getPath(decoded, policy.ResponseCollectionPath)
