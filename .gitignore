@@ -1,4 +1,4 @@
-# Local configuration and secrets
+# Local configuration
 ust.yaml
 .env
 .env.*
@@ -10,8 +10,6 @@ ust.yaml
 secrets/
 config.local.yaml
 config.local.yml
-config/credentials.yaml
-config/credentials.yml
 
 # Local state and databases
 *.db
