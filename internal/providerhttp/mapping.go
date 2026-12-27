@@ -173,7 +173,7 @@ func normalizeResponse(operation providerconfig.Operation,raw []byte,collection 
 		var decoded any
 		if err:=json.Unmarshal(mapped,&decoded); err!=nil{return nil,err}
 		root,ok:=decoded.(map[string]any)
-		if !ok{return nil,errors.New("mapped provider response must be an object for response_value_mappings")}
+		if !ok{return nil,errors.New("mapped provider response must be an object for response metadata")}
 		for target,values:=range operation.ResponseValueMappings {
 			value,exists:=getPath(root,target); if !exists { continue }
 			var key string
@@ -251,20 +251,10 @@ func buildFieldDisplayAt(source any,parts []string,values map[string]string)(any
 		if !anyFound { return nil,false }
 		return map[string]any{key:out},true
 	}
-	if len(parts)==1 { return map[string]any{key:mustFieldLabelMetadata(value,values)},hasFieldLabel(value,values) }
+	if len(parts)==1 { metadata,found:=fieldLabelMetadata(value,values); if !found { return nil,false }; return map[string]any{key:metadata},true }
 	child,found:=buildFieldDisplayAt(value,parts[1:],values)
 	if !found { return nil,false }
 	return map[string]any{key:child},true
-}
-
-func hasFieldLabel(value any,values map[string]string) bool {
-	_,ok:=fieldLabelMetadata(value,values)
-	return ok
-}
-
-func mustFieldLabelMetadata(value any,values map[string]string) any {
-	metadata,_:=fieldLabelMetadata(value,values)
-	return metadata
 }
 
 func fieldLabelMetadata(value any,values map[string]string)(any,bool) {
