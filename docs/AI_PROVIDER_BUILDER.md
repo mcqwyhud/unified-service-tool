@@ -26,7 +26,7 @@
 | 调查项 | 必须确认的内容 |
 |---|---|
 | API 基础信息 | Base URL、版本、区域/数据中心要求 |
-| 认证 | Bearer、Basic、签名、请求头或其他方式；凭证字段 |
+| 认证 | Bearer、Basic、API Key、多个自定义凭证字段、HMAC 签名、OAuth2 或其他方式；凭证字段、注入位置、签名原文和 Token 生命周期 |
 | 目录发现 | 产品/套餐列表、筛选条件、分页、地区、库存 |
 | 价格 | 金额字段、币种来源、计费周期、附加费用 |
 | 采购 | 创建请求、必填参数、返回值、是否异步 |
@@ -70,17 +70,22 @@
 - `composed_workflows/*.yaml`：确实需要多个步骤组合时才使用。
 - `README.md`：官方文档来源、认证方式、已配置操作、参数说明和未实现边界。
 
-优先使用 UST 已有能力：请求映射、响应映射、集合映射、默认值、响应增强和组合工作流。严格遵守当前 `PROVIDER_FORMAT.md`，不得臆造配置字段。
+优先使用 UST 已有能力：请求映射、响应映射、集合映射、默认值、响应增强、分页、跨响应数组 Join、组合工作流和 provider-defined authentication。严格遵守当前 `PROVIDER_FORMAT.md`，不得臆造配置字段。
 
 当前目录映射边界：
 
 - 支持将响应字段映射为统一字段、嵌套对象和集合项。
 - 支持静态 defaults 和只读响应增强查询。
-- 支持通过组合工作流和 YAML 声明 `collect_group_by`、`collect_group_id_from`、`collect_group_exclude_fields`、`collect_variant_path`、`collect_variant_id_from`、`collect_variant_fields`，通用地将多个原始报价聚合为商品和 SKU。
+- 支持通过组合工作流和 YAML 声明 `collect_group_by`、`collect_group_id_from`、`collect_group_exclude_fields`、`collect_variant_path`、`collect_variant_id_from`、`collect_variant_fields`，通用地将多个原始报价聚合为供应商商品和 SKU。
+- 支持分页策略 `next_token`、`cursor`、`page`、`offset`，分页请求参数可按规范放入 Query 或 POST JSON/Form Body，并必须配置最大页数和最大记录数。
+- 支持跨响应数组 Join：按多个标量键进行 left/inner 关联，支持 one/many 基数；重复的一对一匹配会失败，不得随意取第一条。
+- 支持 Bearer、Basic、API Key、静态自定义请求头、YAML 自定义凭证字段注入，以及声明式 HMAC-SHA1/SHA256/SHA512 签名。OAuth2 自动换取/刷新 Token 和非 HMAC 的专用签名协议当前仍需能力扩展；不得假装已经支持。
 - 不支持在映射中任意执行代码或假设存在未声明的表达式/计算能力。
 - 不具备可靠单位转换依据时，保留原始数值及真实单位。
 
-如果目标转换超出现有配置能力，先说明缺口和最小改动建议；未经授权不得修改 UST Go 代码，也不能通过伪造数据绕过限制。
+UST `products` 仅表示供应商商品目录，不代表平台必须创建、展示或销售对应商品。总控负责选择和关联供应商商品，并独立决定是否创建面向用户的 Product。
+
+如果目标认证或数据转换超出现有配置能力，先说明缺口和最小通用能力建议；未经授权不得写供应商专属 Go 分支，也不能通过伪造数据绕过限制。
 
 ### 字段展示标签
 
