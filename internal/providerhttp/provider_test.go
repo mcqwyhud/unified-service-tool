@@ -297,3 +297,33 @@ func TestCallWorkflowAllowsReadOnlyDiscoverWithRequestParameters(t *testing.T) {
 		t.Fatalf("unexpected discover result: %s", result)
 	}
 }
+
+
+func TestProviderResourceLookupNormalizesNumericStatus(t *testing.T) {
+	server:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		_ = json.NewEncoder(w).Encode(map[string]any{"data":map[string]any{"result":map[string]any{
+			"proxy_id":"proxy-1","proxy_status":1,
+		}}})
+	}))
+	defer server.Close()
+	cfg:=providerconfig.Config{
+		SchemaVersion:"1",
+		Provider:providerconfig.Provider{ID:"onesproxy-static",Name:"OnesProxy Static"},
+		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5e9)},
+		Operations:map[string]providerconfig.Operation{
+			"resource_get":{
+				Effect:"read",Method:"GET",Path:"/resource",
+				ResponseMapping:map[string]string{"id":"data.result.proxy_id","status":"data.result.proxy_status"},
+				ResponseValueMappings:map[string]map[string]string{"status":{"1":"active"}},
+				ResponseDefaults:map[string]any{"renewable":true},
+			},
+		},
+	}
+	provider,err:=New(cfg,providerruntime.New(server.Client()))
+	if err!=nil { t.Fatal(err) }
+	resource,err:=provider.GetResource(context.Background(),"proxy-1")
+	if err!=nil { t.Fatal(err) }
+	if resource.Status!="active" || !resource.Renewable {
+		t.Fatalf("unexpected normalized resource lifecycle: %+v",resource)
+	}
+}
