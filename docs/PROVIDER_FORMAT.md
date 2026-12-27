@@ -111,7 +111,7 @@ field_metadata:
     placement: sku_spec
 ```
 
-- 路径支持点分隔和 `[]` 数组遍历；目标字段必须是包含 `value` 的结构化对象（例如 `attributes.region: {label, type, value}`）。
+- 路径支持点分隔和 `[]` 数组遍历；结构化字段（包含 `value`）的元数据附加在字段对象上；标量字段保持原类型，元数据单独放在所在对象的 `_field_metadata.<field>` 下。
 - `label` 是字段中文名称；`type` 支持 string、number、integer、boolean、array、object；`unit` 是可选单位。
 - `placement` 可设为 `product_attribute`、`sku_spec` 或 `resource_attribute`，明确字段语义归属。该声明不会自动改变商品/SKU 聚合；实际字段移动仍由 workflow 的 collect 映射决定。
 - `normalization` 可声明 enum、region 或 boolean；具体归一化由 YAML 的 `values` 映射定义，不会猜测未知地区。
