@@ -275,15 +275,24 @@ pagination:
 组合工作流支持纯数据 Join 步骤，不需要新增供应商 API 操作：
 
 ```yaml
+# workflows/discover_catalog.yaml
+effect: read
+method: GET
+path: /catalog
+response_mapping:
+  pools: data.pools
+  prices: data.prices
+```
+
+```yaml
+# composed_workflows/discover.yaml
 steps:
-  - id: pools
-    operation: discover_pools
-  - id: prices
-    operation: discover_prices
+  - id: catalog
+    operation: discover_catalog
   - id: attach_prices
     join:
-      left: steps.pools
-      right: steps.prices
+      left: steps.catalog.pools
+      right: steps.catalog.prices
       left_keys: [pool_id]
       right_keys: [pool_id]
       type: left
@@ -292,6 +301,8 @@ steps:
 output:
   products: "{{steps.attach_prices}}"
 ```
+
+同一 API 响应包含多个数组时，先用普通 `response_mapping` 同时保留这些数组，再 Join；如果数组来自不同 API 响应，则让不同 operation 步骤分别读取后再 Join。无需为同一个响应重复请求 API。
 
 Join 仅对两个已收集的对象数组做内存关联；关联键支持多个标量字段，按声明顺序组成复合键。类型支持 `left` 和 `inner`，基数支持 `one` 和 `many`。一对一遇到多个匹配会失败；缺失或 null 关联键会失败；一对多会将匹配数组写入 target。Join 不发起网络请求、不修改源数组，也不允许与操作、循环、重试、轮询或条件步骤混用。
 
