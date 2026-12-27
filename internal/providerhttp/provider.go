@@ -152,12 +152,21 @@ func (p *Provider) OperationEffect(operationName string) (string, error) {
 // RunOperation executes one configured API operation for the generic workflow engine.
 // Authorization is performed by the workflow caller before this method is invoked.
 func (p *Provider) RunOperation(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
+	operation, ok := p.config.Operations[operationName]
+	if !ok { return nil, fmt.Errorf("provider %s does not define operation %q", p.ID(), operationName) }
+	var inputValue any = map[string]any{}
+	if len(input) > 0 {
+		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode operation %s input: %w", operationName, err) }
+	}
+	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
+		return nil, fmt.Errorf("validate operation %s input: %w", operationName, err)
+	}
 	if operationName == "discover" {
 		return p.CallWorkflow(ctx, operationName, input)
 	}
 	if operationName == "resource_get" {
-		var values map[string]any
-		if err := json.Unmarshal(input, &values); err != nil { return nil, fmt.Errorf("decode resource_get workflow input: %w", err) }
+		values, ok := inputValue.(map[string]any)
+		if !ok { return nil, errors.New("resource_get workflow input must be an object") }
 		resourceID, ok := values["resource_id"].(string)
 		if !ok || strings.TrimSpace(resourceID) == "" { return nil, errors.New("resource_get workflow input requires resource_id") }
 		resource, err := p.GetResource(ctx, resourceID)
@@ -165,12 +174,6 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
 		encoded, err := json.Marshal(resource)
 		if err != nil { return nil, err }
 		return encoded, nil
-	}
-	operation, ok := p.config.Operations[operationName]
-	if !ok { return nil, fmt.Errorf("provider %s does not define operation %q", p.ID(), operationName) }
-	var inputValue any = map[string]any{}
-	if len(input) > 0 {
-		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode operation %s input: %w", operationName, err) }
 	}
 	source := map[string]any{"input": inputValue}
 	if object, ok := inputValue.(map[string]any); ok {
