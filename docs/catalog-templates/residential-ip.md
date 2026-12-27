@@ -33,7 +33,7 @@
 - 流量、带宽、使用期限、IP 数量分别表达，不得互相替代。
 - 动态住宅和静态住宅可使用同一模板，具体差异由实际存在的属性表达。
 - 安装费若与基础采购价分开返回，保留独立字段；不要擅自把它加进基础价格。
-- purchase_price 仍遵循通用采购价格结构。没有报价的资源池不应伪造金额。
+- 供应商采购成本统一放在 `attributes.purchase_price`，币种和计价单位分别放在 `attributes.purchase_currency`、`attributes.purchase_unit`；三者均使用 `{label, type, value}` 字段对象。没有报价的资源池不应伪造金额。
 
 ## 当前映射
 
