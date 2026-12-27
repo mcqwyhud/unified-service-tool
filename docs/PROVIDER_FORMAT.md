@@ -82,3 +82,8 @@ field_labels:
 步骤按顺序执行，引用 input 和 steps。支持条件、只读 for_each、有界重试和轮询；写入与破坏性步骤不得重试、轮询、循环或忽略错误。多写入流程可能部分完成，失败后必须核对状态，不会自动重放。
 
 input_schema 可选，使用 UST 支持的 JSON Schema 子集；未声明时 schema 工具返回 null。定义及输入在执行前验证。配置的具体字段和类型由供应商维护者声明，不由工具自动推断。
+
+
+## Provider-defined credential fields
+
+An auth profile may declare a `fields` array to describe its configuration form. Each field supports `name`, `label`, `type` (`string` or `secret`) and `required`. For `headers` auth profiles, `name` is the exact HTTP header key; the saved credential payload remains `headers: { <name>: <value> }`. The `ust providers list` output returns this metadata together with a dynamically calculated `configured` flag. Providers without an explicit field list retain the built-in field metadata for their existing auth type.
