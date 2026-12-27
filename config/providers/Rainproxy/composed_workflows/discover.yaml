@@ -21,10 +21,23 @@ steps:
       - offer.id
     collect_group_exclude_fields:
       - attributes.duration_days
+      - attributes.country
+      - attributes.cities
+      - attributes.isp
+      - attributes.asn
     collect_variant_path: skus
     collect_variant_id_from:
+      - offer.attributes.country.value
       - item.days
     collect_variant_fields:
       specs.duration_days: item.days
+      specs.country: offer.attributes.country.value
+      specs.cities: offer.attributes.cities.value
+      specs.isp: offer.attributes.isp.value
+      specs.asn: offer.attributes.asn.value
+      specs_metadata.country: offer.attributes.country
+      specs_metadata.cities: offer.attributes.cities
+      specs_metadata.isp: offer.attributes.isp
+      specs_metadata.asn: offer.attributes.asn
 output:
   products: "{{steps.discover_all_terms}}"
