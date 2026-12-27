@@ -442,9 +442,16 @@ func (c Config) Validate() error {
 				}
 			}
 			if auth.Type=="hmac" && auth.Signature!=nil {
-				if auth.Signature.OutputLocation=="header" { for header := range op.HeaderMapping { if strings.EqualFold(header, auth.Signature.OutputName) { return fmt.Errorf("operation %s: HMAC output header conflicts with header_mapping", name) } } }
-				if auth.Signature.OutputLocation=="query" { if _, exists := op.QueryMapping[auth.Signature.OutputName]; exists { return fmt.Errorf("operation %s: HMAC output query conflicts with query_mapping", name) } }
+				if auth.Signature.OutputLocation=="header" {
+					for header := range op.HeaderMapping { if strings.EqualFold(header, auth.Signature.OutputName) { return fmt.Errorf("operation %s: HMAC output header conflicts with header_mapping", name) } }
+					for _, parameter := range auth.Parameters { if parameter.Location=="header" && strings.EqualFold(parameter.Name, auth.Signature.OutputName) { return fmt.Errorf("operation %s: HMAC output header conflicts with auth parameter", name) } }
+				}
+				if auth.Signature.OutputLocation=="query" {
+					if _, exists := op.QueryMapping[auth.Signature.OutputName]; exists { return fmt.Errorf("operation %s: HMAC output query conflicts with query_mapping", name) }
+					for _, parameter := range auth.Parameters { if parameter.Location=="query" && parameter.Name==auth.Signature.OutputName { return fmt.Errorf("operation %s: HMAC output query conflicts with auth parameter", name) } }
+				}
 			}
+			if auth.Type=="oauth2_client_credentials" { for _, parameter := range auth.Parameters { if parameter.Location=="header" && strings.EqualFold(parameter.Name, "Authorization") { return fmt.Errorf("operation %s: OAuth2 Authorization header is managed by the token provider", name) } } }
 			if auth.Type=="alibaba_rpc" {
 				if op.RPCAction=="" || op.RPCVersion=="" { return fmt.Errorf("operation %s: alibaba_rpc requires rpc_action and rpc_version",name) }
 				if op.Method!="GET" && op.RequestFormat!="form" { return fmt.Errorf("operation %s: alibaba_rpc write operations require request_format form",name) }
