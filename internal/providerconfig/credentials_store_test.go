@@ -212,6 +212,24 @@ auth_profiles:
 `
 	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
 	if err := os.WriteFile(filepath.Join(workflows, "discover.yaml"), []byte("effect: read\nmethod: GET\npath: /discover\nauth_profile: production\n"), 0600); err != nil { t.Fatal(err) }
+	legacy := `schema_version: "1"
+providers:
+  example:
+    production:
+      token: legacy-token
+`
+	if err := os.WriteFile(filepath.Join(root, "credentials.yaml"), []byte(legacy), 0600); err != nil { t.Fatal(err) }
+	if _, err := SaveCredentials(root, "example", "production", map[string]any{}); err != nil {
+		t.Fatalf("migrate legacy profile-keyed credentials: %v", err)
+	}
+	migrated, err := loadCredentials(filepath.Join(root, "credentials.yaml"))
+	if err != nil { t.Fatal(err) }
+	if got := migrated.Providers["example"]["shared-secret"].Token; got != "legacy-token" {
+		t.Fatalf("legacy credential was not migrated: %q", got)
+	}
+	if _, exists := migrated.Providers["example"]["production"]; exists {
+		t.Fatal("legacy profile-name key was not removed")
+	}
 
 	if _, err := SaveCredentials(root, "example", "production", map[string]any{"token": "test-token"}); err != nil {
 		t.Fatalf("save credentials: %v", err)
