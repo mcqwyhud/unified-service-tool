@@ -54,7 +54,7 @@
 
 ## YAML 驱动的聚合示例
 
-组合工作流可通过 `collect_group_by` 按地区或资源池聚合商品，通过 `collect_variant_fields` 将每次查询的规格和报价放入 `skus`，并分别配置商品 ID、SKU ID 及不应出现在商品级的字段。UST Runtime 不理解住宅 IP 语义，不内置任何模板名称或业务字段。
+组合工作流可通过 `join` 将独立响应数组中的价格/规格信息关联到资源记录，再通过 `collect_group_by` 按地区或资源池聚合商品，通过 `collect_variant_fields` 将规格和报价放入 `skus`。关联键、商品 ID、SKU ID 和字段路径均由 YAML 配置；UST Runtime 不理解住宅 IP 语义，不内置任何模板名称或业务字段。
 
 ## 当前映射
 
