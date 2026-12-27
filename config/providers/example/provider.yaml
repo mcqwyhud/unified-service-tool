@@ -18,7 +18,7 @@ auth_profiles:
   main:
     type: bearer
     credential_ref: main
-  custom_api_key:
+  custom-api-key:
     type: custom
     credential_ref: custom_api_key
     fields:
@@ -37,7 +37,7 @@ auth_profiles:
       - field: tenant_id
         location: query
         name: tenant_id
-  signed_hmac:
+  signed-hmac:
     type: hmac
     credential_ref: signed_hmac
     fields:
@@ -62,7 +62,7 @@ auth_profiles:
       prefix: "HMAC "
       encoding: hex
 
-  oauth2_example:
+  oauth2-example:
     type: oauth2_client_credentials
     credential_ref: oauth2_example
     fields:
