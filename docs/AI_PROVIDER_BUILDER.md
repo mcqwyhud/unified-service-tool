@@ -89,17 +89,16 @@ UST `products` 仅表示供应商商品目录，不代表平台必须创建、�
 
 ### 字段元数据、枚举标准化与中文展示
 
-优先使用 UST 的通用 `field_metadata`，不要只依赖旧版 `field_labels`。它支持字段 label、type、unit、placement、normalization 和 values 映射。
+使用 UST 统一的 `field_metadata` 声明字段 label、type、unit、placement、normalization 和 values 映射；不要另建供应商专属翻译字典。
 
 - `label`：字段中文名称；`type`：string、number、integer、boolean、array、object；`unit`：真实单位。
 - `placement`：明确字段属于 `product_attribute`、`sku_spec` 或 `resource_attribute`。这是语义声明，不会自动改变聚合；实际 SKU 生成仍由 collect 配置决定。
 - `normalization`：可声明 enum、region 或 boolean；具体映射由 `values` 提供，不得根据字符串形态猜测。
 - `values.<raw>` 可同时声明 `label` 和 `standard_value`。原始 `value` 永远保留；标准值用于跨供应商归一化，展示值用于中文界面。
 - 未知代码或枚举值必须保留原始值并回退显示，不能让目录发现失败。
-- operation 的 `field_metadata` 处理 API 响应和补充查询产生的结构化字段；composed workflow 根级 `field_metadata` 可直接声明最终路径，例如 `products[].skus[].specs.region`，覆盖循环和 collect 动态生成的 SKU 字段。
-- 对象字段的元数据附加在字段对象上；标量字段保持原类型，元数据写入同级 `_field_metadata.<field>`。数组字段按原顺序生成逐项展示值和标准值。
-- SKU 原始规格放在 `skus[].specs`；不要把展示中文值覆盖原始规格或用于 SKU ID。展示元数据变化不得改变 SKU 身份。
-- 旧版 `field_labels` 仍兼容，用于生成 `_display` 展示树；新配置优先采用 `field_metadata`。
+- operation 或 composed workflow 根级 `field_metadata` 均可声明最终输出字段路径；组合工作流可直接使用 `products[].skus[].specs.region`，覆盖循环和 collect 动态生成的 SKU 字段。
+- 商品属性展示元数据输出在商品的 `_display.attributes`；SKU 规格展示元数据输出在 SKU 的 `_display.specs`。元数据包含 label、type、可选 unit、display_value 和 standard_value。
+- SKU 原始规格放在 `skus[].specs`；不得把中文展示值或标准值覆盖原始规格，也不得用于采购请求。展示元数据变化不得改变 SKU 身份。
 
 示例（组合工作流根级）：
 
