@@ -63,8 +63,11 @@ steps:
       - attributes.bandwidth_mbps
       - attributes.udp_status
       - attributes.setup_fee
+      - attributes.region_code
+      - attributes.region_name
     collect_variant_path: skus
     collect_variant_id_from:
+      - offer.attributes.region_code.value
       - item.proxy_format
       - item.days
       - item.bandwidth
@@ -74,6 +77,14 @@ steps:
       specs.duration_days: item.days
       specs.bandwidth_mbps: item.bandwidth
       specs.udp_status: item.udp_status
+      specs.region_code: offer.attributes.region_code.value
+      specs.region_name: offer.attributes.region_name.value
+      specs_metadata.region_code: offer.attributes.region_code
+      specs_metadata.region_name: offer.attributes.region_name
+      specs_metadata.proxy_format: offer.attributes.proxy_format
+      specs_metadata.duration_days: offer.attributes.term_days
+      specs_metadata.bandwidth_mbps: offer.attributes.bandwidth_mbps
+      specs_metadata.udp_status: offer.attributes.udp_status
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit
