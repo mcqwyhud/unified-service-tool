@@ -40,7 +40,6 @@ type Config struct {
 	API API `yaml:"api"`
 	AuthProfiles map[string]Auth `yaml:"auth_profiles,omitempty"`
 	Operations map[string]Operation `yaml:"operations"`
-	Forms map[string]Form `yaml:"-" json:"-"`
 }
 
 type Provider struct {
