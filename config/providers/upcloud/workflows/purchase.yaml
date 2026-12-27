@@ -1,27 +1,3 @@
-input_schema:
-  type: object
-  title: UpCloud 服务器采购参数
-  properties:
-    parameters:
-      type: object
-      title: 服务器配置
-      properties:
-        zone: {type: string, title: 可用区}
-        title: {type: string, title: 服务器名称}
-        login_username: {type: string, title: 登录用户名}
-        ssh_keys:
-          type: array
-          title: SSH 公钥
-          items: {type: string}
-        template_storage_uuid: {type: string, title: 系统盘模板 UUID}
-        storage_size: {type: integer, title: 系统盘容量 GB}
-        storage_tier: {type: string, title: 存储性能等级}
-        hostname: {type: string, title: 主机名}
-        storage_title: {type: string, title: 系统盘名称}
-      required: [zone, title, login_username, ssh_keys, template_storage_uuid, storage_size, storage_tier]
-      additionalProperties: false
-  required: [parameters]
-  additionalProperties: false
 effect: write
 method: POST
 path: /1.3/server

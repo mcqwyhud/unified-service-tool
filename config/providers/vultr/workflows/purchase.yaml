@@ -1,33 +1,3 @@
-input_schema:
-  type: object
-  title: Vultr 采购参数
-  properties:
-    requirements:
-      type: object
-      title: 套餐要求
-      properties:
-        region:
-          type: string
-          title: 地区代码
-      required: [region]
-      additionalProperties: true
-    parameters:
-      type: object
-      title: 实例配置
-      properties:
-        os_id: {type: integer, title: 操作系统 ID}
-        snapshot_id: {type: string, title: 快照 ID}
-        enable_ipv6: {type: boolean, title: 启用 IPv6}
-        ssh_key_ids:
-          type: array
-          title: SSH 密钥 ID
-          items: {type: string}
-        user_data: {type: string, title: User Data}
-        label: {type: string, title: 实例标签}
-        tag: {type: string, title: 标签}
-      additionalProperties: false
-  required: [requirements]
-  additionalProperties: false
 effect: write
 method: POST
 path: /instances
