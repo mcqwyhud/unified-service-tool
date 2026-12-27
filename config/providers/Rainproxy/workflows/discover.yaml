@@ -46,7 +46,7 @@ response_item_defaults:
   attributes.cities.label: 城市
   attributes.cities.type: array
   attributes.duration_days.label: 可用天数
-  attributes.duration_days.type: number
+  attributes.duration_days.type: array
   attributes.duration_days.unit: 天
   attributes.proxy_mode.value: static
   attributes.proxy_mode.label: 代理类型
