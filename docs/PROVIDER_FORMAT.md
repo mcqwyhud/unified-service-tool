@@ -21,9 +21,32 @@
       id: id
       label: name
 
-effect 为 read、write 或 destructive；调用入口必须与声明匹配。输入路径统一从 input 开始。支持 path_parameters、query_mapping、header_mapping、request_mapping、optional_request_mapping、body_file、response_mapping、response_defaults、response_collection_path、response_item_mapping 和 response_collection_name。集合默认输出 items。
+effect 为 read、write 或 destructive；调用入口必须与声明匹配。输入路径统一从 input 开始。支持 path_parameters、query_mapping、header_mapping、request_mapping、optional_request_mapping、body_file、response_mapping、response_defaults、response_collection_path、response_item_mapping 和 response_collection_name。集合默认输出 items。只读操作可选配置 `pagination`，在单次操作内部按有界分页策略获取所有页面，再将集合合并后执行统一响应映射。
 
 JSON 模板通过 {{input.field}} 引用输入；{{input.field?}} 在对象字段缺失时省略该字段。模板只做数据替换，不执行代码。
+
+## 通用分页
+
+只读 GET/POST 操作可在 provider workflow YAML 中声明分页；不配置时保持单次请求的旧行为。分页在 HTTP Runtime 内执行，不要求使用 composed workflow。
+
+```yaml
+pagination:
+  strategy: next_token # next_token | cursor | page | offset
+  request_parameter: NextToken
+  next_token_path: NextToken
+  page_size_parameter: MaxResults
+  page_size: 100
+  response_collection_path: data.items
+  max_pages: 100
+  max_items: 10000
+```
+
+- `next_token` / `cursor`：从 `next_token_path` 读取下一页令牌；缺失、null 或空字符串表示正常结束。
+- `page`：从 `start`（从 1 开始）递增页码；`offset`：从 `start`（从 0 开始）按 `page_size` 递增偏移量。两者必须配置布尔型 `has_more_path`。
+- `request_parameter` 和可选 `page_size_parameter` 是请求 query 参数名，Runtime 自动允许并注入，不得同时出现在 `query_mapping`。
+- `response_collection_path` 必须与操作本身的 `response_collection_path` 完全一致；分页结束后合并所有页面的该数组，再执行一次统一响应映射。
+- 必须设置 `max_pages`（1..1000）和 `max_items`（1..100000）；`page_size` 为 1..1000。令牌重复、字段缺失、类型错误、请求失败或达到上限但仍有下一页时，整个操作失败，不返回部分目录。
+- `page_size_parameter` 可省略；`start` 对 page/offset 必填且分别满足起始值约束。
 
 ## 响应补充查询
 
@@ -62,6 +85,30 @@ field_labels:
 - UST 保留顶层 `_display` 字段用于展示元数据。采购和销毁工作流必须继续从原始字段读取参数，不得将 `_display` 作为供应商请求数据。
 - 标签只在配置了 `field_labels` 的 workflow 中生成，不触发额外供应商请求。
 
+## 跨响应数组关联
+
+组合工作流可使用纯数据 Join 步骤关联前序步骤产生的两个数组，不触发 HTTP 请求，也不要求指定供应商业务类型：
+
+```yaml
+  - id: attach_prices
+    join:
+      left: steps.catalog.isps
+      right: steps.price_matrix.prices
+      left_keys: [pool_id, term_days]
+      right_keys: [pool_id, days]
+      type: left          # left | inner
+      cardinality: many   # one | many
+      target: price_options
+```
+
+- `left`、`right` 是工作流上下文中的数组路径；每个数组元素必须是对象。
+- `left_keys` / `right_keys` 是对应对象内的等长字段路径列表，按类型敏感的 JSON 标量值组成复合键；缺失、null 或对象/数组键会报错。
+- `type: left` 保留没有匹配项的左侧记录；`inner` 只保留有匹配项的记录。
+- `cardinality: one` 要求每条左侧记录最多匹配一条右侧记录；多条匹配会报错。 `many` 将全部匹配项作为数组写入 `target`，无匹配时写入空数组。
+- Join 结果是新的左侧记录数组，保留左侧原字段，并把右侧对象（或数组）写入目标字段。输入数据不会被原地修改。
+- Join 步骤不需要 `operation`，不能与 for_each、collect、retry、poll、wait 或 on_error 混用。后续步骤可直接引用 `steps.<join_step_id>`，继续执行现有字段映射和商品/SKU 聚合。
+- Join 失败会使整个工作流失败；不会静默覆盖重复匹配或生成缺失价格。
+
 ## 组合工作流
 
     version: "1"
@@ -85,7 +132,7 @@ field_labels:
 - `for_each: input.items`：遍历工作流输入或前序步骤中的数组。
 - `for_each_values: [...] `：直接在供应商 YAML 中声明固定参数组合，最多 1000 项；不能与 `for_each` 同时使用。
 
-遍历步骤的 `input` 可引用 `{{item}}`、`{{item.field}}` 和 `{{index}}`。可选 `collect: offers` 从每次调用的响应中提取指定数组并平铺合并，最多 10000 条；缺少该数组或类型不符时整个工作流失败，避免静默生成不完整目录。未配置 collect 时保留原行为，将每次完整响应收集为数组。若组合工作流与单次操作使用相同名称，`provider.schema` 和 `provider.call` 优先使用组合工作流；调用方仍只需使用原来的操作名称和工具入口。可选 `collect_item_fields` 将当前循环上下文中的值补充到每个 offer。需要将多次查询中相同商品的报价合并时，配置 `collect_group_by`、`collect_group_id_from`、`collect_variant_path`、`collect_variant_id_from` 和 `collect_variant_fields`；同一商品按分组键只输出一次，不同组合进入其 SKU 数组。重复 SKU ID 若内容一致会去重，内容冲突则让工作流失败，避免静默覆盖报价。
+遍历步骤的 `input` 可引用 `{{item}}`、`{{item.field}}` 和 `{{index}}`。可选 `collect: offers` 从每次调用的响应中提取指定数组并平铺合并，最多 10000 条；缺少该数组或类型不符时整个工作流失败，避免静默生成不完整目录。未配置 collect 时保留原行为，将每次完整响应收集为数组。若组合工作流与单次操作使用相同名称，`provider.schema` 和 `provider.call` 优先使用组合工作流；调用方仍只需使用原来的操作名称和工具入口。可选 `collect_item_fields` 将当前循环上下文中的值补充到每个 offer。需要关联不同步骤返回的数组时先使用纯数据 `join`；需要将多次查询中相同商品的报价合并时，再配置 `collect_group_by`、`collect_group_id_from`、`collect_variant_path`、`collect_variant_id_from` 和 `collect_variant_fields`；同一商品按分组键只输出一次，不同组合进入其 SKU 数组。重复 SKU ID 若内容一致会去重，内容冲突则让工作流失败，避免静默覆盖报价。
 
 input_schema 可选，使用 UST 支持的 JSON Schema 子集；未声明时 schema 工具返回 null。定义及输入在执行前验证。配置的具体字段和类型由供应商维护者声明，不由工具自动推断。
 
