@@ -113,3 +113,20 @@ func TestResponseValueMappingsNormalizeNumericStatus(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	if err:=json.Unmarshal(unknown,&resource); err==nil { t.Fatal("unknown numeric status must not silently normalize to an active state") }
 }
+
+func TestResponseUnixTimestampFieldsNormalizeSecondsAndMilliseconds(t *testing.T) {
+	op:=providerconfig.Operation{
+		ResponseMapping:map[string]string{"expires_at":"data.expiry"},
+		ResponseUnixTimestampFields:[]string{"expires_at"},
+	}
+	for _,tc:=range []struct{input string; want string}{
+		{`{"data":{"expiry":1800000000}}`,"2027-01-15T08:00:00Z"},
+		{`{"data":{"expiry":1800000000000}}`,"2027-01-15T08:00:00Z"},
+	} {
+		got,err:=normalizeResponse(op,[]byte(tc.input),false)
+		if err!=nil { t.Fatal(err) }
+		var result struct { ExpiresAt string `json:"expires_at"` }
+		if err:=json.Unmarshal(got,&result); err!=nil { t.Fatal(err) }
+		if result.ExpiresAt!=tc.want { t.Fatalf("got %q, want %q",result.ExpiresAt,tc.want) }
+	}
+}
