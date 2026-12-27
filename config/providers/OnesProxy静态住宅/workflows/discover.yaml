@@ -59,7 +59,10 @@ response_item_defaults:
   attributes.proxy_mode.label: 代理类型
   attributes.proxy_mode.type: string
   attributes.proxy_mode.value: static
-  attributes.country_code.label: 国家代码
+  attributes.proxy_type.label: 供应商代理类型
+  attributes.proxy_type.type: string
+  attributes.proxy_type.value: StaticResidentialProxy
+  attributes.country_code.label: 供应商地区代码
   attributes.country_code.type: string
   attributes.country_name.label: 国家
   attributes.country_name.type: string
