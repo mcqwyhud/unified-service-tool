@@ -18,7 +18,7 @@ API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方说明
 
 ## 已配置操作
 
-- `discover`：查询可购买的 Dedicated ISP 池，按购买天数筛选。
+- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；返回标准目录 `offers`，采购价格当前未由该接口提供。
 - `purchase`：按池、天数和数量下单。支付从 Rainproxy 钱包余额扣除。
 
 购买参数：
