@@ -97,10 +97,10 @@ func TestLoadDirectoryLoadsSeparateWorkflowForms(t *testing.T) {
 	forms := filepath.Join(dir, "forms")
 	if err := os.MkdirAll(workflows, 0700); err != nil { t.Fatal(err) }
 	if err := os.MkdirAll(forms, 0700); err != nil { t.Fatal(err) }
-	provider := "schema_version: \"1\"\\nprovider: {id: sample, name: Sample}\\napi:\\n  base_url: https://api.sample.invalid\\n  allowed_hosts: [api.sample.invalid]\\n  timeout: 5s\\n"
+	provider := "schema_version: \"1\"\nprovider: {id: sample, name: Sample}\napi:\n  base_url: https://api.sample.invalid\n  allowed_hosts: [api.sample.invalid]\n  timeout: 5s\n"
 	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
-	if err := os.WriteFile(filepath.Join(workflows, "purchase.yaml"), []byte("effect: write\\nmethod: POST\\npath: /purchase\\n"), 0600); err != nil { t.Fatal(err) }
-	form := "title: Purchase\\nfields:\\n  - name: parameters.country\\n    label: Country\\n    type: text\\n    required: true\\n"
+	if err := os.WriteFile(filepath.Join(workflows, "purchase.yaml"), []byte("effect: write\nmethod: POST\npath: /purchase\n"), 0600); err != nil { t.Fatal(err) }
+	form := "title: Purchase\nfields:\n  - name: parameters.country\n    label: Country\n    type: text\n    required: true\n"
 	if err := os.WriteFile(filepath.Join(forms, "purchase.yaml"), []byte(form), 0600); err != nil { t.Fatal(err) }
 	configs, err := LoadDirectory(root)
 	if err != nil { t.Fatal(err) }
