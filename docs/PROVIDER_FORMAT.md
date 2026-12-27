@@ -59,74 +59,20 @@ response_enrichments 可配置只读 HTTP 查询。查询参数可引用 input �
 
 目录字段规范、四种资源模板以及当前供应商映射情况见 [供应商统一目录模板](CATALOG_TEMPLATES.md)。模板目前是可由 YAML 维护的字段约定，不是 Runtime 内置的业务模型。Runtime 提供通用组合能力，支持按 `collect_group_by` 分组、按 `collect_group_id_from` 生成商品 ID、按 `collect_variant_id_from` 生成 SKU ID、通过 `collect_variant_fields` 将报价和规格写入 SKU，并可用 `collect_group_exclude_fields` 从商品共享属性中移除报价字段。所有路径、聚合键、输出字段和模板均由 YAML 声明。
 
-## 字段展示标签
+## 字段元数据、标准化与展示值
 
-workflow 可选配置 `field_labels`，为标准化响应中的原始字段附加纯展示元数据。标签不会替换原始字段，也不会参与采购请求参数。
-
-```yaml
-field_labels:
-  offers[].region:
-    us-west-1: 美国西部
-    us-east-1: 美国东部
-  offers[].regions:
-    eu-west-1: 欧洲西部
-    ap-south-1: 亚太南部
-  network.regions[].id:
-    us-west-1: 美国西部
-```
-
-规则：
-
-- 路径使用点分隔；`[]` 表示遍历该位置的数组，可组合使用以支持嵌套数组。
-- 普通标量字段生成 `_display.<path>.label`。
-- 末端为标量数组时生成与原数组顺序、长度对应的 `_display.<path>.labels`；未配置的数组值回退为原始值。
-- 对象数组路径（例如 `offers[].region`）会生成与原数组元素一一对应的展示结构。
-- 字符串、数字和布尔值均可作为映射键；对象、空值及其他复杂值不参与标签映射。
-- 未配置的字段或未命中的值不报错、不修改原始数据；前端应在没有标签时显示原始值。
-- UST 保留顶层 `_display` 字段用于展示元数据。采购和销毁工作流必须继续从原始字段读取参数，不得将 `_display` 作为供应商请求数据。
-- 标签只在配置了 `field_labels` 的 workflow 中生成，不触发额外供应商请求。
-
-## 通用字段元数据、标准化与展示值
-
-workflow 可通过 `field_metadata` 为标准化后的结构化字段声明展示和归一化语义。该能力与旧版 `field_labels` 并存：`field_labels` 只生成兼容的 `_display` 展示树；`field_metadata` 将元数据附加到字段对象，不替换字段的原始 `value`。
+目录 workflow 在根级使用 `field_metadata` 声明字段语义。该机制同时适用于普通 workflow 响应和组合 workflow 最终输出；不再使用独立的 `field_labels` 展示契约。
 
 ```yaml
 field_metadata:
-  offers[].attributes.region:
-    label: 地区
+  products[].attributes.protocol:
+    label: 代理协议
     type: string
-    placement: sku_spec
-    normalization: region
+    placement: product_attribute
     values:
-      us-east-1:
-        label: 美国东部
-        standard_value: US-EAST
-      Tokyo:
-        label: 日本东京
-        standard_value: JP-13
-  offers[].attributes.bandwidth:
-    label: 带宽
-    type: number
-    unit: Mbps
-    placement: sku_spec
-```
-
-- 路径支持点分隔和 `[]` 数组遍历；结构化字段（包含 `value`）的元数据附加在字段对象上；标量字段保持原类型，元数据单独放在所在对象的 `_field_metadata.<field>` 下。
-- `label` 是字段中文名称；`type` 支持 string、number、integer、boolean、array、object；`unit` 是可选单位。
-- `placement` 可设为 `product_attribute`、`sku_spec` 或 `resource_attribute`，明确字段语义归属。该声明不会自动改变商品/SKU 聚合；实际字段移动仍由 workflow 的 collect 映射决定。
-- `normalization` 可声明 enum、region 或 boolean；具体归一化由 YAML 的 `values` 映射定义，不会猜测未知地区。
-- 每个 `values` 项可配置 `label` 和 `standard_value`。命中时写入 `display_value`、`standard_value`；原始 `value` 保持不变。数组值对应生成 `display_values` 和 `standard_values`，保持原顺序。
-- 未命中的值不报错、不丢弃，原始值仍可展示；不配置映射时也不会伪造标准值。
-- 元数据在响应映射和补充查询完成后应用。字段缺失或不是结构化字段时跳过，不会阻断目录发现。
-- 组合工作流也可在根级声明 `field_metadata`，路径直接指向最终输出（例如 `products[].skus[].specs.region`）。对于标量规格，元数据写入同一 `specs` 对象的 `_field_metadata.region`；对于 `{value: ...}` 结构化字段，元数据附加在字段对象上。这样无需在每个 `collect_variant_fields` 中重复搬运展示元数据。
-- `placement` 是字段语义声明，不代表某字段必须存在多个取值。单值维度同样可以是 SKU 规格。
-
-### 组合工作流最终 SKU 元数据
-
-当字段由 `for_each`、`collect_item_fields` 或其他工作流步骤生成时，可在 composed workflow 根级声明元数据，直接作用于最终输出：
-
-```yaml
-field_metadata:
+      socks5:
+        label: SOCKS5
+        standard_value: socks5
   products[].skus[].specs.region:
     label: 地区
     type: string
@@ -143,7 +89,15 @@ field_metadata:
     placement: sku_spec
 ```
 
-对于标量规格，UST 保持 `specs.region` 原值，并在同一 `specs` 对象下生成 `_field_metadata.region`。数组规格生成逐项对应的 `display_values` / `standard_values`。这样工作流动态生成的字段也能获得统一展示元数据，不必为每个循环步骤单独搬运元数据。
+- 路径使用点分隔；`[]` 表示遍历数组，可组合用于商品和 SKU 嵌套结构。
+- `label` 是字段展示名称；`type` 支持 string、number、integer、boolean、array、object；`unit` 为可选单位。
+- `placement` 可设为 `product_attribute`、`sku_spec` 或 `resource_attribute`。它声明业务语义，不依赖字段当前有几个取值，也不会自动改变聚合；商品/SKU 的实际归类仍由 workflow 映射和 SKU ID 决定。
+- `normalization` 可声明 enum、region 或 boolean；`values` 中每个原始值可配置 `label` 和 `standard_value`。
+- UST 在商品或 SKU 对象的 `_display.attributes` / `_display.specs` 下输出元数据。每个字段包含 `label`、`type`，可选 `unit`、`placement`、`normalization`；枚举命中时另含 `display_value`、`standard_value`。数组字段对应 `display_values`、`standard_values`。
+- 原始 `attributes` 和 `skus[].specs` 始终保持原值，不会被中文展示值或标准值覆盖。采购请求、SKU 身份和供应商参数必须读取原始值，不能读取 `_display`。
+- 未命中的枚举、未知地区、未知字段均保留原始值，不阻断目录发现，也不会猜测标准值。
+- 组合工作流的元数据路径直接指向最终输出，例如 `products[].skus[].specs.region`。字段由 `for_each`、`collect_item_fields` 或 `collect_variant_fields` 生成时，不需要在每个步骤重复搬运展示元数据。
+- 地区代码必须区分供应商自定义区域标识与 ISO 国家/地区代码，不得仅凭字符串形态推断。
 
 ## 跨响应数组关联
 
