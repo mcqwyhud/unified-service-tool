@@ -23,6 +23,7 @@ func (p *Provider) enrichResponse(ctx context.Context, op providerconfig.Operati
   for k,v:=range p.config.Operations {cfg.Operations[k]=v};cfg.Operations[name]=lookup
   source:=map[string]any{"input":input,"result":result}
   query,err:=queryParameters(lookup,source);if err!=nil{return nil,err}
+  if query==nil {query=map[string]string{}}
   for k,t:=range e.QueryTemplates {
    v,err:=renderTemplateValue(t,source,false);if err!=nil{return nil,err}
    s,ok:=v.(string);if !ok{return nil,fmt.Errorf("query template %s must render a string",k)};query[k]=s
