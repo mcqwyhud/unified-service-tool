@@ -201,7 +201,7 @@ func TestForEachStaticValuesCollectsNestedOfferArrays(t *testing.T) {
 	}
 }
 
-func TestForEachCollectRequiresArrayAndRejectsExcessiveAggregate(t *testing.T) {
+func TestForEachCollectRejectsInvalidCollectionAndIterationSources(t *testing.T) {
 	runner := &fakeRunner{
 		effects: map[string]string{"discover":"read"},
 		results: map[string][]json.RawMessage{"discover": {json.RawMessage(`{"offers":"not-an-array"}`)}},
