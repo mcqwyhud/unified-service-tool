@@ -254,10 +254,20 @@ func applyFieldMetadataAt(source any, parts []string, metadata providerconfig.Fi
 		applyFieldMetadataAt(value, parts[1:], metadata)
 		return
 	}
-	field, ok := value.(map[string]any)
-	if !ok { return }
-	raw, exists := field["value"]
-	if !exists { return }
+	field, structured := value.(map[string]any)
+	var raw any
+	if structured {
+		var exists bool
+		raw, exists = field["value"]
+		if !exists { return }
+	} else {
+		// Scalar fields keep their original shape; their metadata is stored separately.
+		field = map[string]any{}
+		fieldMetadata, ok := object["_field_metadata"].(map[string]any)
+		if !ok { fieldMetadata = map[string]any{}; object["_field_metadata"] = fieldMetadata }
+		fieldMetadata[key] = field
+		raw = value
+	}
 	field["label"] = metadata.Label
 	field["type"] = metadata.Type
 	if metadata.Unit != "" { field["unit"] = metadata.Unit }
