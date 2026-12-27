@@ -82,6 +82,14 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			request.Input, _ = json.Marshal(values)
 		}
 		return h.purchases.CallWorkflow(ctx, request.ProviderID, request.Operation, request.Input)
+	case ToolProviderWorkflow:
+		var request struct {
+			ProviderID string          `json:"provider_id"`
+			Workflow   string          `json:"workflow"`
+			Input      json.RawMessage `json:"input,omitempty"`
+		}
+		if err := decode(input, &request); err != nil { return nil, err }
+		return h.purchases.CallBusinessWorkflow(ctx, request.ProviderID, request.Workflow, request.Input)
 	case ToolProviderExecute:
 		var request struct {
 			ProviderID string          `json:"provider_id"`
