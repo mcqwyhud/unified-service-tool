@@ -13,6 +13,7 @@ type fakeRunner struct {
 	results map[string][]json.RawMessage
 	failures map[string]int
 	calls   []string
+	inputs  []json.RawMessage
 }
 
 func (f *fakeRunner) OperationEffect(name string) (string, error) {
@@ -23,6 +24,7 @@ func (f *fakeRunner) OperationEffect(name string) (string, error) {
 
 func (f *fakeRunner) RunOperation(_ context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
 	f.calls = append(f.calls, name)
+	f.inputs = append(f.inputs, append(json.RawMessage(nil), input...))
 	if f.failures[name] > 0 {
 		f.failures[name]--
 		return nil, errors.New("temporary read failure")
@@ -135,4 +137,78 @@ func TestForEachRejectsWrites(t *testing.T) {
     definition := Definition{Version:"1", Steps:[]Step{{ID:"charge", Operation:"charge", ForEach:"input.ids"}}, Output:true}
     _, err := Execute(context.Background(), definition, json.RawMessage(`{"ids":["a"]}`), runner, Options{Authorize:func(_, _ string) error { return nil }})
     if err == nil || len(runner.calls) != 0 { t.Fatalf("expected rejection before write, err=%v calls=%v", err, runner.calls) }
+}
+
+
+func TestForEachStaticValuesCollectsNestedOfferArrays(t *testing.T) {
+	results := make([]json.RawMessage, 8)
+	for i := range results {
+		results[i] = json.RawMessage(`{"offers":[{"id":"region-a"},{"id":"region-b"}]}`)
+	}
+	runner := &fakeRunner{
+		effects: map[string]string{"discover": "read"},
+		results: map[string][]json.RawMessage{"discover": results},
+	}
+	combinations := []any{
+		map[string]any{"proxy_format":"StaticNativeISPIP","days":30},
+		map[string]any{"proxy_format":"StaticNativeISPIP","days":90},
+		map[string]any{"proxy_format":"StaticNativeISPIP","days":180},
+		map[string]any{"proxy_format":"StaticNativeISPIP","days":360},
+		map[string]any{"proxy_format":"StaticBroadcastISPIP","days":30},
+		map[string]any{"proxy_format":"StaticBroadcastISPIP","days":90},
+		map[string]any{"proxy_format":"StaticBroadcastISPIP","days":180},
+		map[string]any{"proxy_format":"StaticBroadcastISPIP","days":360},
+	}
+	definition := Definition{
+		Version: "1",
+		Steps: []Step{{
+			ID: "discover",
+			Operation: "discover",
+			ForEachValues: combinations,
+			Input: map[string]any{"parameters": "{{item}}"},
+			Collect: "offers",
+		}},
+		Output: map[string]any{"offers": "{{steps.discover}}"},
+	}
+	result, err := Execute(context.Background(), definition, json.RawMessage(`{}`), runner, Options{})
+	if err != nil { t.Fatal(err) }
+	encoded, err := json.Marshal(result.Output)
+	if err != nil { t.Fatal(err) }
+	var output struct { Offers []map[string]any `json:"offers"` }
+	if err := json.Unmarshal(encoded, &output); err != nil { t.Fatal(err) }
+	if len(runner.calls) != 8 { t.Fatalf("expected 8 provider calls, got %d", len(runner.calls)) }
+	if len(output.Offers) != 16 { t.Fatalf("expected 16 flattened offers, got %d: %s", len(output.Offers), encoded) }
+	var firstInput map[string]any
+	if err := json.Unmarshal(runner.inputs[0], &firstInput); err != nil { t.Fatal(err) }
+	parameters := firstInput["parameters"].(map[string]any)
+	if parameters["proxy_format"] != "StaticNativeISPIP" || parameters["days"] != float64(30) {
+		t.Fatalf("unexpected first combination input: %#v", firstInput)
+	}
+	var lastInput map[string]any
+	if err := json.Unmarshal(runner.inputs[7], &lastInput); err != nil { t.Fatal(err) }
+	lastParameters := lastInput["parameters"].(map[string]any)
+	if lastParameters["proxy_format"] != "StaticBroadcastISPIP" || lastParameters["days"] != float64(360) {
+		t.Fatalf("unexpected last combination input: %#v", lastInput)
+	}
+}
+
+func TestForEachCollectRequiresArrayAndRejectsExcessiveAggregate(t *testing.T) {
+	runner := &fakeRunner{
+		effects: map[string]string{"discover":"read"},
+		results: map[string][]json.RawMessage{"discover": {json.RawMessage(`{"offers":"not-an-array"}`)}},
+	}
+	definition := Definition{
+		Version:"1",
+		Steps:[]Step{{ID:"discover",Operation:"discover",ForEachValues:[]any{"one"},Input:map[string]any{},Collect:"offers"}},
+		Output:map[string]any{"offers":"{{steps.discover}}"},
+	}
+	if _, err := Execute(context.Background(),definition,json.RawMessage(`{}`),runner,Options{}); err == nil {
+		t.Fatal("expected collect to reject a non-array response")
+	}
+	invalid := Definition{
+		Version:"1",
+		Steps:[]Step{{ID:"discover",Operation:"discover",ForEach:"input.ids",ForEachValues:[]any{"one"},Input:map[string]any{},Collect:"offers"}},
+		Output:map[string]any{"offers":"{{steps.discover}}"},
+	}
+	if err := invalid.Validate(); err == nil { t.Fatal("expected mutually exclusive iteration sources to be rejected") }
 }
