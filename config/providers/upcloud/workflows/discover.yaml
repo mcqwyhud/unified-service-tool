@@ -51,6 +51,27 @@ response_item_defaults:
   attributes.purchase_unit.label: 计价单位
   attributes.purchase_unit.type: string
   attributes.purchase_unit.value: hour
+field_metadata:
+  offers[].attributes.cpu:
+    label: CPU 核心
+    type: number
+    unit: 核
+    placement: sku_spec
+  offers[].attributes.memory:
+    label: 内存
+    type: number
+    unit: MB
+    placement: sku_spec
+  offers[].attributes.storage:
+    label: 存储容量
+    type: number
+    unit: GB
+    placement: sku_spec
+  offers[].attributes.region:
+    label: 数据中心地区
+    type: string
+    placement: sku_spec
+    normalization: region
 auth_profile: main
 max_response_bytes: 4194304
 response_enrichments:
