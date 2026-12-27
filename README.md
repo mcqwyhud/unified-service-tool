@@ -40,7 +40,7 @@ defer client.Close()
 result, err := client.Purchase(ctx, ust.Request{
     Category: "compute.virtual-machine",
     Requirements: map[string]json.RawMessage{
-        "region": json.RawMessage([]byte("\\"lax\\"")),
+        "region": json.RawMessage([]byte("\"lax\"")),
     },
     Quantity: 1,
     IdempotencyKey: "stable-request-key",
@@ -60,13 +60,13 @@ curl --retry 3 --retry-delay 2 -fsSL "https://api.github.com/repos/mcqwyhud/unif
 Windows CMD（需要 curl.exe 和 Windows PowerShell 5.1 或更新版本）：
 
 ```cmd
-curl.exe --retry 3 --retry-delay 2 -fsSL "https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.cmd" -o "%TEMP%\\ust-install.cmd" && call "%TEMP%\\ust-install.cmd"
+curl.exe --retry 3 --retry-delay 2 -fsSL "https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.cmd" -o "%TEMP%\ust-install.cmd" && call "%TEMP%\ust-install.cmd"
 ```
 
 也可以先下载 `install.cmd`，再在 CMD 中运行它。脚本会下载并调用同仓库的 `install.ps1`，安装逻辑、Release 获取和 SHA-256 校验均由 PowerShell 脚本统一完成。可向脚本传递 PowerShell 安装参数，例如：
 
 ```cmd
-call install.cmd -Version 1.0.7 -InstallDir "D:\\Tools\\ust"
+call install.cmd -Version 1.0.7 -InstallDir "D:\Tools\ust"
 ```
 
 Windows PowerShell：
@@ -99,7 +99,7 @@ ust tool provider.call provider-list.json
 
 ### 运行配置
 
-UST 使用安装目录/命令当前工作目录中的 `ust.yaml` 作为唯一运行配置文件；安装脚本默认在执行安装命令时的当前目录下创建 `ust/` 并安装到其中。切换到安装目录后，Linux/macOS 使用 `./ust <command>`，Windows 使用 `.\\ust.exe <command>`；也可将安装目录加入 PATH 后直接使用 `ust`。程序自动读取该目录中的 `ust.yaml`，也可使用 `--config <path>` 指定其他配置文件。相对路径以配置文件所在目录为基准。
+UST 使用安装目录/命令当前工作目录中的 `ust.yaml` 作为唯一运行配置文件；安装脚本默认在执行安装命令时的当前目录下创建 `ust/` 并安装到其中。切换到安装目录后，Linux/macOS 使用 `./ust <command>`，Windows 使用 `.\ust.exe <command>`；也可将安装目录加入 PATH 后直接使用 `ust`。程序自动读取该目录中的 `ust.yaml`，也可使用 `--config <path>` 指定其他配置文件。相对路径以配置文件所在目录为基准。
 
 ```sh
 ust init                         # 初始化 ust.yaml 和 config/ 目录
