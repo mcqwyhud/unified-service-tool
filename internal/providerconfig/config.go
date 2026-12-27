@@ -311,8 +311,12 @@ func (c Config) Validate() error {
 		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid business workflow name %q", name) }
 		if err := definition.Validate(); err != nil { return fmt.Errorf("business workflow %s: %w", name, err) }
 		for _, step := range definition.Steps {
-			if _, exists := c.Operations[step.Operation]; !exists {
+			operation, exists := c.Operations[step.Operation]
+			if !exists {
 				return fmt.Errorf("business workflow %s references unknown operation %q", name, step.Operation)
+			}
+			if step.OnError == "continue" && operation.Effect != "read" {
+				return fmt.Errorf("business workflow %s step %s: on_error continue is only allowed for read operations", name, step.ID)
 			}
 		}
 	}
