@@ -172,3 +172,41 @@ providers:
 		t.Fatalf("unconfigured/partially configured providers disappeared: got %d providers", len(configs))
 	}
 }
+
+
+func TestSaveCredentialsUsesDeclaredCredentialRefInsteadOfProfileName(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "providers", "example")
+	workflows := filepath.Join(dir, "workflows")
+	if err := os.MkdirAll(workflows, 0700); err != nil { t.Fatal(err) }
+	provider := `schema_version: "1"
+provider: {id: example, name: Example}
+api:
+  base_url: https://api.example.invalid
+  allowed_hosts: [api.example.invalid]
+  timeout: 30s
+auth_profiles:
+  production:
+    type: bearer
+    credential_ref: shared-secret
+`
+	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(filepath.Join(workflows, "discover.yaml"), []byte("effect: read\nmethod: GET\npath: /discover\nauth_profile: production\n"), 0600); err != nil { t.Fatal(err) }
+
+	if _, err := SaveCredentials(root, "example", "production", map[string]any{"token": "test-token"}); err != nil {
+		t.Fatalf("save credentials: %v", err)
+	}
+	loaded, err := loadCredentials(filepath.Join(root, "credentials.yaml"))
+	if err != nil { t.Fatal(err) }
+	if got := loaded.Providers["example"]["shared-secret"].Token; got != "test-token" {
+		t.Fatalf("credential was not stored under credential_ref: %q", got)
+	}
+	if _, exists := loaded.Providers["example"]["production"]; exists {
+		t.Fatal("credential was incorrectly stored under auth profile name")
+	}
+	configs, err := LoadDirectory(root)
+	if err != nil { t.Fatalf("load provider directory: %v", err) }
+	if got := configs[0].AuthProfiles["production"].Token; got != "test-token" {
+		t.Fatalf("credential_ref was not resolved when loading provider: %q", got)
+	}
+}
