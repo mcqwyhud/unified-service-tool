@@ -5,6 +5,89 @@ input_schema:
   description: 自动遍历官方支持的代理格式和使用期限，按地区归并商品，并将每种报价组合收敛为 SKU。
   properties: {}
   additionalProperties: false
+field_metadata:
+  products[].skus[].specs.proxy_format:
+    label: 代理格式
+    type: string
+    placement: sku_spec
+    values:
+      StaticNativeISPIP:
+        label: 原生 ISP
+        standard_value: native_isp
+      StaticBroadcastISPIP:
+        label: 广播 ISP
+        standard_value: broadcast_isp
+  products[].skus[].specs.duration_days:
+    label: 使用期限
+    type: integer
+    unit: 天
+    placement: sku_spec
+  products[].skus[].specs.bandwidth_mbps:
+    label: 带宽
+    type: number
+    unit: Mbps
+    placement: sku_spec
+  products[].skus[].specs.udp_status:
+    label: UDP 支持
+    type: integer
+    placement: sku_spec
+    normalization: boolean
+    values:
+      "0":
+        label: 不支持
+        standard_value: false
+      "1":
+        label: 支持
+        standard_value: true
+  products[].skus[].specs.region_code:
+    label: 地区代码
+    type: string
+    placement: sku_spec
+    normalization: region
+    values:
+      US:
+        label: 美国
+        standard_value: US
+      AU:
+        label: 澳大利亚
+        standard_value: AU
+      BR:
+        label: 巴西
+        standard_value: BR
+      CA:
+        label: 加拿大
+        standard_value: CA
+      DE:
+        label: 德国
+        standard_value: DE
+      JP:
+        label: 日本
+        standard_value: JP
+  products[].skus[].specs.region_name:
+    label: 地区名称
+    type: string
+    placement: sku_spec
+    normalization: region
+    values:
+      United States:
+        label: 美国
+        standard_value: US
+      Australia:
+        label: 澳大利亚
+        standard_value: AU
+      Brazil:
+        label: 巴西
+        standard_value: BR
+      Canada:
+        label: 加拿大
+        standard_value: CA
+      Germany:
+        label: 德国
+        standard_value: DE
+      Japan:
+        label: 日本
+        standard_value: JP
+
 steps:
   - id: discover_all_combinations
     operation: discover
@@ -79,12 +162,6 @@ steps:
       specs.udp_status: item.udp_status
       specs.region_code: offer.attributes.region_code.value
       specs.region_name: offer.attributes.region_name.value
-      specs_metadata.region_code: offer.attributes.region_code
-      specs_metadata.region_name: offer.attributes.region_name
-      specs_metadata.proxy_format: offer.attributes.proxy_format
-      specs_metadata.duration_days: offer.attributes.term_days
-      specs_metadata.bandwidth_mbps: offer.attributes.bandwidth_mbps
-      specs_metadata.udp_status: offer.attributes.udp_status
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit
