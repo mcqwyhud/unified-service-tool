@@ -18,3 +18,46 @@ auth_profiles:
   main:
     type: bearer
     credential_ref: main
+  custom_api_key:
+    type: custom
+    credential_ref: custom_api_key
+    fields:
+      - name: api_key
+        label: API Key
+        type: secret
+        required: true
+      - name: tenant_id
+        label: Tenant ID
+        type: string
+        required: true
+    parameters:
+      - field: api_key
+        location: header
+        name: X-API-Key
+      - field: tenant_id
+        location: query
+        name: tenant_id
+  signed_hmac:
+    type: hmac
+    credential_ref: signed_hmac
+    fields:
+      - name: client_id
+        label: Client ID
+        type: string
+        required: true
+      - name: client_secret
+        label: Client Secret
+        type: secret
+        required: true
+    parameters:
+      - field: client_id
+        location: header
+        name: X-Client-ID
+    signature:
+      algorithm: hmac-sha256
+      secret_field: client_secret
+      message_template: "{{.method}}|{{.path}}|{{.query}}|{{.unix_timestamp}}|{{.nonce}}|{{.body}}"
+      output_location: header
+      output_name: Authorization
+      prefix: "HMAC "
+      encoding: hex
