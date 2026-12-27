@@ -39,4 +39,4 @@
 
 - OnesProxy 动态住宅：代理类型、代理格式、流量、使用天数和采购成本。
 - OnesProxy 静态住宅：代理类型、国家、代理格式、安装费和采购成本。
-- Rainproxy：资源池、ISP、国家、ASN、城市和可用天数；当前响应未提供采购价格。
+- Rainproxy：当前接入的是静态 Dedicated ISP IP 资源池，映射 `proxy_mode=static`、资源池、ISP、国家、ASN、城市和可用天数；当前响应未提供采购价格。
