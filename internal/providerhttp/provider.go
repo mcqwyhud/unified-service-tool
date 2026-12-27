@@ -158,8 +158,10 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
 	if len(input) > 0 {
 		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode operation %s input: %w", operationName, err) }
 	}
-	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
-		return nil, fmt.Errorf("validate operation %s input: %w", operationName, err)
+	if operationName != "purchase" {
+		if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
+			return nil, fmt.Errorf("validate operation %s input: %w", operationName, err)
+		}
 	}
 	if operationName == "discover" {
 		return p.CallWorkflow(ctx, operationName, input)
@@ -186,7 +188,7 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
 	headers, err := headerParameters(operation, source)
 	if err != nil { return nil, err }
 	var payload any
-	if operation.QueryParameter != "" || operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
+	if operationName == "purchase" || operation.QueryParameter != "" || operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
 		payload, err = requestPayloadWithConfig(p.config, operation, source)
 		if err != nil { return nil, err }
 	}
@@ -268,45 +270,49 @@ func (p *Provider) ExecuteBusinessWorkflow(ctx context.Context, name string, inp
 	return encoded, nil
 }
 
-func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer purchase.Offer)(purchase.Order,error) {
-	if _,ok:=p.config.Operations["purchase"]; !ok { return purchase.Order{},errors.New("provider does not define purchase operation") }
-	if definition, configured := p.config.Workflows["purchase"]; configured {
-		input, marshalErr := json.Marshal(map[string]any{"request": request, "offer": offer})
-		if marshalErr != nil { return purchase.Order{}, marshalErr }
-		result, executeErr := workflow.Execute(ctx, definition, input, p, workflow.Options{Authorize: func(operation, effect string) error {
-			if effect == "read" { return nil }
-			if operation == "purchase" && effect == "write" { return nil }
-			return fmt.Errorf("purchase workflow cannot execute operation %q with effect %q", operation, effect)
-		}})
-		if executeErr != nil { return purchase.Order{}, executeErr }
-		encoded, encodeErr := json.Marshal(result.Output)
-		if encodeErr != nil { return purchase.Order{}, encodeErr }
-		var order purchase.Order
-		if decodeErr := json.Unmarshal(encoded, &order); decodeErr != nil { return purchase.Order{}, fmt.Errorf("%w: decode purchase workflow output: %v", providerruntime.ErrResultUnknown, decodeErr) }
-		if order.ProviderID == "" { order.ProviderID = p.ID() }
-		for i := range order.Resources {
-			if order.Resources[i].ProviderID == "" { order.Resources[i].ProviderID = p.ID() }
-			if order.Resources[i].Category == "" { order.Resources[i].Category = request.Category }
+func (p *Provider) Purchase(ctx context.Context, request purchase.Request, offer purchase.Offer) (purchase.Order, error) {
+	if _, ok := p.config.Operations["purchase"]; !ok {
+		return purchase.Order{}, errors.New("provider does not define purchase operation")
+	}
+	definition, configured := p.config.Workflows["purchase"]
+	if !configured {
+		// Legacy providers automatically use the generic engine as a one-step pipeline.
+		// This preserves their existing request/response mapping while making every
+		// supplier purchase share the same execution path.
+		definition = workflow.Definition{
+			Version: "1",
+			Steps: []workflow.Step{{
+				ID: "submit",
+				Operation: "purchase",
+				Input: map[string]any{
+					"request": "{{input.request}}",
+					"offer": "{{input.offer}}",
+				},
+			}},
+			Output: "{{steps.submit}}",
 		}
-		return order, nil
 	}
-	operation:=p.config.Operations["purchase"]
-	source:=map[string]any{"request":request,"offer":offer}
-	payload,err:=requestPayloadWithConfig(p.config,operation,source)
-	if err!=nil{return purchase.Order{},err}
-	pathValues,err:=pathParameters(operation,source); if err!=nil{return purchase.Order{},err}
-	headers,err:=headerParameters(operation,source); if err!=nil{return purchase.Order{},err}
-	response,err:=p.runtime.DoWithOptions(ctx,p.config,"purchase",payload,providerruntime.RequestOptions{Path:pathValues,Headers:headers})
-	if err!=nil { if errors.Is(err,providerruntime.ErrDefinitiveRejection) { return purchase.Order{},fmt.Errorf("%w: %v",purchase.ErrProviderRejected,err) }; return purchase.Order{},err }
-	body,err:=normalizeResponse(operation,response.Body,false); if err!=nil{return purchase.Order{},fmt.Errorf("%w: map order response: %v",providerruntime.ErrResultUnknown,err)}
+	input, err := json.Marshal(map[string]any{"request": request, "offer": offer})
+	if err != nil { return purchase.Order{}, err }
+	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{Authorize: func(operation, effect string) error {
+		if effect == "read" { return nil }
+		if operation == "purchase" && effect == "write" { return nil }
+		return fmt.Errorf("purchase workflow cannot execute operation %q with effect %q", operation, effect)
+	}})
+	if err != nil { return purchase.Order{}, err }
+	if !result.WriteStarted { return purchase.Order{}, &workflow.ExecutionError{Err: errors.New("purchase workflow completed without submitting purchase")} }
+	encoded, err := json.Marshal(result.Output)
+	if err != nil { return purchase.Order{}, fmt.Errorf("%w: encode purchase workflow output: %v", providerruntime.ErrResultUnknown, err) }
 	var order purchase.Order
-	if err:=json.Unmarshal(body,&order); err!=nil { return purchase.Order{},fmt.Errorf("%w: decode normalized order: %v",providerruntime.ErrResultUnknown,err) }
-	if order.ProviderID=="" { order.ProviderID=p.ID() }
-	for i:=range order.Resources {
-		if order.Resources[i].ProviderID=="" { order.Resources[i].ProviderID=p.ID() }
-		if order.Resources[i].Category=="" { order.Resources[i].Category=request.Category }
+	if err := json.Unmarshal(encoded, &order); err != nil {
+		return purchase.Order{}, fmt.Errorf("%w: decode purchase workflow output: %v", providerruntime.ErrResultUnknown, err)
 	}
-	return order,nil
+	if order.ProviderID == "" { order.ProviderID = p.ID() }
+	for i := range order.Resources {
+		if order.Resources[i].ProviderID == "" { order.Resources[i].ProviderID = p.ID() }
+		if order.Resources[i].Category == "" { order.Resources[i].Category = request.Category }
+	}
+	return order, nil
 }
 
 // CallWorkflow executes a configured read workflow without adding a provider-specific Go method.
