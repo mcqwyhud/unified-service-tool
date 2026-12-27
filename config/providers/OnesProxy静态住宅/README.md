@@ -1,0 +1,46 @@
+# OnesProxy 静态住宅 API 接入说明
+
+## 官方来源
+
+- API 通用规范：https://help.onesproxy.com/docs/onesAPI-jie-kou-wen-dang-gui-fan
+- 静态套餐价格：https://help.onesproxy.com/docs/huo-qu-jing-tai-dai-li-tao-can-dan-jia-biao
+- 新购静态代理：https://help.onesproxy.com/docs/xin-gou-jing-tai-lei-xing-dai-li
+- 静态代理列表：https://help.onesproxy.com/docs/huo-qu-jing-tai-lei-xing-dai-li-lie-biao-xin-xi
+- 静态代理详情：https://help.onesproxy.com/docs/huo-qu-jing-tai-lei-xing-dai-li-xiang-xi-xin-xi
+- 批量续费：https://help.onesproxy.com/docs/pi-liang-xu-fei-jing-tai-lei-xing-dai-li
+
+生产 API Base URL：`https://thirdapi.onesproxy.com`
+
+## 认证
+
+所有 API 请求使用 `Userid` 与 `Token` 请求头。配置字段名大小写必须保持为 `Userid` 和 `Token`。UST 的 headers 认证字段允许分次保存，未提交的字段保留原值。
+
+## 已配置工作流
+
+| UST operation | 官方 API | 用途 |
+|---|---|---|
+| discover | POST `/v1/openApi/openApiStaticGetVersionPrice` | 按代理格式、期限、带宽、UDP 和业务标签发现地区报价 |
+| bandwidth_list | POST `/v1/openApi/openApiStaticGetBandwidths` | 带宽标签目录 |
+| label_list | POST `/v1/openApi/openApiStaticGetLabels` | 业务标签目录 |
+| purchase | POST `/v1/openApi/openApiStaticPurchaseNewIp` | 购买静态 IP |
+| list | POST `/v1/openApi/openApiStaticGetList` | 按代理 ID、订单或分页查询资源 |
+| resource_get | POST `/v1/openApi/openApiStaticGetIPDetailInfo` | 查询单个静态 IP |
+| renew_batch | POST `/v1/openApi/openApiStaticRenewalIpBatch` | 批量续费 |
+
+## 重要字段语义
+
+- discover 的 `data.results[].country_code` 在静态住宅价格接口中实际是供应商地区标识，例如 `newyork`、`losangeles`，并非 ISO 3166-1 alpha-2 国家代码。UST 将其映射到 `attributes.region_code`，不能写入 `attributes.country_code`。
+- discover 的 `country_name` 在该接口示例中同样是地区/城市名称，映射到 `attributes.region_name`。
+- 因此，转换为总控 SKU 时必须保留 region_code；如果没有独立 ISO 国家代码，countryCode 保持待补充，SKU 不得自动启用。
+- `per_proxy_price` 是单 IP 价格，官方说明在启用 UDP 时该价格已包含 UDP 费用；不要再次叠加 UDP 价格。
+- 价格接口支持 30、90、180、360 天；带宽和业务标签是可选筛选条件；UDP 默认关闭。
+- 新购请求使用 `buy_data: [{country_code, count}]`，其中 country_code 使用供应商 discover 返回的地区标识；`auto_extend` 为 1 或 -1。
+- list 响应中的资源字段包括 proxy_id、host、port、username、password、protocols、proxy_status、country_code 和 expired_at_unix。
+
+## 尚需真实账户验证的关联字段
+
+官方新购示例返回 `data.results.order_no`（示例前缀 TO），静态列表示例返回 `data.results[].order_id`（示例前缀 OD），文档对列表查询参数的描述又称其为购买/续费返回的订单编号。由于官方示例的字段名和示例值不完全一致，必须用测试账户确认 purchase 返回的 order_no 能否直接作为 list 的 order_id 查询，并且列表资源返回的 order_id 与其一致。未完成这项真实 API 验证前，不应声称真实下单到资源交付已完成。
+
+## 安全边界
+
+配置和静态校验不等于真实账户验证。不得用真实余额进行未经授权的购买或续费测试。总控只有在 UST 同时声明 purchase 与 list 工作流时才允许提交静态住宅采购；缺少 list 时必须在写操作前阻止，避免扣款后无法确认和交付资源。
