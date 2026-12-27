@@ -125,3 +125,30 @@ func TestRuntimePreservesAPIBasePathPrefix(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+
+func TestRuntimeInjectsProviderDefinedCustomAuthFields(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Authorization"); got != "Token secret-token" { t.Errorf("unexpected Authorization header %q", got) }
+		if got := r.URL.Query().Get("tenant"); got != "tenant-42" { t.Errorf("unexpected tenant query %q", got) }
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+	cfg := testConfig(server.URL)
+	cfg.AuthProfiles = map[string]providerconfig.Auth{
+		"custom": {
+			Type:"custom", CredentialRef:"main",
+			Fields:[]providerconfig.CredentialField{
+				{Name:"token",Label:"Token",Type:"secret",Required:true},
+				{Name:"tenant_id",Label:"Tenant ID",Type:"string",Required:true},
+			},
+			Parameters:[]providerconfig.AuthParameter{
+				{Field:"token",Location:"header",Name:"Authorization",Prefix:"Token "},
+				{Field:"tenant_id",Location:"query",Name:"tenant"},
+			},
+			Values:map[string]string{"token":"secret-token","tenant_id":"tenant-42"},
+		},
+	}
+	op := cfg.Operations["discover"]; op.AuthProfile="custom"; cfg.Operations["discover"]=op
+	if _, err := New(nil).Do(context.Background(), cfg, "discover", nil); err != nil { t.Fatal(err) }
+}
