@@ -36,11 +36,11 @@ steps:
       - offer.id
       - input.parameters.zone
     collect_variant_fields:
-      specs.cpu: offer.attributes.cpu
-      specs.memory: offer.attributes.memory
-      specs.storage: offer.attributes.storage
-      specs.storage_tier: offer.attributes.storage_tier
-      specs.region: offer.attributes.region
+      specs.cpu: offer.attributes.cpu.value
+      specs.memory: offer.attributes.memory.value
+      specs.storage: offer.attributes.storage.value
+      specs.storage_tier: offer.attributes.storage_tier.value
+      specs.region: offer.attributes.region.value
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit

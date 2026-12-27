@@ -31,8 +31,8 @@ steps:
       - offer.id
       - input.requirements.region
     collect_variant_fields:
-      specs.cpu: offer.attributes.cpu
-      specs.memory: offer.attributes.memory
-      specs.family: offer.attributes.family
+      specs.cpu: offer.attributes.cpu.value
+      specs.memory: offer.attributes.memory.value
+      specs.family: offer.attributes.family.value
 output:
   products: "{{steps.discover_instance_types}}"

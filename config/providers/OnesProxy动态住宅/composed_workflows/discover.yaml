@@ -39,9 +39,9 @@ steps:
       - offer.attributes.traffic_gib.value
       - offer.attributes.duration_days.value
     collect_variant_fields:
-      specs.proxy_format: offer.attributes.proxy_format
-      specs.traffic_gib: offer.attributes.traffic_gib
-      specs.duration_days: offer.attributes.duration_days
+      specs.proxy_format: offer.attributes.proxy_format.value
+      specs.traffic_gib: offer.attributes.traffic_gib.value
+      specs.duration_days: offer.attributes.duration_days.value
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit

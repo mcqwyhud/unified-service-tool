@@ -4,12 +4,12 @@
 
 ## 已配置操作
 
-- `discover`：按 `input.requirements.region` 发现 ECS 实例规格，输出标准 `offers` 数组；当前接口未返回采购价格。
+- `discover`：按 `input.requirements.region` 发现 ECS 实例规格，最终通过组合工作流输出标准 `products`；当前接口未返回采购价格。该 API 只查询规格信息，不代表指定地域可购买，且未配置自动分页时默认最多返回前 100 条；调用方不得将此目录当作实时库存承诺。
 - `purchase`：创建按量付费 ECS 实例。
 - `resource_get`：按实例 ID 查询实例属性。
 - `release`：释放实例。
 
-## 实例查询返回信息
+## 目录边界\n\n`DescribeInstanceTypes` 返回实例规格参数，不检查指定地域的可购买库存；官方建议通过 `DescribeAvailableResource` 查询地域可售资源。本配置暂未加入该查询，因此 discover 结果只表示规格信息，不代表当前可购买。官方接口默认只返回最多 100 条；UST 当前没有在此配置中自动追踪 `NextToken`，大于 100 条时可能不完整。\n\n## 实例查询返回信息
 
 `resource_get` 先调用官方 `DescribeInstanceAttribute`，再通过通用 `response_enrichments` 查询操作系统和磁盘详情，最终合并到同一个通用资源：
 
