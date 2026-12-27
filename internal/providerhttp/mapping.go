@@ -186,6 +186,26 @@ func setPath(target map[string]any,path string,value any)error {
 func normalizeResponse(operation providerconfig.Operation,raw []byte,collection bool)([]byte,error) {
 	mapped,err:=responsePayload(operation,bytes.TrimSpace(raw),collection)
 	if err!=nil{return nil,err}
+	if len(operation.ResponseValueMappings)>0 {
+		var decoded any
+		if err:=json.Unmarshal(mapped,&decoded); err!=nil{return nil,err}
+		root,ok:=decoded.(map[string]any)
+		if !ok{return nil,errors.New("mapped provider response must be an object for response_value_mappings")}
+		for target,values:=range operation.ResponseValueMappings {
+			value,exists:=getPath(root,target); if !exists { continue }
+			var key string
+			switch typed:=value.(type) {
+			case string: key=typed
+			case float64: key=strconv.FormatFloat(typed,'f',-1,64)
+			case bool: key=strconv.FormatBool(typed)
+			default: continue
+			}
+			if normalized,exists:=values[key]; exists {
+				if err:=setPath(root,target,normalized); err!=nil{return nil,err}
+			}
+		}
+		mapped,err=json.Marshal(root); if err!=nil{return nil,err}
+	}
 	if !json.Valid(mapped){return nil,errors.New("mapped provider response is not valid JSON")}
 	return mapped,nil
 }
