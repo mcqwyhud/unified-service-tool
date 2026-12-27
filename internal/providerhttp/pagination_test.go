@@ -98,3 +98,49 @@ func TestRunOperationPaginationFailsInsteadOfReturningPartialResults(t *testing.
 		t.Fatalf("expected repeated token to fail pagination, got %v",err)
 	}
 }
+
+
+func TestRunOperationSupportsBodyPaginationWithoutLosingBasePayload(t *testing.T) {
+	requests := make([]map[string]any, 0, 2)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Error(err); return }
+		requests = append(requests, body)
+		w.Header().Set("Content-Type", "application/json")
+		if body["cursor"] == nil { fmt.Fprint(w, `{"items":[{"id":"a"}],"next":"token-2"}`); return }
+		fmt.Fprint(w, `{"items":[{"id":"b"}],"next":""}`)
+	}))
+	defer server.Close()
+	host := strings.Split(strings.TrimPrefix(server.URL, "http://"), ":")[0]
+	cfg := providerconfig.Config{
+		SchemaVersion:"1", Provider:providerconfig.Provider{ID:"demo",Name:"Demo"},
+		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{host},Timeout:providerconfig.Duration(5*time.Second)},
+		Operations:map[string]providerconfig.Operation{
+			"discover":{
+				Effect:"read",Method:"POST",Path:"/items",RequestFormat:"json",
+				RequestMapping:map[string]string{"base":"input.base"},
+				ResponseCollectionPath:"items",ResponseCollectionName:"offers",
+				ResponseItemMapping:map[string]string{"id":"id"},
+				Pagination:&providerconfig.PaginationConfig{
+					Strategy:"next_token",RequestLocation:"body",RequestParameter:"cursor",NextTokenPath:"next",
+					PageSizeParameter:"limit",PageSize:1,ResponseCollectionPath:"items",
+					MaxPages:3,MaxItems:10,MaxTotalResponseBytes:1<<20,
+				},
+			},
+		},
+	}
+	provider, err := New(cfg, providerruntime.New(server.Client()))
+	if err != nil { t.Fatal(err) }
+	result, err := provider.RunOperation(context.Background(),"discover",json.RawMessage(`{"base":"origin"}`))
+	if err != nil { t.Fatal(err) }
+	if len(requests) != 2 { t.Fatalf("expected two page requests, got %#v",requests) }
+	if requests[0]["base"] != "origin" || requests[0]["limit"] != float64(1) || requests[0]["cursor"] != nil {
+		t.Fatalf("first page should retain base payload and omit initial cursor: %#v",requests[0])
+	}
+	if requests[1]["base"] != "origin" || requests[1]["limit"] != float64(1) || requests[1]["cursor"] != "token-2" {
+		t.Fatalf("next page should retain base payload and add cursor: %#v",requests[1])
+	}
+	var output struct { Offers []map[string]any `json:"offers"` }
+	if err := json.Unmarshal(result,&output); err != nil { t.Fatal(err) }
+	if len(output.Offers) != 2 { t.Fatalf("expected both pages in output, got %s",result) }
+}
