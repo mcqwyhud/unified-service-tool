@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"reflect"
 	"strings"
 
@@ -182,7 +181,8 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
 	if object, ok := inputValue.(map[string]any); ok {
 		for key, value := range object { source[key] = value }
 	}
-	var query url.Values
+	var query map[string]string
+	var err error
 	if operationName != "purchase" {
 		query, err = queryParameters(operation, source)
 		if err != nil { return nil, err }
