@@ -349,9 +349,6 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 // ValidateWorkflow checks a configured write operation and renders its request locally
 // without sending an HTTP request. It runs before the idempotency record is submitted.
 func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage) error {
-	if operationName == "purchase" || operationName == "renew" || operationName == "release" || operationName == "resource_get" {
-		return fmt.Errorf("operation %q uses a dedicated business tool", operationName)
-	}
 	operation, ok := p.config.Operations[operationName]
 	if !ok { return fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
 	if operation.Effect != "write" {
@@ -378,9 +375,6 @@ func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage)
 // It deliberately does not execute "destructive" workflows; those remain behind
 // dedicated lifecycle tools with resource identity checks.
 func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
-	if operationName == "purchase" || operationName == "renew" || operationName == "release" || operationName == "resource_get" {
-		return nil, fmt.Errorf("operation %q uses a dedicated business tool", operationName)
-	}
 	operation, ok := p.config.Operations[operationName]
 	if !ok { return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
 	if operation.Effect != "write" {
