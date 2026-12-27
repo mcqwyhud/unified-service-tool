@@ -57,6 +57,7 @@ steps:
       - attributes.purchase_price
       - attributes.purchase_currency
       - attributes.purchase_unit
+      - attributes.price_role
       - attributes.proxy_format
       - attributes.term_days
       - attributes.bandwidth_mbps
@@ -76,6 +77,7 @@ steps:
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit
+      price_role: offer.attributes.price_role
       setup_fee: offer.attributes.setup_fee
 output:
   products: "{{steps.discover_all_combinations}}"
