@@ -67,13 +67,13 @@ response_item_defaults:
   attributes.proxy_format.label: 代理格式
   attributes.term_days.label: 使用天数
   attributes.term_days.type: number
-  attributes.term_days.unit: day
+  attributes.term_days.unit: 天
   attributes.proxy_format.type: string
   attributes.bandwidth_mbps.label: 带宽
   attributes.bandwidth_mbps.type: number
   attributes.bandwidth_mbps.unit: Mbps
   attributes.udp_status.label: UDP 支持
-  attributes.udp_status.type: boolean
+  attributes.udp_status.type: integer
   attributes.setup_fee.label: 安装费
   attributes.setup_fee.type: number
   attributes.setup_fee.unit: USD
