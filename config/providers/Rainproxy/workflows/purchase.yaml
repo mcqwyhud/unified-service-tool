@@ -1,3 +1,28 @@
+input_schema:
+  type: object
+  title: Static ISP purchase parameters
+  properties:
+    parameters:
+      type: object
+      title: Purchase parameters
+      properties:
+        pool:
+          type: string
+          title: ISP pool ID
+          minLength: 1
+        days:
+          type: integer
+          title: Rental days
+          enum: [1, 7, 30]
+      required: [pool, days]
+      additionalProperties: true
+    quantity:
+      type: integer
+      title: Number of IPs
+      minimum: 1
+      maximum: 500
+  required: [parameters, quantity]
+  additionalProperties: false
 effect: write
 method: POST
 path: /isp/orders
@@ -10,5 +35,5 @@ response_defaults:
   status: accepted
 auth_profile: main
 success_status: [201]
-definitive_failure_status: [402, 409]
+definitive_failure_status: [400, 401, 402, 403, 409, 422]
 max_response_bytes: 4194304
