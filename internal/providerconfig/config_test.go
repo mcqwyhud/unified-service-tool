@@ -154,3 +154,16 @@ func TestFieldLabelsConfigLoadsAndValidatesArrayPaths(t *testing.T) {
 	bad:=strings.Replace(yaml,"offers[].region","offers..[].region",1)
 	if _,err:=Load(strings.NewReader(bad));err==nil { t.Fatal("expected invalid field label path rejection") }
 }
+
+
+func TestPaginationConfigLoadsAndValidates(t *testing.T) {
+	yaml := strings.Replace(validYAML,
+		"    path: /v1/products\n    auth_profile: main",
+		"    path: /v1/products\n    auth_profile: main\n    response_collection_path: data.items\n    response_item_mapping:\n      id: id\n    pagination:\n      strategy: next_token\n      request_parameter: NextToken\n      next_token_path: NextToken\n      page_size_parameter: MaxResults\n      page_size: 100\n      response_collection_path: data.items\n      max_pages: 100\n      max_items: 10000", 1)
+	cfg, err := Load(strings.NewReader(yaml))
+	if err != nil { t.Fatal(err) }
+	p := cfg.Operations["discover"].Pagination
+	if p == nil || p.Strategy != "next_token" || p.PageSize != 100 || p.MaxPages != 100 { t.Fatalf("pagination config not loaded: %+v", p) }
+	bad := strings.Replace(yaml, "max_pages: 100", "max_pages: 0", 1)
+	if _, err := Load(strings.NewReader(bad)); err == nil { t.Fatal("expected unbounded pagination to be rejected") }
+}
