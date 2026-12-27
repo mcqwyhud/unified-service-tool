@@ -1,5 +1,5 @@
 {
   "pool": "{{input.parameters.pool}}",
-  "days": {{input.parameters.days}},
-  "quantity": {{input.quantity}}
+  "days": "{{input.parameters.days}}",
+  "quantity": "{{input.quantity}}"
 }
