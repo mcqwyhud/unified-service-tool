@@ -11,6 +11,7 @@ import (
 type fakeRunner struct {
 	effects map[string]string
 	results map[string][]json.RawMessage
+	failures map[string]int
 	calls   []string
 }
 
@@ -22,6 +23,10 @@ func (f *fakeRunner) OperationEffect(name string) (string, error) {
 
 func (f *fakeRunner) RunOperation(_ context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
 	f.calls = append(f.calls, name)
+	if f.failures[name] > 0 {
+		f.failures[name]--
+		return nil, errors.New("temporary read failure")
+	}
 	queue := f.results[name]
 	if len(queue) == 0 { return json.RawMessage(`{}`), nil }
 	result := queue[0]
@@ -84,6 +89,25 @@ func TestExecutePollsOnlyReadOperation(t *testing.T) {
 	_, err := Execute(context.Background(),definition,json.RawMessage(`{}`),runner,Options{})
 	if err != nil { t.Fatal(err) }
 	if len(runner.calls) != 2 { t.Fatalf("expected two polls, got %v",runner.calls) }
+}
+
+
+func TestExecuteRetriesReadAndHonorsCondition(t *testing.T) {
+	runner := &fakeRunner{
+		effects: map[string]string{"lookup":"read", "details":"read"},
+		failures: map[string]int{"lookup":1},
+		results: map[string][]json.RawMessage{
+			"lookup": {json.RawMessage(`{"id":"account-1","enabled":true}`)},
+			"details": {json.RawMessage(`{"value":"loaded"}`)},
+		},
+	}
+	definition := Definition{Version:"1",Steps:[]Step{
+		{ID:"account",Operation:"lookup",Retry:&RetryPolicy{MaxAttempts:2,IntervalText:"0s"}},
+		{ID:"details",Operation:"details",When:&Condition{Path:"steps.account.enabled",Equals:true},Input:map[string]any{"id":"{{steps.account.id}}"}},
+	},Output:map[string]any{"value":"{{steps.details.value}}"}}
+	_, err := Execute(context.Background(),definition,json.RawMessage(`{}`),runner,Options{})
+	if err != nil { t.Fatal(err) }
+	if len(runner.calls) != 3 { t.Fatalf("expected one retry and conditional step, got %v",runner.calls) }
 }
 
 func TestDefinitionRejectsDuplicateStepIDsAndUnboundedRetries(t *testing.T) {
