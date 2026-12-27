@@ -74,7 +74,8 @@ type Options struct {
 }
 
 type Result struct {
-	Output any `json:"output"`
+	Output       any  `json:"output"`
+	WriteStarted bool `json:"write_started"`
 }
 
 // ExecutionError records whether any write operation was started before a workflow
@@ -199,7 +200,7 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 	}
 	finalOutput, err := render(definition.Output, root)
 	if err != nil { return Result{}, &ExecutionError{WriteStarted: writeStarted, Err: fmt.Errorf("workflow output: %w", err)} }
-	return Result{Output: finalOutput}, nil
+	return Result{Output: finalOutput, WriteStarted: writeStarted}, nil
 }
 
 func runStep(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, string, bool, error) {
