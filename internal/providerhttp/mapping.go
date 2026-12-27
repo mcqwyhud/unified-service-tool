@@ -263,6 +263,26 @@ func applyFieldMetadataAt(source any, parts []string, metadata providerconfig.Fi
 	if metadata.Unit != "" { field["unit"] = metadata.Unit }
 	if metadata.Placement != "" { field["placement"] = metadata.Placement }
 	if metadata.Normalization != "" { field["normalization"] = metadata.Normalization }
+	if items, isArray := raw.([]any); isArray {
+		displayValues := make([]any, len(items))
+		standardValues := make([]any, len(items))
+		foundAny := false
+		for i, item := range items {
+			displayValues[i], standardValues[i] = item, item
+			if rawKey, valid := displayLabelKey(item); valid {
+				if mapped, found := metadata.Values[rawKey]; found {
+					displayValues[i] = mapped.Label
+					if mapped.StandardValue != nil { standardValues[i] = mapped.StandardValue }
+					foundAny = true
+				}
+			}
+		}
+		if foundAny {
+			field["display_values"] = displayValues
+			field["standard_values"] = standardValues
+		}
+		return
+	}
 	if rawKey, valid := displayLabelKey(raw); valid {
 		if mapped, found := metadata.Values[rawKey]; found {
 			field["display_value"] = mapped.Label
