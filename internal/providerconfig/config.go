@@ -275,6 +275,7 @@ func (c Config) Validate() error {
 		for _,status:=range op.DefinitiveFailureStatus { if status<400 || status>499 { return fmt.Errorf("operation %s: definitive failure status must be 4xx",name) }; if _,ok:=seen[status]; ok { return fmt.Errorf("operation %s: status appears in multiple classes",name) }; seen[status]=struct{}{} }
 	}
 	for name, definition := range c.Workflows {
+  if definition.InputSchema != nil { if err:=ValidateInputSchemaDefinition(definition.InputSchema);err!=nil{return fmt.Errorf("composed workflow %s input_schema: %w",name,err)} }
 		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid composed workflow name %q", name) }
 		if err := definition.Validate(); err != nil { return fmt.Errorf("composed workflow %s: %w", name, err) }
 		for _, step := range definition.Steps {

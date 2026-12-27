@@ -92,56 +92,60 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
  return json.RawMessage(body), nil
 }
 
-// CallComposedWorkflow runs a named declarative workflow. This generic public path
-// is read-only; writes require a dedicated business service with its own validation.
-func (p *Provider) CallComposedWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
-	definition, ok := p.config.Workflows[name]
-	if !ok { return nil, fmt.Errorf("provider %s does not define composed workflow %q", p.ID(), name) }
-	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{})
-	if err != nil { return nil, err }
-	encoded, err := json.Marshal(result.Output)
-	if err != nil { return nil, fmt.Errorf("encode composed workflow output: %w", err) }
-	return encoded, nil
+// ComposedWorkflowSchema returns the input contract for a named workflow.
+func (p *Provider) ComposedWorkflowSchema(name string)(json.RawMessage,error) {
+ d,ok:=p.config.Workflows[name];if !ok{return nil,fmt.Errorf("unknown composed workflow %q",name)}
+ if d.InputSchema==nil{return json.RawMessage("null"),nil}
+ return json.Marshal(d.InputSchema)
 }
-
-// ValidateComposedWorkflow checks that a generic write workflow has at least one
-// non-destructive write step. Operation names have no special meaning.
-func (p *Provider) ValidateComposedWorkflow(name string, input json.RawMessage) error {
-	definition, ok := p.config.Workflows[name]
-	if !ok { return fmt.Errorf("provider %s does not define composed workflow %q", p.ID(), name) }
-	if len(input) > 0 && !json.Valid(input) { return errors.New("composed workflow input must be valid JSON") }
-	if err := definition.Validate(); err != nil { return err }
-	writeSteps := 0
-	for _, step := range definition.Steps {
-		operation, exists := p.config.Operations[step.Operation]
-		if !exists { return fmt.Errorf("composed workflow %s references unknown operation %q", name, step.Operation) }
-		if operation.Effect == "destructive" { return fmt.Errorf("composed workflow %s cannot invoke destructive operation %q", name, step.Operation) }
-		if operation.Effect == "write" {
-			writeSteps++
-			if step.Retry != nil || step.Poll != nil { return fmt.Errorf("composed workflow step %s cannot retry or poll a write operation", step.ID) }
-		}
-	}
-	if writeSteps < 1 { return fmt.Errorf("composed workflow %s must contain a write operation", name) }
-	return nil
+func validateComposedInput(d workflow.Definition,input json.RawMessage) error {
+ if len(input)==0 {input=json.RawMessage("{}")}
+ var value any
+ if err:=json.Unmarshal(input,&value);err!=nil{return fmt.Errorf("decode workflow input: %w",err)}
+ return providerconfig.ValidateInput(d.InputSchema,value)
 }
-
-// ExecuteComposedWorkflow runs generic non-destructive writes under
-// durable idempotency in the application service.
-func (p *Provider) ExecuteComposedWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
-	if err := p.ValidateComposedWorkflow(name, input); err != nil { return nil, err }
-	definition := p.config.Workflows[name]
-	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{Authorize: func(operation, effect string) error {
-		if effect == "read" { return nil }
-		if effect == "write" { return nil }
-		return fmt.Errorf("composed workflow cannot execute operation %q with effect %q", operation, effect)
-	}})
-	if err != nil { return nil, err }
-	if !result.WriteStarted {
-		return nil, &workflow.ExecutionError{Err: errors.New("composed workflow completed without executing its write operation")}
-	}
-	encoded, err := json.Marshal(result.Output)
-	if err != nil { return nil, fmt.Errorf("encode composed workflow output: %w", err) }
-	return encoded, nil
+func (p *Provider) CallComposedWorkflow(ctx context.Context,name string,input json.RawMessage)(json.RawMessage,error) {
+ d,ok:=p.config.Workflows[name];if !ok{return nil,fmt.Errorf("unknown composed workflow %q",name)}
+ if err:=validateComposedInput(d,input);err!=nil{return nil,err}
+ result,err:=workflow.Execute(ctx,d,input,p,workflow.Options{});if err!=nil{return nil,err}
+ return json.Marshal(result.Output)
+}
+func (p *Provider) ValidateComposedWorkflow(name string,input json.RawMessage) error {
+ return p.validateComposed(name,input,false)
+}
+func (p *Provider) ValidateDestructiveComposedWorkflow(name string,input json.RawMessage) error {
+ return p.validateComposed(name,input,true)
+}
+func (p *Provider) validateComposed(name string,input json.RawMessage,destructive bool) error {
+ d,ok:=p.config.Workflows[name];if !ok{return fmt.Errorf("unknown composed workflow %q",name)}
+ if err:=validateComposedInput(d,input);err!=nil{return err}
+ if err:=d.Validate();err!=nil{return err}
+ writes,destructions:=0,0
+ for _,step:=range d.Steps {
+  op,ok:=p.config.Operations[step.Operation];if !ok{return fmt.Errorf("unknown operation %q",step.Operation)}
+  if op.Effect=="destructive" {destructions++;if !destructive{return fmt.Errorf("workflow %q contains destructive operation %q",name,step.Operation)}}
+  if op.Effect=="write" {writes++}
+  if op.Effect!="read" && (step.Retry!=nil || step.Poll!=nil || step.ForEach!="" || step.OnError=="continue") {return fmt.Errorf("workflow step %q cannot retry, poll, repeat or ignore a write",step.ID)}
+ }
+ if destructive && destructions==0{return fmt.Errorf("workflow %q has no destructive operation",name)}
+ if !destructive && writes==0{return fmt.Errorf("workflow %q has no write operation",name)}
+ return nil
+}
+func (p *Provider) ExecuteComposedWorkflow(ctx context.Context,name string,input json.RawMessage)(json.RawMessage,error) {
+ return p.executeComposed(ctx,name,input,false)
+}
+func (p *Provider) ExecuteDestructiveComposedWorkflow(ctx context.Context,name string,input json.RawMessage)(json.RawMessage,error) {
+ return p.executeComposed(ctx,name,input,true)
+}
+func (p *Provider) executeComposed(ctx context.Context,name string,input json.RawMessage,destructive bool)(json.RawMessage,error) {
+ if err:=p.validateComposed(name,input,destructive);err!=nil{return nil,err}
+ result,err:=workflow.Execute(ctx,p.config.Workflows[name],input,p,workflow.Options{Authorize:func(op,effect string)error{
+  if effect=="read" || effect=="write" || (destructive && effect=="destructive"){return nil}
+  return fmt.Errorf("operation %q with effect %q is not authorized",op,effect)
+ }})
+ if err!=nil{return nil,err}
+ if !result.WriteStarted{return nil,&workflow.ExecutionError{Err:errors.New("workflow completed without a write")}}
+ return json.Marshal(result.Output)
 }
 
 // CallWorkflow executes a read operation, optionally using the persistent cache.

@@ -32,3 +32,9 @@ type DestructiveWorkflowExecutor interface {
  ExecuteDestructiveWorkflow(context.Context,string,json.RawMessage)(json.RawMessage,error)
 }
 var ErrProviderRejected = errors.New("provider definitively rejected the operation")
+
+type ComposedWorkflowSchemaProvider interface { ComposedWorkflowSchema(string)(json.RawMessage,error) }
+type DestructiveComposedWorkflowExecutor interface {
+ ValidateDestructiveComposedWorkflow(string,json.RawMessage) error
+ ExecuteDestructiveComposedWorkflow(context.Context,string,json.RawMessage)(json.RawMessage,error)
+}

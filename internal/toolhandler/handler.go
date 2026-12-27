@@ -73,7 +73,16 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
 		return h.purchases.GetComposedWorkflow(ctx, request.ProviderID, request.Workflow, request.IdempotencyKey)
-	case ToolProviderWorkflowExecute:
+	case ToolProviderWorkflowSchema:
+  var request struct { ProviderID string `json:"provider_id"`; Workflow string `json:"workflow"` }
+  if err:=decode(input,&request);err!=nil{return nil,err}
+  schema,err:=h.purchases.ComposedWorkflowSchema(request.ProviderID,request.Workflow);if err!=nil{return nil,err}
+  return map[string]any{"provider_id":request.ProviderID,"workflow":request.Workflow,"input_schema":schema,"schema_available":len(schema)>0 && string(schema)!="null"},nil
+ case ToolProviderWorkflowDestroy:
+  var request struct { ProviderID string `json:"provider_id"`; Workflow string `json:"workflow"`; IdempotencyKey string `json:"idempotency_key"`; Input json.RawMessage `json:"input,omitempty"` }
+  if err:=decode(input,&request);err!=nil{return nil,err}
+  return h.purchases.DestroyComposedWorkflow(ctx,request.ProviderID,request.Workflow,request.IdempotencyKey,request.Input)
+ case ToolProviderWorkflowExecute:
 		var request struct {
 			ProviderID string          `json:"provider_id"`
 			Workflow   string          `json:"workflow"`

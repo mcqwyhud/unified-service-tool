@@ -13,6 +13,7 @@ import (
 // Definition describes a provider-neutral workflow. It contains no business-specific
 // operation names; those are supplied by provider configuration.
 type Definition struct {
+ InputSchema map[string]any `json:"input_schema,omitempty" yaml:"input_schema,omitempty"`
 	Version string `json:"version" yaml:"version"`
 	Steps   []Step         `json:"steps" yaml:"steps"`
 	Output  any `json:"output" yaml:"output"`

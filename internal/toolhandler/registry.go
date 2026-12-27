@@ -4,6 +4,8 @@ import "encoding/json"
 
 // Stable identifiers used by the dispatch implementation.
 const (
+ ToolProviderWorkflowSchema = "provider.workflow.schema"
+ ToolProviderWorkflowDestroy = "provider.workflow.destroy"
  ToolProviderCall = "provider.call"
  ToolProviderWorkflow = "provider.workflow"
  ToolProviderWorkflowExecute = "provider.workflow.execute"

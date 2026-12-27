@@ -246,6 +246,61 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "id": "provider.workflow.destroy",
+      "description": "幂等执行包含破坏性操作的多步骤工作流。",
+      "effect": "destructive",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workflow": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "provider_id",
+          "workflow",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "provider.workflow.schema",
+      "effect": "read",
+      "description": "读取组合工作流的输入 Schema。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workflow": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "provider_id",
+          "workflow"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

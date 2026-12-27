@@ -120,6 +120,12 @@ func (s *Service) GetComposedWorkflow(ctx context.Context, providerID, workflowN
 // with a durable idempotency record. The provider validates that exactly one
 // non-destructive write operation is present; all other steps are read-only.
 func (s *Service) ExecuteComposedWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string, input json.RawMessage) (json.RawMessage, error) {
+ return s.executeComposedWorkflow(ctx,providerID,workflowName,idempotencyKey,input,false)
+}
+func (s *Service) DestroyComposedWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string, input json.RawMessage) (json.RawMessage, error) {
+ return s.executeComposedWorkflow(ctx,providerID,workflowName,idempotencyKey,input,true)
+}
+func (s *Service) executeComposedWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string, input json.RawMessage, destructive bool) (json.RawMessage, error) {
 	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(workflowName) == "" || strings.TrimSpace(idempotencyKey) == "" {
 		return nil, errors.New("provider_id, workflow, and idempotency_key are required")
 	}
@@ -135,13 +141,19 @@ func (s *Service) ExecuteComposedWorkflow(ctx context.Context, providerID, workf
 		}
 	}
 	if executor == nil { return nil, fmt.Errorf("provider %q is not configured", providerID) }
-	if err := executor.ValidateComposedWorkflow(workflowName, input); err != nil { return nil, err }
+	var destructiveExecutor DestructiveComposedWorkflowExecutor
+ if destructive {
+  var ok bool
+  destructiveExecutor,ok=executor.(DestructiveComposedWorkflowExecutor);if !ok{return nil,errors.New("provider does not support destructive composed workflows")}
+  if err:=destructiveExecutor.ValidateDestructiveComposedWorkflow(workflowName,input);err!=nil{return nil,err}
+ } else if err:=executor.ValidateComposedWorkflow(workflowName,input);err!=nil{return nil,err}
 
 	request := struct {
 		ProviderID string          `json:"provider_id"`
 		Workflow string             `json:"workflow"`
 		Input json.RawMessage      `json:"input"`
-	}{providerID, workflowName, input}
+ Destructive bool `json:"destructive"`
+ }{providerID, workflowName, input,destructive}
 	encoded, err := json.Marshal(request)
 	if err != nil { return nil, fmt.Errorf("encode composed workflow request: %w", err) }
 	sum := sha256.Sum256(encoded)
@@ -169,7 +181,8 @@ func (s *Service) ExecuteComposedWorkflow(ctx context.Context, providerID, workf
 	if err := s.store.MarkSubmitting(ctx, storeKey, record.OwnerToken); err != nil { return nil, err }
 	release = false
 
-	result, err := executor.ExecuteComposedWorkflow(ctx, workflowName, input)
+	var result json.RawMessage
+ if destructive {result,err=destructiveExecutor.ExecuteDestructiveComposedWorkflow(ctx,workflowName,input)} else {result,err=executor.ExecuteComposedWorkflow(ctx,workflowName,input)}
 	if err != nil {
 		var executionErr *workflow.ExecutionError
 		if errors.Is(err, ErrProviderRejected) && !workflowWriteStarted(err) {
@@ -295,4 +308,13 @@ func (s *Service) GetWorkflow(ctx context.Context, providerID, operation, key st
 func workflowWriteStarted(err error) bool {
  var e *workflow.ExecutionError
  return errors.As(err,&e) && e.WriteStarted
+}
+
+func (s *Service) ComposedWorkflowSchema(providerID,name string)(json.RawMessage,error) {
+ if strings.TrimSpace(providerID)=="" || strings.TrimSpace(name)=="" {return nil,errors.New("provider_id and workflow are required")}
+ for _,p:=range s.providers {if p.ID()==providerID {
+  v,ok:=p.(ComposedWorkflowSchemaProvider);if !ok{return nil,errors.New("provider does not expose composed workflow schemas")}
+  return v.ComposedWorkflowSchema(name)
+ }}
+ return nil,fmt.Errorf("provider %q is not configured",providerID)
 }
