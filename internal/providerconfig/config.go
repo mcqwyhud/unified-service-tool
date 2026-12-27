@@ -173,6 +173,22 @@ type PaginationConfig struct {
 	MaxTotalResponseBytes int64 `yaml:"max_total_response_bytes"`
 }
 
+// FieldValueMetadata defines a provider value's stable normalized value and localized label.
+type FieldValueMetadata struct {
+	Label string `yaml:"label"`
+	StandardValue any `yaml:"standard_value,omitempty"`
+}
+
+// FieldMetadata describes a field without replacing its original value.
+type FieldMetadata struct {
+	Label string `yaml:"label"`
+	Type string `yaml:"type"`
+	Unit string `yaml:"unit,omitempty"`
+	Placement string `yaml:"placement,omitempty"`
+	Normalization string `yaml:"normalization,omitempty"`
+	Values map[string]FieldValueMetadata `yaml:"values,omitempty"`
+}
+
 type Operation struct {
 	Effect string `yaml:"effect"`
 	InputSchema map[string]any `yaml:"input_schema,omitempty"`
@@ -199,6 +215,7 @@ type Operation struct {
 	ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
 	ResponseValueMappings map[string]map[string]string `yaml:"response_value_mappings,omitempty"`
 	FieldLabels map[string]map[string]string `yaml:"field_labels,omitempty"`
+	FieldMetadata map[string]FieldMetadata `yaml:"field_metadata,omitempty"`
 	ResponseUnixTimestampFields []string `yaml:"response_unix_timestamp_fields,omitempty"`
 	ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
@@ -355,6 +372,16 @@ func (c Config) Validate() error {
 			if !validFieldPath(target) || len(values)==0 { return fmt.Errorf("operation %s: response_value_mappings requires a valid target and non-empty values",name) }
 			if _,mapped:=op.ResponseMapping[target]; !mapped { return fmt.Errorf("operation %s: response_value_mappings target %q must exist in response_mapping",name,target) }
 			for source,value:=range values { if strings.TrimSpace(source)=="" || strings.TrimSpace(value)=="" { return fmt.Errorf("operation %s: response_value_mappings entries must be non-empty",name) } }
+		}
+		for target, metadata := range op.FieldMetadata {
+			if !validDisplayFieldPath(target) { return fmt.Errorf("operation %s: field_metadata requires a valid target path", name) }
+			if strings.TrimSpace(metadata.Label)=="" { return fmt.Errorf("operation %s: field_metadata %q requires label", name, target) }
+			if metadata.Type!="string" && metadata.Type!="number" && metadata.Type!="integer" && metadata.Type!="boolean" && metadata.Type!="array" && metadata.Type!="object" { return fmt.Errorf("operation %s: field_metadata %q has unsupported type %q", name, target, metadata.Type) }
+			if metadata.Placement!="" && metadata.Placement!="product_attribute" && metadata.Placement!="sku_spec" && metadata.Placement!="resource_attribute" { return fmt.Errorf("operation %s: field_metadata %q has invalid placement %q", name, target, metadata.Placement) }
+			if metadata.Normalization!="" && metadata.Normalization!="enum" && metadata.Normalization!="region" && metadata.Normalization!="boolean" { return fmt.Errorf("operation %s: field_metadata %q has unsupported normalization %q", name, target, metadata.Normalization) }
+			for raw, value := range metadata.Values {
+				if strings.TrimSpace(raw)=="" || strings.TrimSpace(value.Label)=="" { return fmt.Errorf("operation %s: field_metadata %q values require non-empty raw keys and labels", name, target) }
+			}
 		}
 		for target,values:=range op.FieldLabels {
 			if !validDisplayFieldPath(target) || len(values)==0 { return fmt.Errorf("operation %s: field_labels requires a valid path and non-empty values",name) }
