@@ -135,7 +135,7 @@ func (d Definition) Validate() error {
 			return fmt.Errorf("step %s has an invalid operation name", step.ID)
 		}
 		if step.Join != nil {
-			if step.Operation != "" || step.ForEach != "" || step.ForEachValues != nil || step.Collect != "" || step.Retry != nil || step.Poll != nil || step.WaitText != "" || step.OnError != "" {
+			if step.Operation != "" || step.ForEach != "" || step.ForEachValues != nil || step.Collect != "" || step.Retry != nil || step.Poll != nil || step.WaitText != "" || step.OnError != "" || step.When != nil {
 				return fmt.Errorf("step %s join cannot be combined with an operation, iteration, collection, retry, poll, wait, or on_error", step.ID)
 			}
 			j := step.Join
