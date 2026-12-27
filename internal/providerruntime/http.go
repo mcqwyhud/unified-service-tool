@@ -109,6 +109,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	}
 	customHeaders := map[string]string{}
 	customForm := map[string]string{}
+	customBody := map[string]string{}
 	for _, parameter := range auth.Parameters {
 		value := auth.Values[parameter.Field]
 		if strings.TrimSpace(value) == "" { return Response{}, fmt.Errorf("credential file is missing custom authentication field %q", parameter.Field) }
@@ -118,6 +119,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		case "header": customHeaders[parameter.Name] = value
 		case "query": values.Set(parameter.Name, value)
 		case "form": customForm[parameter.Name] = value
+		case "body": customBody[parameter.Name] = value
 		}
 	}
 	switch auth.Type {
@@ -153,8 +155,8 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	var body io.Reader
 	var encoded []byte
 	contentType := ""
-	if payload != nil || auth.Type == "api_key" && auth.KeyLocation == "form" || auth.Type == "alibaba_rpc" || len(customForm) > 0 {
-		if auth.Type == "api_key" && auth.KeyLocation == "form" || len(customForm) > 0 {
+	if payload != nil || auth.Type == "api_key" && auth.KeyLocation == "form" || auth.Type == "alibaba_rpc" || len(customForm) > 0 || len(customBody) > 0 {
+		if auth.Type == "api_key" && auth.KeyLocation == "form" || len(customForm) > 0 || len(customBody) > 0 {
 			var object map[string]any
 			if payload != nil {
 				encoded, err := json.Marshal(payload); if err != nil { return Response{}, err }
@@ -163,6 +165,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 			if object == nil { object = map[string]any{} }
 			if auth.Type == "api_key" && auth.KeyLocation == "form" { object[auth.KeyName] = auth.APIKey }
 			for name, value := range customForm { object[name] = value }
+			for name, value := range customBody { object[name] = value }
 			payload = object
 		}
 		var mime string
