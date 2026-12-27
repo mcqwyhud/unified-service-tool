@@ -14,6 +14,31 @@ input_schema:
       additionalProperties: false
   required: [requirements]
   additionalProperties: false
+field_metadata:
+  products[].skus[].specs.cpu:
+    label: CPU 核心
+    type: number
+    unit: 核
+    placement: sku_spec
+  products[].skus[].specs.memory:
+    label: 内存
+    type: number
+    unit: GiB
+    placement: sku_spec
+  products[].skus[].specs.family:
+    label: 实例规格族
+    type: string
+    placement: sku_spec
+  products[].skus[].specs.region:
+    label: 地域
+    type: string
+    placement: sku_spec
+    normalization: region
+    values:
+      cn-hangzhou:
+        label: 中国杭州
+        standard_value: CN-HGH
+
 steps:
   - id: discover_instance_types
     operation: discover
@@ -37,6 +62,5 @@ steps:
       specs.memory: offer.attributes.memory.value
       specs.family: offer.attributes.family.value
       specs.region: offer.attributes.region.value
-      specs_metadata.region: offer.attributes.region
 output:
   products: "{{steps.discover_instance_types}}"
