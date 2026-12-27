@@ -47,6 +47,10 @@ type Config struct {
 type Provider struct {
 	ID string `yaml:"id"`
 	Name string `yaml:"name"`
+	Description string `yaml:"description,omitempty"`
+	Website string `yaml:"website,omitempty"`
+	LogoURL string `yaml:"logo_url,omitempty"`
+	ProductTypes []string `yaml:"product_types,omitempty"`
 }
 
 type API struct {
