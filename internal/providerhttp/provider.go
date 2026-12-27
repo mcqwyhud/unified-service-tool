@@ -395,6 +395,9 @@ func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage)
 	if len(input) > 0 && string(input) != "null" {
 		if err := json.Unmarshal(input, &inputValue); err != nil { return fmt.Errorf("decode workflow input: %w", err) }
 	}
+	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
+		return fmt.Errorf("validate workflow %s input: %w", operationName, err)
+	}
 	source := map[string]any{"input": inputValue, "request": inputValue}
 	if _, err := queryParameters(operation, source); err != nil { return err }
 	if _, err := pathParameters(operation, source); err != nil { return err }
