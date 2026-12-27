@@ -50,7 +50,11 @@ func TestProviderDefinedCredentialFields(t *testing.T) {
 	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{
 		"headers": map[string]any{"Userid": "user-2", "Unknown": "value"},
 	}); err == nil { t.Fatal("expected undefined header to be rejected") }
-	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{
+	missingRoot := t.TempDir()
+	missingDir := filepath.Join(missingRoot, "providers", "onesproxy-static")
+	if err := os.MkdirAll(missingDir, 0700); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(filepath.Join(missingDir, "provider.yaml"), []byte(credentialFieldsProviderYAML), 0600); err != nil { t.Fatal(err) }
+	if _, err := SaveCredentials(missingRoot, "onesproxy-static", "main", map[string]any{
 		"headers": map[string]any{"Userid": "user-2"},
 	}); err == nil { t.Fatal("expected missing required header to be rejected") }
 }
