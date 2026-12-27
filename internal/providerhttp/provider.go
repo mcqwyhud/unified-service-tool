@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
@@ -75,7 +76,12 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
 		payload, err = requestPayloadWithConfig(p.config, operation, source)
 		if err != nil { return nil, err }
 	}
-	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
+	var response providerruntime.Response
+	if operation.Pagination != nil {
+		response, err = p.runPaginated(ctx, operationName, operation, payload, query, pathValues, headers)
+	} else {
+		response, err = p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
+	}
 	if err != nil {
 		if operation.Effect != "read" && errors.Is(err, providerruntime.ErrDefinitiveRejection) {
 			return nil, fmt.Errorf("%w: %v", operations.ErrProviderRejected, err)
@@ -110,6 +116,7 @@ func (p *Provider) CallComposedWorkflow(ctx context.Context,name string,input js
  d,ok:=p.config.Workflows[name];if !ok{return nil,fmt.Errorf("unknown composed workflow %q",name)}
  if err:=validateComposedInput(d,input);err!=nil{return nil,err}
  for _, step := range d.Steps {
+  if step.Join != nil { continue }
   operation, exists := p.config.Operations[step.Operation]
   if !exists { return nil, fmt.Errorf("workflow %q references unknown operation %q", name, step.Operation) }
   if operation.Effect != "read" { return nil, fmt.Errorf("provider.workflow only allows read operations; %q has effect %q", step.Operation, operation.Effect) }
@@ -129,6 +136,7 @@ func (p *Provider) validateComposed(name string,input json.RawMessage,destructiv
  if err:=d.Validate();err!=nil{return err}
  writes,destructions:=0,0
  for _,step:=range d.Steps {
+  if step.Join != nil { continue }
   op,ok:=p.config.Operations[step.Operation];if !ok{return fmt.Errorf("unknown operation %q",step.Operation)}
   if op.Effect=="destructive" {destructions++;if !destructive{return fmt.Errorf("workflow %q contains destructive operation %q",name,step.Operation)}}
   if op.Effect=="write" {writes++}
@@ -229,4 +237,64 @@ func (p *Provider) ExecuteDestructiveWorkflow(ctx context.Context,operationName 
 func (p *Provider) executeEffect(ctx context.Context, operationName string, input json.RawMessage, effect string) (json.RawMessage,error) {
  if err:=p.validateEffect(operationName,input,effect);err!=nil{return nil,err}
  return p.RunOperation(ctx,operationName,input)
+}
+
+
+func (p *Provider) runPaginated(ctx context.Context, operationName string, operation providerconfig.Operation, payload any, baseQuery, pathValues, headers map[string]string) (providerruntime.Response, error) {
+	policy := operation.Pagination
+	var first providerruntime.Response
+	var aggregate []any
+	var nextToken string
+	seenTokens := map[string]bool{}
+	for page := 0; page < policy.MaxPages; page++ {
+		if err := ctx.Err(); err != nil { return providerruntime.Response{}, err }
+		query := make(map[string]string, len(baseQuery)+2)
+		for key, value := range baseQuery { query[key] = value }
+		if policy.PageSizeParameter != "" { query[policy.PageSizeParameter] = strconv.Itoa(policy.PageSize) }
+		switch policy.Strategy {
+		case "next_token", "cursor":
+			if page > 0 { query[policy.RequestParameter] = nextToken }
+		case "page":
+			query[policy.RequestParameter] = strconv.Itoa(policy.Start + page)
+		case "offset":
+			query[policy.RequestParameter] = strconv.Itoa(policy.Start + page*policy.PageSize)
+		}
+		response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
+		if err != nil { return providerruntime.Response{}, fmt.Errorf("pagination page %d: %w", page+1, err) }
+		var decoded map[string]any
+		if err := json.Unmarshal(response.Body, &decoded); err != nil { return providerruntime.Response{}, fmt.Errorf("pagination page %d: response must be a JSON object: %w", page+1, err) }
+		value, ok := getPath(decoded, policy.ResponseCollectionPath)
+		if !ok { return providerruntime.Response{}, fmt.Errorf("pagination page %d: collection path %q is missing", page+1, policy.ResponseCollectionPath) }
+		items, ok := value.([]any)
+		if !ok { return providerruntime.Response{}, fmt.Errorf("pagination page %d: collection path %q is not an array", page+1, policy.ResponseCollectionPath) }
+		if len(aggregate)+len(items) > policy.MaxItems { return providerruntime.Response{}, fmt.Errorf("pagination exceeded max_items (%d)", policy.MaxItems) }
+		aggregate = append(aggregate, items...)
+		if page == 0 { first = response }
+		hasMore := false
+		switch policy.Strategy {
+		case "next_token", "cursor":
+			tokenValue, exists := getPath(decoded, policy.NextTokenPath)
+			if exists && tokenValue != nil && fmt.Sprint(tokenValue) != "" {
+				switch tokenValue.(type) { case map[string]any, []any, bool: return providerruntime.Response{}, fmt.Errorf("pagination next token at %q must be a non-empty scalar", policy.NextTokenPath) }
+				nextToken = fmt.Sprint(tokenValue)
+				if seenTokens[nextToken] { return providerruntime.Response{}, fmt.Errorf("pagination repeated token at %q", policy.NextTokenPath) }
+				seenTokens[nextToken] = true
+				hasMore = true
+			}
+		case "page", "offset":
+			flag, exists := getPath(decoded, policy.HasMorePath)
+			if !exists { return providerruntime.Response{}, fmt.Errorf("pagination has_more_path %q is missing", policy.HasMorePath) }
+			var valid bool
+			hasMore, valid = flag.(bool)
+			if !valid { return providerruntime.Response{}, fmt.Errorf("pagination has_more_path %q must be boolean", policy.HasMorePath) }
+		}
+		if !hasMore {
+			if err := setPath(decoded, policy.ResponseCollectionPath, aggregate); err != nil { return providerruntime.Response{}, err }
+			encoded, err := json.Marshal(decoded); if err != nil { return providerruntime.Response{}, err }
+			first.Body = encoded
+			return first, nil
+		}
+		if page+1 == policy.MaxPages { return providerruntime.Response{}, fmt.Errorf("pagination reached max_pages (%d) while more results remain", policy.MaxPages) }
+	}
+	return providerruntime.Response{}, errors.New("pagination terminated unexpectedly")
 }
