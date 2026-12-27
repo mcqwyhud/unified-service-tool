@@ -26,7 +26,7 @@
 - 内存、磁盘、流量必须附带真实单位。当前映射不执行数值换算，不能把 GiB 数值直接标成 MiB。
 - 供应商采购成本按报价粒度放在 SKU 的 `purchase_price`，币种和计价单位分别放在 SKU 的 `purchase_currency`、`purchase_unit`；三个字段均使用 `{label, type, value}`。计价单位应明确区分 hour、month 等周期，不得放入商品共享属性或覆盖平台销售价。
 - 供应商未返回价格时省略 purchase_price，不得使用销售价格或虚构价格。
-- SKU 的 `specs` 保存规格原始值，同一对象内的 `_field_metadata` 按规格 key 保存 label、type、unit、display_value 和 standard_value。地区代码和英文地区名通过供应商 YAML 映射中文展示；未知值保留原样。
+- SKU 的 `specs` 保存规格原始值；SKU 对象的 `_display.specs` 按规格 key 保存 label、type、unit、display_value 和 standard_value。地区代码和英文地区名通过供应商 YAML 映射中文展示；未知值保留原样。
 
 ## 当前映射
 
