@@ -166,6 +166,7 @@ func setPath(target map[string]any,path string,value any)error {
 }
 
 func normalizeResponse(operation providerconfig.Operation,raw []byte,collection bool)([]byte,error) {
+ if len(bytes.TrimSpace(raw))==0 && len(operation.ResponseMapping)==0 && operation.ResponseCollectionPath=="" && len(operation.ResponseEnrichments)==0 { return []byte("null"),nil }
 	mapped,err:=responsePayload(operation,bytes.TrimSpace(raw),collection)
 	if err!=nil{return nil,err}
 	if len(operation.ResponseValueMappings)>0 || len(operation.ResponseUnixTimestampFields)>0 {
