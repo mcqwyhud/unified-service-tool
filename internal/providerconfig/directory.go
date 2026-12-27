@@ -48,7 +48,7 @@ func LoadDirectory(configDir string) ([]Config, error) {
             case "basic": auth.Username, auth.Password = credential.Username, credential.Password
             case "alibaba_rpc": auth.AccessKeyID, auth.AccessKeySecret = credential.AccessKeyID, credential.AccessKeySecret
             case "headers": auth.Headers = credential.Headers
-            case "custom", "hmac": auth.Values = credential.Values
+            case "custom", "hmac", "oauth2_client_credentials": auth.Values = credential.Values
             }
             cfg.AuthProfiles[profileName] = auth
         }
