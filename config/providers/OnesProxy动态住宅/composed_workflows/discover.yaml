@@ -14,6 +14,26 @@ input_schema:
           description: 可选的流量筛选值；留空时按供应商默认目录查询。
       additionalProperties: false
   additionalProperties: false
+field_metadata:
+  products[].skus[].specs.proxy_format:
+    label: 代理格式
+    type: string
+    placement: sku_spec
+    values:
+      DynamicResidentialF:
+        label: 动态住宅代理
+        standard_value: dynamic_residential
+  products[].skus[].specs.traffic_gib:
+    label: 流量
+    type: number
+    unit: GiB
+    placement: sku_spec
+  products[].skus[].specs.duration_days:
+    label: 使用期限
+    type: integer
+    unit: 天
+    placement: sku_spec
+
 steps:
   - id: discover_packages
     operation: discover
@@ -43,9 +63,6 @@ steps:
       specs.proxy_format: offer.attributes.proxy_format.value
       specs.traffic_gib: offer.attributes.traffic_gib.value
       specs.duration_days: offer.attributes.duration_days.value
-      specs_metadata.proxy_format: offer.attributes.proxy_format
-      specs_metadata.traffic_gib: offer.attributes.traffic_gib
-      specs_metadata.duration_days: offer.attributes.duration_days
       purchase_price: offer.attributes.purchase_price
       setup_fee: offer.attributes.setup_fee
       purchase_currency: offer.attributes.purchase_currency
