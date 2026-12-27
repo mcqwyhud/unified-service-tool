@@ -9,6 +9,10 @@ response_collection_path: data.items
 response_item_mapping:
   id: sku
   product_id: sku
+  name: sku
   available: enabled
   attributes: attributes
+response_item_defaults:
+  template: generic
+  type: generic
 auth_profile: main
