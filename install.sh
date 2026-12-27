@@ -20,16 +20,36 @@ if [ -n "$VERSION" ]; then
 else
   curl --retry 3 --retry-delay 2 -fsSL "$API/latest" -o "$TMP/release.json"
 fi
-ASSET_ID=$(python3 - "$TMP/release.json" "$OS" "$PACKAGE_ARCH" <<'PY'
-import json, sys
+ASSET_INFO=$(python3 - "$TMP/release.json" "$OS" "$PACKAGE_ARCH" <<'PY'
+import json, re, sys
 data=json.load(open(sys.argv[1], encoding="utf-8"))
 name="ust-%s-%s-%s.tar.gz" % (data.get("tag_name", ""), sys.argv[2], sys.argv[3])
 asset=next((x for x in data.get("assets", []) if x.get("name")==name), None)
-if not asset: raise SystemExit("Release %s is missing asset %s" % (data.get("tag_name","unknown"), name))
+if not asset:
+    raise SystemExit("Release %s is missing asset %s" % (data.get("tag_name","unknown"), name))
+digest=asset.get("digest") or ""
+match=re.fullmatch(r"sha256:([0-9a-fA-F]{64})", digest)
+if not match:
+    raise SystemExit("Release asset %s has no valid SHA-256 digest; refusing to install an unverifiable package." % name)
 print(asset["id"])
+print(match.group(1).lower())
 PY
 )
+ASSET_ID=$(printf '%s\n' "$ASSET_INFO" | sed -n '1p')
+EXPECTED_SHA256=$(printf '%s\n' "$ASSET_INFO" | sed -n '2p')
 curl --retry 3 --retry-delay 2 -fL -H "Accept: application/octet-stream" -H "X-GitHub-Api-Version: 2022-11-28" "https://api.github.com/repos/$REPO/releases/assets/$ASSET_ID" -o "$TMP/package.tar.gz"
+python3 - "$TMP/package.tar.gz" "$EXPECTED_SHA256" <<'PY'
+import hashlib, sys
+path, expected = sys.argv[1], sys.argv[2]
+digest = hashlib.sha256()
+with open(path, "rb") as package:
+    for chunk in iter(lambda: package.read(1024 * 1024), b""):
+        digest.update(chunk)
+actual = digest.hexdigest()
+if actual != expected:
+    raise SystemExit("UST package SHA-256 mismatch: expected %s, got %s" % (expected, actual))
+print("Verified UST package SHA-256: %s" % actual)
+PY
 tar -xzf "$TMP/package.tar.gz" -C "$TMP"
 if [ ! -f "$TMP/ust" ] || [ ! -d "$TMP/config" ]; then echo "Downloaded package is missing ust or config/." >&2; exit 1; fi
 mkdir -p "$INSTALL_DIR"
