@@ -53,7 +53,12 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	for key := range options.Query { if _, ok := allowedQuery[key]; !ok { return Response{}, fmt.Errorf("undeclared provider query mapping %q", key) } }
 
 	base, _ := url.Parse(cfg.API.BaseURL)
-	pathValue := op.Path
+	// Treat the configured API base path as a directory. Workflow paths are
+	// commonly written with a leading slash (for example, /plans); resolving
+	// them directly would discard a version prefix such as /v2.
+	base.Path = strings.TrimRight(base.Path, "/") + "/"
+	base.RawPath = ""
+	pathValue := strings.TrimLeft(op.Path, "/")
 	for key, value := range options.Path {
 		if value == "" || value == "." || value == ".." || strings.Contains(value, "/") || strings.Contains(value, string(rune(92))) || strings.ContainsAny(value, "\r\n") {
 			return Response{}, fmt.Errorf("unsafe value for provider path parameter %q", key)
