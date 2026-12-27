@@ -104,6 +104,12 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 	release=false
 	order,err:=provider.Purchase(ctx,req,selected)
 	if err!=nil {
+		var workflowErr *workflow.ExecutionError
+		if errors.As(err, &workflowErr) && !workflowErr.WriteStarted {
+			wrapped := fmt.Errorf("provider %s purchase workflow failed before purchase submission: %w", provider.ID(), err)
+			_ = s.store.Complete(context.Background(), req.IdempotencyKey, record.OwnerToken, "rejected", nil, wrapped.Error())
+			return Result{}, wrapped
+		}
 		if errors.Is(err,ErrProviderRejected) {
 			wrapped:=fmt.Errorf("provider %s rejected purchase: %w",provider.ID(),err)
 			_ = s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,"rejected",nil,wrapped.Error())
