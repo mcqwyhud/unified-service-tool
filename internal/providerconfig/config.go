@@ -75,6 +75,7 @@ type Auth struct {
 	Headers map[string]string `yaml:"-" json:"-"`
 	Values map[string]string `yaml:"-" json:"-"`
 	Parameters []AuthParameter `yaml:"parameters,omitempty"`
+	Signature *AuthSignature `yaml:"signature,omitempty"`
 }
 
 type CredentialField struct {
@@ -91,6 +92,17 @@ type AuthParameter struct {
 	Name string `yaml:"name"`
 	Prefix string `yaml:"prefix,omitempty"`
 	Suffix string `yaml:"suffix,omitempty"`
+}
+
+// AuthSignature describes a provider-neutral HMAC request signature.
+type AuthSignature struct {
+	Algorithm string `yaml:"algorithm"`
+	SecretField string `yaml:"secret_field"`
+	MessageTemplate string `yaml:"message_template"`
+	OutputLocation string `yaml:"output_location"`
+	OutputName string `yaml:"output_name"`
+	Encoding string `yaml:"encoding"`
+	Prefix string `yaml:"prefix,omitempty"`
 }
 
 type Credential struct {
@@ -237,12 +249,12 @@ func (c Config) Validate() error {
 		case "basic":
 		case "alibaba_rpc":
 		case "headers":
-		case "custom":
-			if len(auth.Fields)==0 || len(auth.Parameters)==0 { return fmt.Errorf("auth profile %q: custom auth requires fields and parameters", name) }
-			declared := map[string]bool{}
-			for _, field := range auth.Fields { declared[field.Name] = true }
+		case "custom", "hmac":
+			if len(auth.Fields)==0 { return fmt.Errorf("auth profile %q: %s auth requires credential fields", name, auth.Type) }
+			declared := map[string]CredentialField{}
+			for _, field := range auth.Fields { declared[field.Name] = field }
 			for i, parameter := range auth.Parameters {
-				if !declared[parameter.Field] { return fmt.Errorf("auth profile %q: parameter %d references undeclared field %q", name, i, parameter.Field) }
+				if _, exists := declared[parameter.Field]; !exists { return fmt.Errorf("auth profile %q: parameter %d references undeclared field %q", name, i, parameter.Field) }
 				switch parameter.Location {
 				case "header": if !validAuthParameterHeader(parameter.Name) { return fmt.Errorf("auth profile %q: invalid auth header name %q", name, parameter.Name) }
 				case "query", "form": if !validParameterName(parameter.Name) { return fmt.Errorf("auth profile %q: invalid auth parameter name %q", name, parameter.Name) }
@@ -250,6 +262,17 @@ func (c Config) Validate() error {
 				}
 				if strings.ContainsAny(parameter.Prefix+parameter.Suffix, "\r\n\x00") { return fmt.Errorf("auth profile %q: parameter %d contains invalid control characters", name, i) }
 			}
+			if auth.Type=="custom" && len(auth.Parameters)==0 { return fmt.Errorf("auth profile %q: custom auth requires parameters", name) }
+			if auth.Type=="hmac" {
+				sig := auth.Signature
+				if sig==nil || !declared[sig.SecretField].Required && declared[sig.SecretField].Name=="" { return fmt.Errorf("auth profile %q: hmac signature and declared secret_field are required", name) }
+				if field, ok := declared[sig.SecretField]; !ok || field.Type!="secret" { return fmt.Errorf("auth profile %q: hmac secret_field must reference a secret credential field", name) }
+				if sig.Algorithm!="hmac-sha1" && sig.Algorithm!="hmac-sha256" && sig.Algorithm!="hmac-sha512" { return fmt.Errorf("auth profile %q: unsupported HMAC algorithm %q", name, sig.Algorithm) }
+				if strings.TrimSpace(sig.MessageTemplate)=="" { return fmt.Errorf("auth profile %q: hmac message_template is required", name) }
+				if sig.OutputLocation=="header" { if !validAuthParameterHeader(sig.OutputName) { return fmt.Errorf("auth profile %q: invalid HMAC output header", name) } } else if sig.OutputLocation=="query" { if !validParameterName(sig.OutputName) { return fmt.Errorf("auth profile %q: invalid HMAC output query parameter", name) } } else { return fmt.Errorf("auth profile %q: HMAC output_location must be header or query", name) }
+				if sig.Encoding!="hex" && sig.Encoding!="base64" { return fmt.Errorf("auth profile %q: HMAC encoding must be hex or base64", name) }
+			}
+		}
 		default:
 			return fmt.Errorf("auth profile %q: unsupported auth type %q",name,auth.Type)
 		}
