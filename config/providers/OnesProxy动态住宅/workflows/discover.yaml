@@ -4,7 +4,7 @@ input_schema:
   properties:
     parameters:
       type: object
-      title: 采购参数
+      title: 查询参数
       properties:
         gigabyte:
           type: string
