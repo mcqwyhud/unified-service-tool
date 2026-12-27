@@ -10,8 +10,6 @@ import (
 )
 type fakeProvider struct { calls int }
 func (p *fakeProvider) ID() string { return "fake" }
-func (p *fakeProvider) Discover(context.Context,purchase.Request)([]purchase.Offer,error){return nil,nil}
-func (p *fakeProvider) Purchase(context.Context,purchase.Request,purchase.Offer)(purchase.Order,error){return purchase.Order{},errors.New("unused")}
 func (p *fakeProvider) ValidateWorkflow(op string,_ json.RawMessage) error { if op!="create" {return errors.New("invalid operation")}; return nil }
 func (p *fakeProvider) ExecuteWorkflow(context.Context,string,json.RawMessage)(json.RawMessage,error){p.calls++;return json.RawMessage(`{"id":"one"}`),nil}
 func (p *fakeProvider) ValidateDestructiveWorkflow(op string,_ json.RawMessage) error { if op!="delete" {return errors.New("invalid operation")}; return nil }
