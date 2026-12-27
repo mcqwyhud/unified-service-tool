@@ -9,7 +9,7 @@ input_schema:
         days:
           type: integer
           title: 使用天数
-          minimum: 1
+          enum: [1, 7, 30]
       required: [days]
       additionalProperties: false
   required: [parameters]
