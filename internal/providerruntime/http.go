@@ -367,6 +367,8 @@ func signConfiguredHMAC(config *providerconfig.AuthSignature, method string, tar
 	now := time.Now().UTC()
 	data := map[string]any{
 		"method": strings.ToUpper(method),
+		"scheme": target.Scheme,
+		"host": target.Host,
 		"path": target.EscapedPath(),
 		"query": query.Encode(),
 		"body": string(body),
