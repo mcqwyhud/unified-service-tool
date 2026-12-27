@@ -397,21 +397,21 @@ func (c Config) Validate() error {
 			if p.RequestLocation == "body" {
 				for _, target := range []string{p.RequestParameter, p.PageSizeParameter} {
 					if target == "" { continue }
-					if _, exists := op.RequestMapping[target]; exists { return fmt.Errorf("operation %s: body pagination parameter %q conflicts with request_mapping", name, target) }
-					if _, exists := op.OptionalRequestMapping[target]; exists { return fmt.Errorf("operation %s: body pagination parameter %q conflicts with optional_request_mapping", name, target) }
+					for mapped := range op.RequestMapping { if pathsOverlap(mapped, target) { return fmt.Errorf("operation %s: body pagination parameter %q conflicts with request_mapping", name, target) } }
+					for mapped := range op.OptionalRequestMapping { if pathsOverlap(mapped, target) { return fmt.Errorf("operation %s: body pagination parameter %q conflicts with optional_request_mapping", name, target) } }
 				}
 			}
 			if _, exists := op.QueryMapping[p.RequestParameter]; exists && (p.RequestLocation == "" || p.RequestLocation == "query") { return fmt.Errorf("operation %s: pagination request_parameter conflicts with query_mapping", name) }
 			if p.RequestLocation == "body" {
-				if _, exists := op.RequestMapping[p.RequestParameter]; exists { return fmt.Errorf("operation %s: pagination request_parameter conflicts with request_mapping", name) }
-				if _, exists := op.OptionalRequestMapping[p.RequestParameter]; exists { return fmt.Errorf("operation %s: pagination request_parameter conflicts with optional_request_mapping", name) }
+				for mapped := range op.RequestMapping { if pathsOverlap(mapped, p.RequestParameter) { return fmt.Errorf("operation %s: pagination request_parameter conflicts with request_mapping", name) } }
+				for mapped := range op.OptionalRequestMapping { if pathsOverlap(mapped, p.RequestParameter) { return fmt.Errorf("operation %s: pagination request_parameter conflicts with optional_request_mapping", name) } }
 			}
 			if p.PageSizeParameter != "" && (!validParameterName(p.PageSizeParameter) || p.PageSizeParameter == p.RequestParameter) { return fmt.Errorf("operation %s: invalid pagination page_size_parameter", name) }
 			if p.PageSizeParameter != "" {
 				if _, exists := op.QueryMapping[p.PageSizeParameter]; exists && (p.RequestLocation == "" || p.RequestLocation == "query") { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with query_mapping", name) }
 				if p.RequestLocation == "body" {
-					if _, exists := op.RequestMapping[p.PageSizeParameter]; exists { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with request_mapping", name) }
-					if _, exists := op.OptionalRequestMapping[p.PageSizeParameter]; exists { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with optional_request_mapping", name) }
+					for mapped := range op.RequestMapping { if pathsOverlap(mapped, p.PageSizeParameter) { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with request_mapping", name) } }
+					for mapped := range op.OptionalRequestMapping { if pathsOverlap(mapped, p.PageSizeParameter) { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with optional_request_mapping", name) } }
 				}
 			}
 			if p.PageSize < 1 || p.PageSize > 1000 || p.MaxPages < 1 || p.MaxPages > 1000 || p.MaxItems < 1 || p.MaxItems > 100000 || p.MaxTotalResponseBytes < 1 || p.MaxTotalResponseBytes > 128<<20 { return fmt.Errorf("operation %s: pagination page_size must be 1..1000, max_pages 1..1000, max_items 1..100000, max_total_response_bytes 1..128 MiB", name) }
@@ -439,7 +439,9 @@ func (c Config) Validate() error {
 				switch parameter.Location {
 				case "header": for header := range op.HeaderMapping { if strings.EqualFold(header, parameter.Name) { return fmt.Errorf("operation %s: auth header %q conflicts with header_mapping", name, parameter.Name) } }
 				case "query": if _, exists := op.QueryMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth query %q conflicts with query_mapping", name, parameter.Name) }
-				case "form", "body": if _, exists := op.RequestMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth body field %q conflicts with request_mapping", name, parameter.Name) }; if _, exists := op.OptionalRequestMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth body field %q conflicts with optional_request_mapping", name, parameter.Name) }
+				case "form", "body":
+					for mapped := range op.RequestMapping { if pathsOverlap(mapped, parameter.Name) { return fmt.Errorf("operation %s: auth body field %q conflicts with request_mapping", name, parameter.Name) } }
+					for mapped := range op.OptionalRequestMapping { if pathsOverlap(mapped, parameter.Name) { return fmt.Errorf("operation %s: auth body field %q conflicts with optional_request_mapping", name, parameter.Name) } }
 				}
 			}
 			if auth.Type=="hmac" && auth.Signature!=nil {
@@ -515,6 +517,10 @@ func validDisplayFieldPath(value string) bool {
 		for _,r:=range part { if !(r>='a'&&r<='z') && !(r>='A'&&r<='Z') && !(r>='0'&&r<='9') && r!='_' && r!='-' { return false } }
 	}
 	return true
+}
+
+func pathsOverlap(a, b string) bool {
+	return a == b || strings.HasPrefix(a, b+".") || strings.HasPrefix(b, a+".")
 }
 
 func validFieldPath(value string) bool {
