@@ -124,7 +124,9 @@ func (p *Provider) CallComposedWorkflow(ctx context.Context,name string,input js
   if operation.Effect != "read" { return nil, fmt.Errorf("provider.workflow only allows read operations; %q has effect %q", step.Operation, operation.Effect) }
  }
  result,err:=workflow.Execute(ctx,d,input,p,workflow.Options{});if err!=nil{return nil,err}
- return json.Marshal(result.Output)
+ encoded,err:=json.Marshal(result.Output);if err!=nil{return nil,err}
+ encoded,err=applyFieldMetadataJSON(encoded,d.FieldMetadata);if err!=nil{return nil,fmt.Errorf("apply composed workflow %s field metadata: %w",name,err)}
+ return encoded,nil
 }
 func (p *Provider) ValidateComposedWorkflow(name string,input json.RawMessage) error {
  return p.validateComposed(name,input,false)
