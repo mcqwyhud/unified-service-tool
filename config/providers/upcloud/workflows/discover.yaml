@@ -27,6 +27,7 @@ response_item_mapping:
   attributes.memory.value: memory_amount
   attributes.storage.value: storage_size
   attributes.storage_tier.value: storage_tier
+  attributes.current_offering.value: current_offering
 response_item_defaults:
   template: vps
   type: vps
@@ -41,6 +42,8 @@ response_item_defaults:
   attributes.storage.unit: GB
   attributes.storage_tier.label: 存储类型
   attributes.storage_tier.type: string
+  attributes.current_offering.label: 当前在售
+  attributes.current_offering.type: string
   attributes.purchase_price.label: 采购价格
   attributes.purchase_price.type: number
   attributes.purchase_currency.label: 币种

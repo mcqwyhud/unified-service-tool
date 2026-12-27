@@ -31,7 +31,7 @@
 | 阿里云 ECS | vps | `products`：CPU、内存、实例族；当前 discover 响应未提供采购价格 |
 | OnesProxy 动态住宅 | residential_ip | `products`：按套餐聚合，流量、使用天数和采购成本进入 SKU |
 | OnesProxy 静态住宅 | residential_ip | `products`：按地区聚合，代理格式、期限、带宽、UDP 组合成为 SKU |
-| Rainproxy | residential_ip | `products`：按资源池聚合，1/7/30 天作为 SKU；当前 discover 响应未提供采购价格 |
+| Rainproxy | residential_ip | `products`：按资源池聚合，1/7/30 天作为 SKU；API 顶层返回期限价格矩阵，当前尚未安全关联到 SKU，故不输出采购价格 |
 | example | generic | 示例动态属性，不代表真实供应商能力 |
 
 域名模板目前仅定义规范；当前上述供应商 discover workflow 中没有域名目录映射。

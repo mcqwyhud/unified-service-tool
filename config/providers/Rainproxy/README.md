@@ -14,11 +14,11 @@ providers:
       token: "你的 Rainproxy Public API Key"
 ```
 
-API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方说明账户累计消费达到 20 美元后可获取。请求使用 Bearer Token。
+API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方当前说明 API Key 可在首次购买后获取。请求使用 Bearer Token。
 
 ## 已配置操作
 
-- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；最终通过组合工作流按资源池聚合为 `products`，1、7、30 天分别成为 SKU；采购价格当前未由该接口提供。
+- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；最终通过组合工作流按资源池聚合为 `products`，1、7、30 天分别成为 SKU。官方 `/isp/pools` 响应还会在顶层返回按期限区分的 `prices` 价格矩阵；当前 UST 映射只收集 `isps`，尚未将顶层价格矩阵可靠地关联到各 SKU，因此 SKU 暂不输出采购价格。不得把缺失价格解释为免费或自行推算。
 - `purchase`：按池、天数和数量下单。支付从 Rainproxy 钱包余额扣除。
 
 购买参数：
