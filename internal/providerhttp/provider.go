@@ -12,6 +12,7 @@ import (
 	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
 	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/workflow"
 )
 
 // Provider maps configured HTTP operations to the shared purchase and resource
@@ -139,8 +140,87 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 	return offers,nil
 }
 
+
+// OperationEffect reports the configured side-effect class without making a network call.
+func (p *Provider) OperationEffect(operationName string) (string, error) {
+	operation, ok := p.config.Operations[operationName]
+	if !ok { return "", fmt.Errorf("provider %s does not define operation %q", p.ID(), operationName) }
+	return operation.Effect, nil
+}
+
+// RunOperation executes one configured API operation for the generic workflow engine.
+// Authorization is performed by the workflow caller before this method is invoked.
+func (p *Provider) RunOperation(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
+	operation, ok := p.config.Operations[operationName]
+	if !ok { return nil, fmt.Errorf("provider %s does not define operation %q", p.ID(), operationName) }
+	var inputValue any = map[string]any{}
+	if len(input) > 0 {
+		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode operation %s input: %w", operationName, err) }
+	}
+	source := map[string]any{"input": inputValue}
+	if object, ok := inputValue.(map[string]any); ok {
+		for key, value := range object { source[key] = value }
+	}
+	query, err := queryParameters(operation, source)
+	if err != nil { return nil, err }
+	pathValues, err := pathParameters(operation, source)
+	if err != nil { return nil, err }
+	headers, err := headerParameters(operation, source)
+	if err != nil { return nil, err }
+	var payload any
+	if operation.QueryParameter != "" || operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
+		payload, err = requestPayloadWithConfig(p.config, operation, source)
+		if err != nil { return nil, err }
+	}
+	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
+	if err != nil {
+		if operation.Effect == "write" && errors.Is(err, providerruntime.ErrDefinitiveRejection) {
+			return nil, fmt.Errorf("%w: %v", purchase.ErrProviderRejected, err)
+		}
+		return nil, err
+	}
+	body, err := normalizeResponse(operation, response.Body, operation.Effect == "read")
+	if err != nil {
+		if operation.Effect != "read" { return nil, fmt.Errorf("%w: map operation %s response: %v", providerruntime.ErrResultUnknown, operationName, err) }
+		return nil, fmt.Errorf("map operation %s response: %w", operationName, err)
+	}
+	return json.RawMessage(body), nil
+}
+
+// CallBusinessWorkflow runs a named declarative workflow. This generic public path
+// is read-only; writes require a dedicated business service with its own validation.
+func (p *Provider) CallBusinessWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
+	definition, ok := p.config.Workflows[name]
+	if !ok { return nil, fmt.Errorf("provider %s does not define business workflow %q", p.ID(), name) }
+	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{})
+	if err != nil { return nil, err }
+	encoded, err := json.Marshal(result.Output)
+	if err != nil { return nil, fmt.Errorf("encode business workflow output: %w", err) }
+	return encoded, nil
+}
+
 func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer purchase.Offer)(purchase.Order,error) {
 	if _,ok:=p.config.Operations["purchase"]; !ok { return purchase.Order{},errors.New("provider does not define purchase operation") }
+	if definition, configured := p.config.Workflows["purchase"]; configured {
+		input, marshalErr := json.Marshal(map[string]any{"request": request, "offer": offer})
+		if marshalErr != nil { return purchase.Order{}, marshalErr }
+		result, executeErr := workflow.Execute(ctx, definition, input, p, workflow.Options{Authorize: func(operation, effect string) error {
+			if effect == "read" { return nil }
+			if operation == "purchase" && effect == "write" { return nil }
+			return fmt.Errorf("purchase workflow cannot execute operation %q with effect %q", operation, effect)
+		}})
+		if executeErr != nil { return purchase.Order{}, executeErr }
+		encoded, encodeErr := json.Marshal(result.Output)
+		if encodeErr != nil { return purchase.Order{}, encodeErr }
+		var order purchase.Order
+		if decodeErr := json.Unmarshal(encoded, &order); decodeErr != nil { return purchase.Order{}, fmt.Errorf("%w: decode purchase workflow output: %v", providerruntime.ErrResultUnknown, decodeErr) }
+		if order.ProviderID == "" { order.ProviderID = p.ID() }
+		for i := range order.Resources {
+			if order.Resources[i].ProviderID == "" { order.Resources[i].ProviderID = p.ID() }
+			if order.Resources[i].Category == "" { order.Resources[i].Category = request.Category }
+		}
+		return order, nil
+	}
 	operation:=p.config.Operations["purchase"]
 	source:=map[string]any{"request":request,"offer":offer}
 	payload,err:=requestPayloadWithConfig(p.config,operation,source)
