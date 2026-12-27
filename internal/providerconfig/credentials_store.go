@@ -18,7 +18,7 @@ func CredentialRequirements(configDir, providerID, profileName string) (string, 
 	if !idPattern.MatchString(providerID) || !idPattern.MatchString(profileName) {
 		return "", nil, errors.New("invalid provider or auth profile identifier")
 	}
-	cfg, err := LoadFile(filepath.Join(configDir, "providers", providerID, "provider.yaml"))
+	cfg, err := loadProviderConfig(configDir, providerID)
 	if err != nil {
 		return "", nil, errors.New("provider configuration could not be loaded")
 	}
@@ -80,7 +80,7 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 	if rawURL, ok := values["api_base_url"]; ok {
 		endpoint, valueErr := credentialString(rawURL, "api_base_url")
 		if valueErr != nil { return nil, valueErr }
-		providerConfig, loadErr := LoadFile(filepath.Join(configDir, "providers", providerID, "provider.yaml"))
+		providerConfig, loadErr := loadProviderConfig(configDir, providerID)
 		if loadErr != nil || providerConfig.Provider.ID != providerID {
 			return nil, errors.New("provider API configuration could not be loaded")
 		}
@@ -169,7 +169,7 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 		case "headers":
 			if len(current.Headers) == 0 { return nil, errors.New("at least one authentication header is required") }
 			for _, value := range current.Headers { if strings.TrimSpace(value) == "" { return nil, errors.New("authentication header values must not be empty") } }
-			providerConfig, loadErr := LoadFile(filepath.Join(configDir, "providers", providerID, "provider.yaml"))
+			providerConfig, loadErr := loadProviderConfig(configDir, providerID)
 			if loadErr != nil { return nil, errors.New("provider configuration could not be loaded") }
 			for _, field := range providerConfig.AuthProfiles[profileName].Fields {
 				if field.Required && strings.TrimSpace(current.Headers[field.Name]) == "" { return nil, fmt.Errorf("%s is required", field.Label) }
@@ -213,10 +213,43 @@ func credentialString(value any, field string) (string, error) {
 }
 
 func mustHeaderFields(configDir, providerID, profileName string) []string {
-	cfg, err := LoadFile(filepath.Join(configDir, "providers", providerID, "provider.yaml"))
+	cfg, err := loadProviderConfig(configDir, providerID)
 	if err != nil { return nil }
 	auth := cfg.AuthProfiles[profileName]
 	fields := make([]string, 0, len(auth.Fields))
 	for _, field := range auth.Fields { fields = append(fields, field.Name) }
 	return fields
+}
+
+
+// loadProviderConfig resolves a provider by its declared ID instead of assuming
+// that the on-disk directory name is identical to provider.id. Provider
+// directories may use provider.name as their directory name.
+func loadProviderConfig(configDir, providerID string) (Config, error) {
+	providersDir := filepath.Join(configDir, "providers")
+	entries, err := os.ReadDir(providersDir)
+	if err != nil {
+		return Config{}, err
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		filename := filepath.Join(providersDir, entry.Name(), "provider.yaml")
+		if _, statErr := os.Stat(filename); statErr != nil {
+			if os.IsNotExist(statErr) {
+				continue
+			}
+			return Config{}, statErr
+		}
+		cfg, loadErr := LoadFile(filename)
+		if loadErr != nil {
+			// An unrelated provider must not prevent resolving the requested one.
+			continue
+		}
+		if cfg.Provider.ID == providerID {
+			return cfg, nil
+		}
+	}
+	return Config{}, fmt.Errorf("provider %q was not found in %s", providerID, providersDir)
 }
