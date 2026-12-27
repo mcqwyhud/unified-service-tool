@@ -128,13 +128,6 @@ config/
         └── business_workflows/        # 多步骤业务流程（可选）
             ├── purchase.yaml
             └── <workflow-name>.yaml
-            # 以下是单 API 操作目录中的其他文件示例：
-            # ├── discover.yaml
-            ├── purchase.yaml
-            ├── resource_get.yaml
-            ├── renew.yaml
-            ├── release.yaml
-            └── templates/*.json
 ```
 
 以上操作文件按供应商实际支持情况选择创建，不要求全部存在。目录可使用供应商中文名；provider.id 保持稳定的小写英文标识，凭证按 provider.id 归档。
