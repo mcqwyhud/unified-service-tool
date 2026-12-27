@@ -90,28 +90,22 @@ type CredentialsFile struct {
 
 type ResponseCondition struct { Path string `yaml:"path"`; Equals string `yaml:"equals"` }
 
+// Enrichment performs a configured read and maps its response into the result.
 type Enrichment struct {
-	Method string `yaml:"method"`
-	Path string `yaml:"path"`
-	RPCAction string `yaml:"rpc_action,omitempty"`
-	RPCVersion string `yaml:"rpc_version,omitempty"`
-	AuthProfile string `yaml:"auth_profile,omitempty"`
-	QueryMapping map[string]string `yaml:"query_mapping"`
-	QueryTemplates map[string]string `yaml:"query_templates,omitempty"`
-	ResponseCollectionPath string `yaml:"response_collection_path"`
-	ResponseItemMapping map[string]string `yaml:"response_item_mapping"`
-	TargetPath string `yaml:"target_path"`
-}
-
-// OfferEnrichment performs an additional read request and merges mapped values
-// into each discovered offer. Mapping source paths may contain offer placeholders.
-type OfferEnrichment struct {
-	Method string `yaml:"method"`
-	Path string `yaml:"path"`
-	AuthProfile string `yaml:"auth_profile,omitempty"`
-	QueryTemplates map[string]string `yaml:"query_templates,omitempty"`
-	ResponseMapping map[string]string `yaml:"response_mapping"`
-	ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
+ Method string `yaml:"method"`
+ Path string `yaml:"path"`
+ RPCAction string `yaml:"rpc_action,omitempty"`
+ RPCVersion string `yaml:"rpc_version,omitempty"`
+ AuthProfile string `yaml:"auth_profile,omitempty"`
+ QueryMapping map[string]string `yaml:"query_mapping,omitempty"`
+ QueryTemplates map[string]string `yaml:"query_templates,omitempty"`
+ ForEach string `yaml:"for_each,omitempty"`
+ ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
+ ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
+ ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
+ ResponseItemMapping map[string]string `yaml:"response_item_mapping,omitempty"`
+ TargetPath string `yaml:"target_path,omitempty"`
+ SkipMissing bool `yaml:"skip_missing,omitempty"`
 }
 
 type Operation struct {
@@ -232,11 +226,6 @@ func (c Config) Validate() error {
 		if op.QueryParameter!="" && len(op.QueryMapping)>0 { return fmt.Errorf("operation %s: use query_parameter or query_mapping, not both",name) }
 		if len(op.QueryMapping)>0 && (len(op.RequestMapping)>0 || len(op.OptionalRequestMapping)>0) { return fmt.Errorf("operation %s: use query_mapping or request body mappings, not both",name) }
 		if op.ResponseCollectionPath!="" && len(op.ResponseMapping)>0 { return fmt.Errorf("operation %s: use response_mapping or response_collection_path, not both",name) }
-		if op.ResponseResourcesPath!="" && op.Effect!="write" { return fmt.Errorf("operation %s: response_resources_path is only allowed for write operations",name) }
-		if op.ResponseResourcesPath!="" && !validFieldPath(op.ResponseResourcesPath) { return fmt.Errorf("operation %s: invalid response_resources_path",name) }
-		if op.ResponseResourcesPath!="" && len(op.ResponseResourceMapping)==0 { return fmt.Errorf("operation %s: response_resources_path requires response_resource_mapping",name) }
-		if op.ResponseResourcesPath!="" && op.ResponseResourceMapping["id"]=="" { return fmt.Errorf("operation %s: response_resource_mapping must map resource id",name) }
-		if op.ResponseResourcesPath=="" && (len(op.ResponseResourceMapping)>0 || len(op.ResponseResourceDefaults)>0) { return fmt.Errorf("operation %s: response resource mappings require response_resources_path",name) }
 		if op.ResponseCollectionPath!="" && op.Effect!="read" { return fmt.Errorf("operation %s: response collections are only allowed for read operations",name) }
 		for _,parameter:=range op.AllowedQueryParameters { if !validParameterName(parameter) { return fmt.Errorf("operation %s: invalid allowed query parameter",name) } }
 		for target,source:=range op.QueryMapping { if !validParameterName(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid query_mapping",name) } }
@@ -255,36 +244,25 @@ func (c Config) Validate() error {
 		for target:=range op.ResponseDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_defaults path",name) } }
 		for target,source:=range op.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_item_mapping path",name) } }
 		for target:=range op.ResponseItemDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_item_defaults path",name) } }
-		for target,source:=range op.ResponseResourceMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_resource_mapping path",name) } }
-		for target:=range op.ResponseResourceDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_resource_defaults path",name) } }
-		for i,enrichment:=range op.OfferEnrichments {
-			prefix:=fmt.Sprintf("operation %s offer_enrichment %d",name,i)
-			if enrichment.Method!="GET" && enrichment.Method!="POST" { return fmt.Errorf("%s: method must be GET or POST",prefix) }
-			if err:=validatePath(enrichment.Path); err!=nil { return fmt.Errorf("%s: %w",prefix,err) }
-			if enrichment.AuthProfile!="" { if _,ok:=c.AuthProfiles[enrichment.AuthProfile]; !ok { return fmt.Errorf("%s: unknown auth_profile",prefix) } }
-			if len(enrichment.ResponseMapping)==0 { return fmt.Errorf("%s: response_mapping is required",prefix) }
-			for key:=range enrichment.QueryTemplates { if !validParameterName(key) { return fmt.Errorf("%s: invalid query_templates key",prefix) } }
-			for target:=range enrichment.ResponseMapping {
-				if !validFieldPath(target) || !(strings.HasPrefix(target,"attributes.") || strings.HasPrefix(target,"price.")) { return fmt.Errorf("%s: response_mapping targets must be under attributes or price",prefix) }
-			}
-			for target:=range enrichment.ResponseDefaults {
-				if !validFieldPath(target) || !(strings.HasPrefix(target,"attributes.") || strings.HasPrefix(target,"price.")) { return fmt.Errorf("%s: response_defaults targets must be under attributes or price",prefix) }
-			}
-		}
-		for i,enrichment:=range op.Enrichments {
-			prefix:=fmt.Sprintf("operation %s enrichment %d",name,i)
-			if enrichment.Method!="GET" && enrichment.Method!="POST" { return fmt.Errorf("%s: method must be GET or POST",prefix) }
-			if err:=validatePath(enrichment.Path); err!=nil { return fmt.Errorf("%s: %w",prefix,err) }
-			if enrichment.AuthProfile!="" { if _,ok:=c.AuthProfiles[enrichment.AuthProfile]; !ok { return fmt.Errorf("%s: unknown auth_profile",prefix) } }
-			if enrichment.AuthProfile=="" && op.AuthProfile!="" && c.AuthProfiles[op.AuthProfile].Type=="alibaba_rpc" && (enrichment.RPCAction=="" || enrichment.RPCVersion=="") { return fmt.Errorf("%s: Alibaba RPC requires rpc_action and rpc_version",prefix) }
-			if enrichment.AuthProfile!="" && c.AuthProfiles[enrichment.AuthProfile].Type=="alibaba_rpc" && (enrichment.RPCAction=="" || enrichment.RPCVersion=="") { return fmt.Errorf("%s: Alibaba RPC requires rpc_action and rpc_version",prefix) }
-			if enrichment.AuthProfile!="" && c.AuthProfiles[enrichment.AuthProfile].Type!="alibaba_rpc" && (enrichment.RPCAction!="" || enrichment.RPCVersion!="") { return fmt.Errorf("%s: RPC fields require alibaba_rpc auth",prefix) }
-			if !validFieldPath(enrichment.ResponseCollectionPath) || len(enrichment.ResponseItemMapping)==0 || !validFieldPath(enrichment.TargetPath) { return fmt.Errorf("%s: response collection, item mapping, and target_path are required",prefix) }
-			if _,ok:=enrichment.ResponseItemMapping["id"]; !ok { return fmt.Errorf("%s: response_item_mapping must map id",prefix) }
-			for key,path:=range enrichment.QueryMapping { if !validParameterName(key) || !validFieldPath(path) { return fmt.Errorf("%s: invalid query_mapping",prefix) } }
-			for key:=range enrichment.QueryTemplates { if !validParameterName(key) { return fmt.Errorf("%s: invalid query_templates key",prefix) }; if _,exists:=enrichment.QueryMapping[key]; exists { return fmt.Errorf("%s: query parameter %q is mapped twice",prefix,key) } }
-			for target,path:=range enrichment.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(path) { return fmt.Errorf("%s: invalid response_item_mapping",prefix) } }
-		}
+		for i, e := range op.ResponseEnrichments {
+   prefix := fmt.Sprintf("operation %s response_enrichments %d", name, i)
+   if e.Method != "GET" && e.Method != "POST" { return fmt.Errorf("%s: method must be GET or POST", prefix) }
+   if err := validatePath(e.Path); err != nil { return fmt.Errorf("%s: %w", prefix, err) }
+   profile := e.AuthProfile
+   if profile == "" { profile = op.AuthProfile }
+   auth, exists := c.AuthProfiles[profile]
+   if profile != "" && !exists { return fmt.Errorf("%s: unknown auth_profile", prefix) }
+   if auth.Type == "alibaba_rpc" && (e.RPCAction == "" || e.RPCVersion == "") { return fmt.Errorf("%s: RPC action and version required", prefix) }
+   if auth.Type != "alibaba_rpc" && (e.RPCAction != "" || e.RPCVersion != "") { return fmt.Errorf("%s: RPC fields require alibaba_rpc", prefix) }
+   if e.ForEach != "" {
+    if !validFieldPath(e.ForEach) || len(e.ResponseMapping)==0 || e.TargetPath!="" || e.ResponseCollectionPath!="" { return fmt.Errorf("%s: invalid for_each mapping", prefix) }
+   } else if !validFieldPath(e.TargetPath) || !validFieldPath(e.ResponseCollectionPath) || len(e.ResponseItemMapping)==0 { return fmt.Errorf("%s: collection and target_path required", prefix) }
+   for key, path := range e.QueryMapping { if !validParameterName(key) || !validFieldPath(path) { return fmt.Errorf("%s: invalid query_mapping", prefix) } }
+   for key := range e.QueryTemplates { if !validParameterName(key) { return fmt.Errorf("%s: invalid query_templates", prefix) }; if _, exists := e.QueryMapping[key]; exists { return fmt.Errorf("%s: duplicate query parameter", prefix) } }
+   for target := range e.ResponseMapping { if !validFieldPath(target) { return fmt.Errorf("%s: invalid response_mapping target", prefix) } }
+   for target := range e.ResponseDefaults { if !validFieldPath(target) { return fmt.Errorf("%s: invalid response_defaults target", prefix) } }
+   for target, path := range e.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(path) { return fmt.Errorf("%s: invalid response_item_mapping", prefix) } }
+  }
 		if op.SuccessResponse!=nil && (!validFieldPath(op.SuccessResponse.Path) || strings.TrimSpace(op.SuccessResponse.Equals)=="") { return fmt.Errorf("operation %s: success_response requires a valid path and non-empty equals",name) }
 		if op.SuccessResponse!=nil && op.ResponseFormat!="" && op.ResponseFormat!="json" { return fmt.Errorf("operation %s: success_response requires JSON responses",name) }
 		if op.ResponseCollectionPath!="" && (!validFieldPath(op.ResponseCollectionPath) || len(op.ResponseItemMapping)==0) { return fmt.Errorf("operation %s: response_collection_path requires a valid response_item_mapping",name) }

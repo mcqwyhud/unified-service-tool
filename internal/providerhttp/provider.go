@@ -62,9 +62,6 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
 		return nil, fmt.Errorf("validate operation %s input: %w", operationName, err)
 	}
 	source := map[string]any{"input": inputValue}
-	if object, ok := inputValue.(map[string]any); ok {
-		for key, value := range object { source[key] = value }
-	}
 	query, err := queryParameters(operation, source)
 	if err != nil { return nil, err }
 	pathValues, err := pathParameters(operation, source)
@@ -88,7 +85,11 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
 		if operation.Effect != "read" { return nil, fmt.Errorf("%w: map operation %s response: %v", providerruntime.ErrResultUnknown, operationName, err) }
 		return nil, fmt.Errorf("map operation %s response: %w", operationName, err)
 	}
-	return json.RawMessage(body), nil
+	if len(operation.ResponseEnrichments) > 0 {
+  body, err = p.enrichResponse(ctx, operation, inputValue, body)
+  if err != nil { return nil, fmt.Errorf("enrich operation %s: %w", operationName, err) }
+ }
+ return json.RawMessage(body), nil
 }
 
 // CallBusinessWorkflow runs a named declarative workflow. This generic public path
@@ -143,62 +144,32 @@ func (p *Provider) ExecuteBusinessWorkflow(ctx context.Context, name string, inp
 	return encoded, nil
 }
 
-// CallWorkflow executes a configured read workflow without adding a provider-specific Go method.
-func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
-	operation, ok := p.config.Operations[operationName]
-	if !ok {
-		return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName)
-	}
-	if operation.Effect != "read" {
-		return nil, fmt.Errorf("generic workflow calls only allow read operations; %q has effect %q", operationName, operation.Effect)
-	}
-	cacheMode := purchase.CacheBypass
-	var cacheEnvelope struct { Cache purchase.CachePolicy `json:"cache"` }
-	if len(input) > 0 && string(input) != "null" {
-		if err := json.Unmarshal(input, &cacheEnvelope); err != nil { return nil, fmt.Errorf("decode cache policy: %w", err) }
-		if cacheEnvelope.Cache.Mode != "" { cacheMode = cacheEnvelope.Cache.Mode }
-	}
-	if cacheMode != purchase.CachePrefer && cacheMode != purchase.CacheRefresh && cacheMode != purchase.CacheBypass { return nil, fmt.Errorf("unsupported workflow cache mode %q", cacheMode) }
-	var inputValue any = map[string]any{}
-	if len(input) > 0 && string(input) != "null" {
-		if err := json.Unmarshal(input, &inputValue); err != nil {
-			return nil, fmt.Errorf("decode workflow input: %w", err)
-		}
-	}
-	if object, ok := inputValue.(map[string]any); ok { delete(object, "cache") }
-	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
-		return nil, fmt.Errorf("validate workflow %s input: %w", operationName, err)
-	}
-	key, keyErr := cacheKey("workflow-"+operationName, inputValue)
-	if keyErr != nil { return nil, keyErr }
-	if cacheMode == purchase.CachePrefer {
-		var cached json.RawMessage
-		if ok, readErr := p.readCache(key, "workflow-"+operationName, &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
-	}
-	// Read-only discover is also exposed here for administrator catalog synchronization.
-	// The same parameters object is available as both request.parameters (discover templates)
-	// and input.parameters (other read workflows); purchase/discovery selection remains unchanged.
-	source := map[string]any{"input": inputValue, "request": inputValue}
-	query, err := queryParameters(operation, source)
-	if err != nil { return nil, err }
-	pathValues, err := pathParameters(operation, source)
-	if err != nil { return nil, err }
-	headers, err := headerParameters(operation, source)
-	if err != nil { return nil, err }
-	var payload any
-	if operation.QueryParameter != "" || operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
-		payload, err = requestPayloadWithConfig(p.config, operation, source)
-		if err != nil { return nil, err }
-	}
-	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
-	if err != nil { return nil, err }
-	body, err := normalizeResponse(operation, response.Body, true)
-	if err != nil { return nil, fmt.Errorf("map workflow %s response: %w", operationName, err) }
-	result := json.RawMessage(body)
-	if cacheMode == purchase.CachePrefer || cacheMode == purchase.CacheRefresh {
-		if err := p.writeCache(key, "workflow-"+operationName, inputValue, result); err != nil { return nil, fmt.Errorf("save workflow cache: %w", err) }
-	}
-	return result, nil
+// CallWorkflow executes a read operation, optionally using the persistent cache.
+func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage,error) {
+ op,ok:=p.config.Operations[operationName]
+ if !ok { return nil,fmt.Errorf("provider %s does not define operation %q",p.ID(),operationName) }
+ if op.Effect!="read" { return nil,fmt.Errorf("provider.call requires a read operation: %s",operationName) }
+ values:=map[string]any{}
+ if len(input)>0 && string(input)!="null" { if err:=json.Unmarshal(input,&values); err!=nil {return nil,err} }
+ if values==nil { values=map[string]any{} }
+ mode:=purchase.CacheBypass
+ if raw,ok:=values["cache"];ok {
+  encoded,err:=json.Marshal(raw); if err!=nil{return nil,err}
+  var policy purchase.CachePolicy
+  if err=json.Unmarshal(encoded,&policy);err!=nil{return nil,err}
+  if policy.Mode!="" {mode=policy.Mode}
+  delete(values,"cache")
+ }
+ if mode!=purchase.CachePrefer && mode!=purchase.CacheRefresh && mode!=purchase.CacheBypass {return nil,fmt.Errorf("unsupported cache mode %q",mode)}
+ key,err:=cacheKey("workflow-"+operationName,values);if err!=nil{return nil,err}
+ if mode==purchase.CachePrefer {
+  var cached json.RawMessage
+  if ok,err:=p.readCache(key,"workflow-"+operationName,&cached);err!=nil{return nil,err}else if ok{return cached,nil}
+ }
+ encoded,err:=json.Marshal(values);if err!=nil{return nil,err}
+ result,err:=p.RunOperation(ctx,operationName,encoded);if err!=nil{return nil,err}
+ if mode!=purchase.CacheBypass { if err:=p.writeCache(key,"workflow-"+operationName,values,result);err!=nil{return nil,fmt.Errorf("save workflow cache: %w",err)} }
+ return result,nil
 }
 
 // ValidateWorkflow checks a configured write operation and renders its request locally
@@ -218,7 +189,7 @@ func (p *Provider) validateEffect(operationName string,input json.RawMessage,eff
 	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
 		return fmt.Errorf("validate workflow %s input: %w", operationName, err)
 	}
-	source := map[string]any{"input": inputValue, "request": inputValue}
+	source := map[string]any{"input": inputValue}
 	if _, err := queryParameters(operation, source); err != nil { return err }
 	if _, err := pathParameters(operation, source); err != nil { return err }
 	if _, err := headerParameters(operation, source); err != nil { return err }
@@ -246,7 +217,7 @@ func (p *Provider) executeEffect(ctx context.Context,operationName string,input 
 	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
 		return nil, fmt.Errorf("validate workflow %s input: %w", operationName, err)
 	}
-	source := map[string]any{"input": inputValue, "request": inputValue}
+	source := map[string]any{"input": inputValue}
 	query, err := queryParameters(operation, source)
 	if err != nil { return nil, err }
 	pathValues, err := pathParameters(operation, source)
