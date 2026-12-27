@@ -8,77 +8,66 @@ CLI、Go SDK 和协议无关的工具处理器共用同一套执行逻辑。UST 
 
 Linux / macOS（需要 curl 和 Python 3）：
 
-```sh
-curl --retry 3 --retry-delay 2 -fsSL "https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.sh?ref=main" | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["content"]).decode(),end="")' | sh
-```
+    curl --retry 3 --retry-delay 2 -fsSL "https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.sh?ref=main" | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["content"]).decode(),end="")' | sh
 
 Windows（在 PowerShell 5.1 或更新版本中执行）：
 
-```powershell
-irm https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.ps1 | iex
-```
+    irm https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.ps1 | iex
 
 安装程序会通过 GitHub API 匿名获取最新正式 Release 和对应平台安装包，校验 SHA-256，并保留已有配置、凭证和运行数据；无需登录或配置 GitHub Token。
 
 ## 使用
 
-```sh
-ust init
-ust config show --json
-ust providers list
-ust providers validate
-ust tools list
-ust tool provider.schema schema.json
-ust tool provider.call call.json
-```
+    ust init
+    ust config show --json
+    ust providers list
+    ust providers validate
+    ust tools list
+    ust tool provider.schema schema.json
+    ust tool provider.call call.json
 
-工具输入为 JSON 文件，或使用 `-` 从标准输入读取。通过 `ust tools list` 获取当前工具清单与输入 Schema。
+工具输入为 JSON 文件，或使用 - 从标准输入读取。通过 ust tools list 获取当前工具清单与输入 Schema。
 
-```json
-{
-  "provider_id": "vultr",
-  "operation": "discover",
-  "cache": { "mode": "prefer" },
-  "input": {}
-}
-```
+    {
+      "provider_id": "vultr",
+      "operation": "discover",
+      "cache": { "mode": "prefer" },
+      "input": {}
+    }
 
-以上作为 `provider.call` 输入。缓存模式为 `prefer`（有缓存则读取）、`refresh`（重新请求并覆盖）、`bypass`（不读写缓存，默认）；缓存不设过期时间。
+以上作为 provider.call 输入。缓存模式为 prefer（有缓存则读取）、refresh（重新请求并覆盖）、bypass（不读写缓存，默认）；缓存不设过期时间。
 
-写入使用 `provider.execute`，破坏性操作使用 `provider.destroy`。两者要求 `provider_id`、`operation`、`idempotency_key` 和可选 `input`。使用 `provider.execute.get` 查询记录。多步骤工作流使用 `provider.workflow`（只读）、`provider.workflow.execute`（写入）、`provider.workflow.destroy`（包含破坏性操作），并用 `provider.workflow.get` 查询记录。写入不会自动重试；结果未知时先核对供应商状态。
+写入使用 provider.execute，破坏性操作使用 provider.destroy。两者要求 provider_id、operation、idempotency_key 和可选 input。使用 provider.execute.get 查询记录。多步骤工作流使用 provider.workflow（只读）、provider.workflow.execute（写入）、provider.workflow.destroy（包含破坏性操作），并用 provider.workflow.get 查询记录。写入不会自动重试；结果未知时先核对供应商状态。
 
 ## 配置
 
-```text
-config/
-  credentials.example.yaml
-  credentials.yaml             # 本地凭证，不提交
-  providers/
-    <provider>/
-      provider.yaml
-      workflows/
-        <operation>.yaml       # 单次 HTTP 操作
-        templates/*.json       # 可选请求体模板
-      composed_workflows/
-        <workflow>.yaml        # 可选组合流程
-```
+    config/
+      credentials.example.yaml
+      credentials.yaml             # 本地凭证，不提交
+      providers/
+        <provider>/
+          provider.yaml
+          workflows/
+            <operation>.yaml       # 单次 HTTP 操作
+            templates/*.json       # 可选请求体模板
+          composed_workflows/
+            <workflow>.yaml        # 可选组合流程
 
-运行配置为 `ust.yaml`，路径以该文件所在目录为基准。凭证从供应商配置目录中的 `credentials.yaml` 读取；可用 `ust providers configure <provider-id> <profile> -` 从标准输入配置。不要将凭证写入命令行历史。
+运行配置为 ust.yaml，路径以该文件所在目录为基准。凭证从供应商配置目录中的 credentials.yaml 读取；可用 ust providers configure <provider-id> <profile> - 从标准输入配置。不要将凭证写入命令行历史。
 
 Go SDK：
 
-```go
-client, err := ust.New(ust.Options{ConfigDir: "./config", DatabasePath: "./data/state.db"})
-if err != nil { return err }
-defer client.Close()
-result, err := client.Call(ctx, "provider.call", json.RawMessage(`{"provider_id":"vultr","operation":"discover","input":{}}`))
-```
+    client, err := ust.New(ust.Options{ConfigDir: "./config", DatabasePath: "./data/state.db"})
+    if err != nil { return err }
+    defer client.Close()
+    result, err := client.Call(ctx, "provider.call", json.RawMessage(`{"provider_id":"vultr","operation":"discover","input":{}}`))
 
 CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状态。缓存与幂等记录是不同的数据。
 
 ## 文档
 
 - [配置格式](docs/PROVIDER_FORMAT.md)
+- [供应商统一目录模板](docs/CATALOG_TEMPLATES.md)
 - [工具契约](docs/TOOL_CONTRACT.md)
 - [供应商清单](docs/SUPPORTED_PROVIDERS.md)
 - [架构](docs/ARCHITECTURE.md)
