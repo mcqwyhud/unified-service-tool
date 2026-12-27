@@ -238,7 +238,7 @@ func configsSummary(configs []providerconfig.Config) []providerSummary {
                 for _, field := range auth.Fields {
                     value := ""
                     if auth.Type == "headers" { value = auth.Headers[field.Name] }
-                    if auth.Type == "custom" || auth.Type == "hmac" { value = auth.Values[field.Name] }
+                    if auth.Type == "custom" || auth.Type == "hmac" || auth.Type == "oauth2_client_credentials" { value = auth.Values[field.Name] }
                     fields = append(fields, providerField{Name:field.Name, Label:field.Label, Type:field.Type, Required:field.Required, Configured:strings.TrimSpace(value)!=""})
                     if strings.TrimSpace(value)!="" { present++ } else if field.Required { missing++ }
                 }
