@@ -17,7 +17,7 @@
 
 - 所有供应商 discover 的最终目录统一使用 `products` 数组：一个商品可包含多个 `skus`，每个 SKU 表示一个可独立报价或采购的规格组合。`offers` 只允许作为供应商原始响应的内部收集变量名，不得作为 UST 对外最终目录结构。
 - 商品 `id` 与 SKU `id` 均由供应商 YAML 的稳定维度映射/组合生成；不得依赖查询顺序或临时序号。
-- UST Runtime 提供通用分组和 SKU 收敛能力，但不内置任何商品模板、字段名或业务规则。
+- UST Runtime 提供通用分组、SKU 收敛、跨响应数组关联和有界分页能力，但不内置任何商品模板、字段名或业务规则。
 - 模板是目录数据的字段约定，不是 UST 运行时加载或执行的模板引擎。
 - 供应商通过现有 workflow 响应映射输出符合所选模板的 JSON。
 - 采购成本、可用状态及属性必须依据供应商真实响应和已确认的语义，不得猜测或伪造。
@@ -28,7 +28,7 @@
 |---|---|---|
 | Vultr | vps | `products`：CPU、内存、磁盘、流量、地区和月采购成本；单个套餐映射为商品及 SKU |
 | UpCloud | vps | `products`：CPU、内存、存储、地区和小时采购成本；SKU 标识包含套餐和地区 |
-| 阿里云 ECS | vps | `products`：CPU、内存（GiB）、实例族；当前只返回规格目录，不保证地域可售，未自动分页，也未提供采购价格 |
+| 阿里云 ECS | vps | `products`：CPU、内存（GiB）、实例族；使用 NextToken/MaxResults 自动分页，仍只代表规格目录，不保证地域可售，也未提供采购价格 |
 | OnesProxy 动态住宅 | residential_ip | `products`：按套餐聚合，流量、使用天数和采购成本进入 SKU |
 | OnesProxy 静态住宅 | residential_ip | `products`：按地区聚合，代理格式、期限、带宽、UDP 组合成为 SKU |
 | Rainproxy | residential_ip | `products`：按资源池聚合，1/7/30 天作为 SKU；API 顶层返回期限价格矩阵，当前尚未安全关联到 SKU，故不输出采购价格 |
