@@ -120,6 +120,11 @@ type WorkflowCaller interface {
 	CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error)
 }
 
+// BusinessWorkflowCaller executes a provider-declared multi-step workflow.
+type BusinessWorkflowCaller interface {
+	CallBusinessWorkflow(ctx context.Context, workflowName string, input json.RawMessage) (json.RawMessage, error)
+}
+
 type WorkflowSchemaProvider interface {
 	WorkflowSchema(operationName string) (json.RawMessage, error)
 }
