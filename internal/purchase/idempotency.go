@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"sync"
@@ -121,21 +120,6 @@ func (s *memoryStore) Release(ctx context.Context, key, token string) error {
 }
 
 func (s *memoryStore) Close() error { return nil }
-
-func decodeStoredResult(record IdempotencyRecord) (Result, error) {
-	if len(record.ResultJSON) > 0 {
-		var result Result
-		if err := json.Unmarshal(record.ResultJSON, &result); err != nil {
-			return Result{}, fmt.Errorf("decode persisted purchase result: %w", err)
-		}
-		return result, nil
-	}
-	if record.Status == "result_unknown" {
-		return Result{}, fmt.Errorf("%w: %s", ErrPurchaseOutcomeUnknown, record.ErrorMessage)
-	}
-	if record.ErrorMessage != "" { return Result{}, errors.New(record.ErrorMessage) }
-	return Result{}, ErrPurchaseInProgress
-}
 
 func (s *memoryStore) CompleteError(ctx context.Context, key, token, status string, cause error) error {
 	if err := s.Complete(ctx, key, token, status, nil, cause.Error()); err != nil { return err }
