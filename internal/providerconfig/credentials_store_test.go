@@ -146,6 +146,8 @@ providers:
   vultr:
     main:
       token: keep-vultr-token
+    stale-profile:
+      token: legacy-orphan-token
 `
 	if err := os.WriteFile(filepath.Join(root, "credentials.yaml"), []byte(existing), 0600); err != nil { t.Fatal(err) }
 
@@ -193,6 +195,35 @@ providers:
 	}
 }
 
+
+func TestLoadCredentialsMergesLegacyDuplicateYAMLKeys(t *testing.T) {
+	root := t.TempDir()
+	content := `schema_version: "1"
+providers:
+  onesproxy-static:
+    main:
+      headers:
+        Token: keep-token
+  onesproxy-static:
+    main:
+      headers:
+        Userid: keep-userid
+  vultr:
+    main:
+      token: keep-vultr
+`
+	filename := filepath.Join(root, "credentials.yaml")
+	if err := os.WriteFile(filename, []byte(content), 0600); err != nil { t.Fatal(err) }
+	loaded, err := loadCredentials(filename)
+	if err != nil { t.Fatalf("load duplicate legacy YAML: %v", err) }
+	headers := loaded.Providers["onesproxy-static"]["main"].Headers
+	if headers["Token"] != "keep-token" || headers["Userid"] != "keep-userid" {
+		t.Fatalf("duplicate mappings were not recursively merged: %#v", headers)
+	}
+	if got := loaded.Providers["vultr"]["main"].Token; got != "keep-vultr" {
+		t.Fatalf("unrelated provider credential was lost: %q", got)
+	}
+}
 
 func TestSaveCredentialsUsesDeclaredCredentialRefInsteadOfProfileName(t *testing.T) {
 	root := t.TempDir()
