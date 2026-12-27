@@ -5,6 +5,7 @@ request_format: json
 body_file: workflows/templates/resource_get.json
 response_mapping:
   id: data.result.proxy_id
+  status: data.result.proxy_status
   attributes.username: data.result.username
   attributes.password: data.result.password
   attributes.host: data.result.ip
