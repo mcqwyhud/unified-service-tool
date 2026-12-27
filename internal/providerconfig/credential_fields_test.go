@@ -67,3 +67,49 @@ func TestProviderDefinedCredentialFields(t *testing.T) {
 		t.Fatalf("missing Token should remain unconfigured, got %q", got)
 	}
 }
+
+
+func TestCustomAuthCredentialsAreSavedByDeclaredFieldName(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "providers", "custom-auth")
+	if err := os.MkdirAll(dir, 0700); err != nil { t.Fatal(err) }
+	config := `schema_version: "1"
+provider:
+  id: custom-auth
+  name: Custom Auth
+api:
+  base_url: https://api.example.test
+  allowed_hosts: [api.example.test]
+  timeout: 15s
+auth_profiles:
+  main:
+    type: custom
+    credential_ref: account
+    fields:
+      - name: api_key
+        label: API Key
+        type: secret
+        required: true
+      - name: tenant
+        label: Tenant
+        type: string
+        required: true
+    parameters:
+      - field: api_key
+        location: header
+        name: X-API-Key
+      - field: tenant
+        location: query
+        name: tenant_id
+operations: {}
+`
+	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(config), 0600); err != nil { t.Fatal(err) }
+	if _, err := SaveCredentials(root, "custom-auth", "main", map[string]any{"api_key":"secret-1"}); err != nil { t.Fatal(err) }
+	if _, err := SaveCredentials(root, "custom-auth", "main", map[string]any{"tenant":"tenant-1"}); err != nil { t.Fatal(err) }
+	credentials, err := loadCredentials(filepath.Join(root, "credentials.yaml"))
+	if err != nil { t.Fatal(err) }
+	values := credentials.Providers["custom-auth"]["account"].Values
+	if values["api_key"] != "secret-1" || values["tenant"] != "tenant-1" {
+		t.Fatalf("custom credential values were not incrementally merged: %#v", values)
+	}
+}
