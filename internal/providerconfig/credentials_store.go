@@ -171,10 +171,9 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 			if strings.TrimSpace(current.Token) == "" { return nil, errors.New("token is required") }
 		case "api_key":
 			if strings.TrimSpace(current.APIKey) == "" { return nil, errors.New("api_key is required") }
-		case "basic":
-			if strings.TrimSpace(current.Username) == "" || strings.TrimSpace(current.Password) == "" { return nil, errors.New("username and password are required") }
-		case "alibaba_rpc":
-			if strings.TrimSpace(current.AccessKeyID) == "" || strings.TrimSpace(current.AccessKeySecret) == "" { return nil, errors.New("access_key_id and access_key_secret are required") }
+		case "basic", "alibaba_rpc":
+			// Multi-field credentials may be saved incrementally. providers list
+			// reports partial configuration until every required field is present.
 		case "headers":
 			if len(current.Headers) == 0 { return nil, errors.New("at least one authentication header is required") }
 			for _, value := range current.Headers { if strings.TrimSpace(value) == "" { return nil, errors.New("authentication header values must not be empty") } }
