@@ -30,7 +30,6 @@ response_item_mapping:
 response_item_defaults:
   template: vps
   type: vps
-  available: true
   attributes.cpu.label: CPU 核心
   attributes.cpu.type: number
   attributes.cpu.unit: 核
