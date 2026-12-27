@@ -4,6 +4,10 @@
 
 适用于尚无专用模板的资源类型，以及用于演示动态属性映射的示例供应商。
 
+## 字段元数据与展示
+
+通用资源同样可以通过供应商 workflow 的 `field_metadata` 声明中文 label、type、unit、placement 和枚举/地区值映射。原始值保留在 `value`，标准化值与展示值分别放在 `standard_value`、`display_value`；SKU 的字段元数据通过 `specs_metadata` 与 `specs` 对应。未知值回退原始值。
+
 ## 约定
 
 - 保留稳定的英文属性 key。
