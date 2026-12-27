@@ -50,3 +50,40 @@ func TestSaveCredentialsAcceptsOnlyAllowlistedAPIEndpoint(t *testing.T) {
 		t.Fatal("unapproved API endpoint host must be rejected")
 	}
 }
+
+
+// Saving one provider must preserve credentials belonging to every other provider.
+// This also exercises providers whose directory name is their display name, not ID.
+func TestSaveCredentialsPreservesOtherProvidersAndResolvesDisplayNameDirectory(t *testing.T) {
+	root := t.TempDir()
+	providerDir := filepath.Join(root, "providers", "OnesProxy静态住宅")
+	if err := os.MkdirAll(providerDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	provider := []byte("schema_version: \"1\"\nprovider:\n  id: onesproxy-static\n  name: OnesProxy静态住宅\napi:\n  base_url: https://api.example.com\n  allowed_hosts: [api.example.com]\n  timeout: 30s\nauth_profiles:\n  main:\n    type: bearer\n    credential_ref: main\n")
+	if err := os.WriteFile(filepath.Join(providerDir, "provider.yaml"), provider, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	existing := []byte("schema_version: \"1\"\nproviders:\n  vultr:\n    main:\n      token: keep-vultr-token\n  another-provider:\n    production:\n      api_key: keep-api-key\n")
+	if err := os.WriteFile(filepath.Join(root, "credentials.yaml"), existing, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{"token": "new-onesproxy-token"}); err != nil {
+		t.Fatalf("save credentials: %v", err)
+	}
+	loaded, err := loadCredentials(filepath.Join(root, "credentials.yaml"))
+	if err != nil {
+		t.Fatalf("reload credentials: %v", err)
+	}
+	if got := loaded.Providers["vultr"]["main"].Token; got != "keep-vultr-token" {
+		t.Fatalf("existing Vultr credential was lost: %q", got)
+	}
+	if got := loaded.Providers["another-provider"]["production"].APIKey; got != "keep-api-key" {
+		t.Fatalf("existing API key was lost: %q", got)
+	}
+	if got := loaded.Providers["onesproxy-static"]["main"].Token; got != "new-onesproxy-token" {
+		t.Fatalf("new provider credential was not saved: %q", got)
+	}
+}
