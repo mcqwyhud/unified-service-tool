@@ -215,7 +215,7 @@ func TestRunOperationPaginatesNextTokenAndAggregatesItems(t *testing.T) {
 				ResponseItemMapping:map[string]string{"id":"id"},
 				Pagination:&providerconfig.PaginationConfig{
 					Strategy:"next_token",RequestParameter:"nextToken",NextTokenPath:"data.nextToken",
-					PageSizeParameter:"limit",PageSize:2,ResponseCollectionPath:"data.items",MaxPages:5,MaxItems:20,
+					PageSizeParameter:"limit",PageSize:2,ResponseCollectionPath:"data.items",MaxPages:5,MaxItems:20,MaxTotalResponseBytes:1<<20,
 				},
 			},
 		},
@@ -260,7 +260,7 @@ func TestRunOperationPaginatesInJSONRequestBody(t *testing.T) {
 				ResponseItemMapping:map[string]string{"id":"id"},
 				Pagination:&providerconfig.PaginationConfig{
 					Strategy:"cursor",RequestLocation:"body",RequestParameter:"cursor",NextTokenPath:"next",
-					PageSizeParameter:"limit",PageSize:1,ResponseCollectionPath:"items",MaxPages:5,MaxItems:20,
+					PageSizeParameter:"limit",PageSize:1,ResponseCollectionPath:"items",MaxPages:5,MaxItems:20,MaxTotalResponseBytes:1<<20,
 				},
 			},
 		},
