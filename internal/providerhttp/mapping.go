@@ -174,6 +174,9 @@ func normalizeResponse(operation providerconfig.Operation,raw []byte,collection 
 		if err:=json.Unmarshal(mapped,&decoded); err!=nil{return nil,err}
 		root,ok:=decoded.(map[string]any)
 		if !ok{return nil,errors.New("mapped provider response must be an object for response metadata")}
+		for target, metadata := range operation.FieldMetadata {
+			applyFieldMetadata(root, target, metadata)
+		}
 		for target,values:=range operation.ResponseValueMappings {
 			value,exists:=getPath(root,target); if !exists { continue }
 			var key string
@@ -219,6 +222,48 @@ func normalizeResponse(operation providerconfig.Operation,raw []byte,collection 
 	}
 	if !json.Valid(mapped){return nil,errors.New("mapped provider response is not valid JSON")}
 	return mapped,nil
+}
+
+// applyFieldMetadata annotates an existing structured field while preserving its raw value.
+func applyFieldMetadata(source any, path string, metadata providerconfig.FieldMetadata) {
+	parts := strings.Split(path, ".")
+	applyFieldMetadataAt(source, parts, metadata)
+}
+
+func applyFieldMetadataAt(source any, parts []string, metadata providerconfig.FieldMetadata) {
+	if len(parts)==0 { return }
+	part := parts[0]
+	iterate := strings.HasSuffix(part, "[]")
+	key := strings.TrimSuffix(part, "[]")
+	object, ok := source.(map[string]any)
+	if !ok { return }
+	value, exists := object[key]
+	if !exists { return }
+	if iterate {
+		items, ok := value.([]any)
+		if !ok { return }
+		for _, item := range items { applyFieldMetadataAt(item, parts[1:], metadata) }
+		return
+	}
+	if len(parts)>1 {
+		applyFieldMetadataAt(value, parts[1:], metadata)
+		return
+	}
+	field, ok := value.(map[string]any)
+	if !ok { return }
+	raw, exists := field["value"]
+	if !exists { return }
+	field["label"] = metadata.Label
+	field["type"] = metadata.Type
+	if metadata.Unit != "" { field["unit"] = metadata.Unit }
+	if metadata.Placement != "" { field["placement"] = metadata.Placement }
+	if metadata.Normalization != "" { field["normalization"] = metadata.Normalization }
+	if rawKey, valid := displayLabelKey(raw); valid {
+		if mapped, found := metadata.Values[rawKey]; found {
+			field["display_value"] = mapped.Label
+			if mapped.StandardValue != nil { field["standard_value"] = mapped.StandardValue }
+		}
+	}
 }
 
 // buildFieldDisplay creates display-only metadata without changing the source value.
