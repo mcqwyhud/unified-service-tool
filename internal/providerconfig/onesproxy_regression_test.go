@@ -56,7 +56,7 @@ func TestOnesProxyCredentialsAreIsolatedByProviderID(t *testing.T) {
 		if err := os.MkdirAll(workflowsDir, 0700); err != nil {
 			t.Fatal(err)
 		}
-		provider := "schema_version: \"1\"\nprovider:\n  id: " + id + "\n  name: " + directory + "\napi:\n  base_url: https://thirdapi.onesproxy.com\n  allowed_hosts: [thirdapi.onesproxy.com]\n  timeout: 30s\nauth_profiles:\n  main:\n    type: headers\n    credential_ref: main\n    fields:\n      - {name: Userid, type: string, required: true}\n      - {name: Token, type: secret, required: true}\n"
+		provider := "schema_version: \"1\"\nprovider:\n  id: " + id + "\n  name: " + directory + "\napi:\n  base_url: https://thirdapi.onesproxy.com\n  allowed_hosts: [thirdapi.onesproxy.com]\n  timeout: 30s\nauth_profiles:\n  main:\n    type: headers\n    credential_ref: main\n    fields:\n      - {name: Userid, label: User ID, type: string, required: true}\n      - {name: Token, label: API Token, type: secret, required: true}\n"
 		if err := os.WriteFile(filepath.Join(providerDir, "provider.yaml"), []byte(provider), 0600); err != nil {
 			t.Fatal(err)
 		}
