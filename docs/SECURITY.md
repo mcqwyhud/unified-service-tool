@@ -11,5 +11,5 @@
 - 优先将 API Key 放在 HTTPS Header；Query 参数可能进入代理访问日志、诊断记录或缓存键，只有供应商协议要求时才使用。
 - 自定义认证仅允许将声明的 credential fields 注入明确配置的 Header、Query 或 Form 参数；禁止注入 Host、Cookie、Content-Length 等受保护 Header。
 - HMAC 模板只用于构造签名原文，UST 不记录凭证值、签名密钥或完整认证请求。签名原文必须依据供应商官方协议配置；不要将秘密字段直接放入输出头或 Query。
-- OAuth2 自动 Token 获取/刷新及其他专用挑战认证尚未实现，不能将客户端密钥或长期凭证直接伪装成访问 Token。
+- OAuth2 仅支持标准 client_credentials grant 的 Token 获取与 Runtime 内存缓存；Authorization Code/PKCE、Refresh Token grant、mTLS 和 JWT client assertion 尚未实现。不能将客户端密钥或长期凭证直接伪装成访问 Token。
 - API Base URL、允许主机校验和重定向主机校验继续生效；自定义认证不会放宽网络目标安全边界。
