@@ -39,7 +39,7 @@
 
 ## 尚需真实账户验证的关联字段
 
-官方新购示例返回 `data.results.order_no`（示例前缀 TO），静态列表示例返回 `data.results[].order_id`（示例前缀 OD），文档对列表查询参数的描述又称其为购买/续费返回的订单编号。由于官方示例的字段名和示例值不完全一致，必须用测试账户确认 purchase 返回的 order_no 能否直接作为 list 的 order_id 查询，并且列表资源返回的 order_id 与其一致。未完成这项真实 API 验证前，不应声称真实下单到资源交付已完成。
+官方新购示例返回 `data.results.order_no`（示例前缀 TO），静态列表示例返回 `data.results[].order_id`（示例前缀 OD），文档对列表查询参数的描述又称其为购买/续费返回的订单编号。UST list 工作流按官方描述把 purchase 的 order_no 作为 list 的 order_id 查询参数，并在每条标准资源上附加 `_meta.order_filter_applied=true`，声明订单过滤已由供应商 API 执行；Master 只信任该明确标记，不会对其他供应商放宽本地订单过滤。仍必须用测试账户验证该参数确实只返回对应订单资源。未完成真实账户验证前，不应声称真实下单到资源交付已完成。
 
 ## 安全边界
 
