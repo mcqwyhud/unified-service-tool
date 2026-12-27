@@ -78,6 +78,8 @@ ust tool resource.get resource.json
 ust tool resource.renew.batch renew-batch.json
 ust tool resource.release release.json
 ust tool provider.call provider-list.json
+ust tool provider.workflow account-balance.json
+ust tool provider.workflow.execute wallet-topup.json
 ```
 
 工具输入为 JSON 文件，也可通过标准输入 `-` 传入。
