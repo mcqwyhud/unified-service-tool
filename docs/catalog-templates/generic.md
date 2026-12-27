@@ -6,7 +6,7 @@
 
 ## 字段元数据与展示
 
-通用资源同样可以通过供应商 workflow 的 `field_metadata` 声明中文 label、type、unit、placement 和枚举/地区值映射。原始值保留在 `value`，标准化值与展示值分别放在 `standard_value`、`display_value`；SKU 的字段元数据通过 `specs_metadata` 与 `specs` 对应。未知值回退原始值。
+通用资源同样可以通过供应商 workflow 的 `field_metadata` 声明中文 label、type、unit、placement 和枚举/地区值映射。原始值保留在 `value`，标准化值与展示值分别放在 `standard_value`、`display_value`；SKU 的字段元数据通过 `specs._field_metadata` 与规格 key 对应。未知值回退原始值。
 
 ## 约定
 
