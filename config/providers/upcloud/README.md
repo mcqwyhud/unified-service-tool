@@ -22,7 +22,7 @@ providers:
 
 ## 当前配置的操作
 
-- `discover`：先请求 `GET /1.3/plan` 读取套餐目录，再按 `parameters.zone` 请求 `GET /1.3/price`，将对应 zone 的 `server_plan_<套餐名称>.price` 合并到结果中的 items。价格币种取自账户，计价周期为小时。
+- `discover`：必须通过 `input.parameters.zone` 指定数据中心区域；先请求 `GET /1.3/plan` 读取套餐目录，再按 zone 请求 `GET /1.3/price`，将价格合并到标准目录 `offers`。目录项目使用 `id/name/template/type/attributes`，采购成本位于 `attributes.purchase_price`，币种和计价单位分别位于 `attributes.purchase_currency`、`attributes.purchase_unit`。价格币种取自账户，计价周期为小时。
 - `purchase`：`POST /1.3/server`，使用独立 JSON 模板构造服务器和系统盘。
 - `resource_get`：`GET /1.3/server/{uuid}`，按 UUID 查询服务器。
 - `release`：`DELETE /1.3/server/{uuid}`，成功状态为 HTTP 204。
