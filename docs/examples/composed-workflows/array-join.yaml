@@ -1,0 +1,19 @@
+version: "1"
+steps:
+  - id: catalog
+    operation: discover_catalog
+    input: {}
+  - id: price_matrix
+    operation: discover_prices
+    input: {}
+  - id: attach_prices
+    join:
+      left: steps.catalog.resources
+      right: steps.price_matrix.prices
+      left_keys: [resource_id, term_days]
+      right_keys: [resource_id, days]
+      type: left
+      cardinality: many
+      target: price_options
+output:
+  resources: "{{steps.attach_prices}}"
