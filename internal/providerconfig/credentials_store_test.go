@@ -219,7 +219,7 @@ providers:
       token: legacy-token
 `
 	if err := os.WriteFile(filepath.Join(root, "credentials.yaml"), []byte(legacy), 0600); err != nil { t.Fatal(err) }
-	if _, err := SaveCredentials(root, "example", "production", map[string]any{}); err != nil {
+	if _, err := SaveCredentials(root, "example", "production", map[string]any{"token": "legacy-token"}); err != nil {
 		t.Fatalf("migrate legacy profile-keyed credentials: %v", err)
 	}
 	migrated, err := loadCredentials(filepath.Join(root, "credentials.yaml"))
