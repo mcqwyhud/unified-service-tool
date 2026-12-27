@@ -57,6 +57,36 @@ INSTALL_DIR=$(cd "$INSTALL_DIR" && pwd)
 mkdir -p "$INSTALL_DIR/config"
 install -m 0755 "$TMP/ust" "$INSTALL_DIR/ust"
 cp -Rn "$TMP/config/." "$INSTALL_DIR/config/"
+# Synchronize provider directories shipped by this release. Provider directories
+# absent from the package are user-defined and remain untouched. Runtime credentials
+# and other files under config/ are not replaced.
+if [ -d "$TMP/config/providers" ]; then
+  mkdir -p "$INSTALL_DIR/config/providers"
+  for source_provider in "$TMP/config/providers"/*; do
+    [ -d "$source_provider" ] || continue
+    provider_name=$(basename "$source_provider")
+    target_provider="$INSTALL_DIR/config/providers/$provider_name"
+    stage_provider="$INSTALL_DIR/config/providers/.$provider_name.update.$"
+    backup_provider="$INSTALL_DIR/config/providers/.$provider_name.backup.$"
+    rm -rf "$stage_provider" "$backup_provider"
+    mkdir -p "$stage_provider"
+    cp -a "$source_provider/." "$stage_provider/"
+    had_provider=0
+    if [ -d "$target_provider" ]; then
+      mv "$target_provider" "$backup_provider"
+      had_provider=1
+    fi
+    if mv "$stage_provider" "$target_provider"; then
+      rm -rf "$backup_provider"
+    else
+      [ ! -d "$target_provider" ] || rm -rf "$target_provider"
+      if [ "$had_provider" -eq 1 ] && [ -d "$backup_provider" ]; then
+        mv "$backup_provider" "$target_provider"
+      fi
+      exit 1
+    fi
+  done
+fi
 if [ ! -f "$INSTALL_DIR/ust.yaml" ]; then (cd "$INSTALL_DIR" && "$INSTALL_DIR/ust" init); fi
 printf 'Installed ust to %s\n' "$INSTALL_DIR"
 printf 'Configuration file: %s/ust.yaml\n' "$INSTALL_DIR"
