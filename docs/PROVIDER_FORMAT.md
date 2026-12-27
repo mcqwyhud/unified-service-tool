@@ -55,7 +55,7 @@ response_enrichments 可配置只读 HTTP 查询。查询参数可引用 input �
 
 ## 供应商统一目录映射
 
-供应商 discover workflow 可以使用 response_item_mapping 将原始字段映射到统一目录字段，并通过 response_item_defaults 补充稳定的 label、type、unit、template 等静态元数据。需要额外请求才能获得的报价或地区信息，可使用 response_enrichments。`response_collection_name: offers` 仅用于组合工作流内部收集供应商原始报价，不代表 UST 对外目录协议。所有 discover 操作的最终输出统一为 `products`，组合工作流必须将收集结果包装为 `products`，每个商品包含 `id`、`name`、`template`、`type`、`attributes` 和 `skus`；采购成本应按报价粒度放在 SKU，而不是错误地放在商品共享属性。
+供应商 discover workflow 可以使用 response_item_mapping 将原始字段映射到统一目录字段，并通过 response_item_defaults 补充稳定的 label、type、unit、template 等静态元数据。需要额外请求才能获得的报价或地区信息，可使用 response_enrichments。`response_collection_name: offers` 仅用于组合工作流内部收集供应商原始报价，不代表 UST 对外目录协议。所有 discover 操作的最终输出统一为 `products` 数组，组合工作流必须将目录结果包装为 `products`。每个商品应提供稳定 `id`；`name`、`template`、`type`、`attributes` 等字段按目录契约和业务需要提供。`skus` 是可选数组：只有存在可独立识别、报价或采购的规格组合时才输出；没有 SKU 的商品是合法结果，不得为了满足结构而虚构单个 SKU。采购成本按真实报价粒度放在 SKU 或商品属性中，不得把 SKU 设为全局必填项。
 
 目录字段规范、四种资源模板以及当前供应商映射情况见 [供应商统一目录模板](CATALOG_TEMPLATES.md)。模板目前是可由 YAML 维护的字段约定，不是 Runtime 内置的业务模型。Runtime 提供通用组合能力，支持按 `collect_group_by` 分组、按 `collect_group_id_from` 生成商品 ID、按 `collect_variant_id_from` 生成 SKU ID、通过 `collect_variant_fields` 将报价和规格写入 SKU，并可用 `collect_group_exclude_fields` 从商品共享属性中移除报价字段。所有路径、聚合键、输出字段和模板均由 YAML 声明。
 
@@ -93,7 +93,7 @@ field_metadata:
 - `label` 是字段展示名称；`type` 支持 string、number、integer、boolean、array、object；`unit` 为可选单位。
 - `placement` 可设为 `product_attribute`、`sku_spec` 或 `resource_attribute`。它声明业务语义，不依赖字段当前有几个取值，也不会自动改变聚合；商品/SKU 的实际归类仍由 workflow 映射和 SKU ID 决定。
 - `normalization` 可声明 enum、region 或 boolean；`values` 中每个原始值可配置 `label` 和 `standard_value`。
-- UST 在商品或 SKU 对象的 `_display.attributes` / `_display.specs` 下输出元数据。每个字段包含 `label`、`type`，可选 `unit`、`placement`、`normalization`；枚举命中时另含 `display_value`、`standard_value`。数组字段对应 `display_values`、`standard_values`。
+- `_display` 是可选展示元数据：只有配置了 `field_metadata` 且目标原始字段存在时，UST 才会在商品或 SKU 对象上输出对应的 `_display.attributes` / `_display.specs`。缺少 `_display` 不影响目录结果有效性或采购执行。每个字段包含 `label`、`type`，可选 `unit`、`placement`、`normalization`；枚举命中时另含 `display_value`、`standard_value`。数组字段对应 `display_values`、`standard_values`。
 - 原始 `attributes` 和 `skus[].specs` 始终保持原值，不会被中文展示值或标准值覆盖。采购请求、SKU 身份和供应商参数必须读取原始值，不能读取 `_display`。
 - 未命中的枚举、未知地区、未知字段均保留原始值，不阻断目录发现，也不会猜测标准值。
 - 组合工作流的元数据路径直接指向最终输出，例如 `products[].skus[].specs.region`。字段由 `for_each`、`collect_item_fields` 或 `collect_variant_fields` 生成时，不需要在每个步骤重复搬运展示元数据。
