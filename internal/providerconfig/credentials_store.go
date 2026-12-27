@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -88,6 +89,17 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 		}
 	}
 	credentialPath := filepath.Join(configDir, "credentials.yaml")
+	if info, statErr := os.Lstat(credentialPath); statErr == nil && info.Mode()&os.ModeSymlink != 0 {
+		return nil, errors.New("credentials file must not be a symbolic link")
+	} else if statErr != nil && !os.IsNotExist(statErr) {
+		return nil, errors.New("credentials file cannot be accessed")
+	}
+	// UST CLI calls run in separate processes. Atomic rename protects readers
+	// from partial files but does not serialize read-modify-write operations.
+	// Hold a cross-process lock from the read through the final replacement.
+	unlock, lockErr := acquireCredentialsLock(credentialPath)
+	if lockErr != nil { return nil, lockErr }
+	defer unlock()
 	if info, statErr := os.Lstat(credentialPath); statErr == nil && info.Mode()&os.ModeSymlink != 0 {
 		return nil, errors.New("credentials file must not be a symbolic link")
 	} else if statErr != nil && !os.IsNotExist(statErr) {
@@ -235,6 +247,34 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 	for key := range values { saved = append(saved, key) }
 	sort.Strings(saved)
 	return saved, nil
+}
+
+// acquireCredentialsLock serializes credential read-modify-write cycles across
+// independent UST CLI processes on Windows, Linux and macOS.
+func acquireCredentialsLock(credentialPath string) (func(), error) {
+	lockPath := credentialPath + ".lock"
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		file, err := os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if err == nil {
+			_, _ = fmt.Fprintf(file, "%d\n", os.Getpid())
+			_ = file.Sync()
+			_ = file.Close()
+			return func() { _ = os.Remove(lockPath) }, nil
+		}
+		if !os.IsExist(err) {
+			return nil, errors.New("credentials lock could not be created")
+		}
+		if info, statErr := os.Stat(lockPath); statErr == nil && time.Since(info.ModTime()) > 5*time.Minute {
+			// Recover a lock left behind by a crashed process.
+			_ = os.Remove(lockPath)
+			continue
+		}
+		if time.Now().After(deadline) {
+			return nil, errors.New("credentials are being updated by another UST process; retry shortly")
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
 }
 
 func credentialString(value any, field string) (string, error) {
