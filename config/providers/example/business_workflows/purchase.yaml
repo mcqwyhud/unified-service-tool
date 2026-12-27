@@ -9,3 +9,4 @@ output:
   id: "{{steps.submit.id}}"
   provider_order_id: "{{steps.submit.provider_order_id}}"
   status: "{{steps.submit.status}}"
+  resources: "{{steps.submit.resources}}"
