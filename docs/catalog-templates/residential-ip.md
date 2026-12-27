@@ -50,7 +50,7 @@
 - 标准值：通过 YAML 映射明确归一化后的值；无法确认时不生成。
 - 展示值：通过 YAML 映射生成的中文名称；未知值回退显示原始值。
 
-SKU 的 `specs` 保存实际规格值，同一对象内的 `_field_metadata` 按规格 key 保存 label、type、unit、display_value 和 standard_value 等展示元数据。展示元数据变化不得改变 SKU ID。
+SKU 的 `specs` 保存实际规格值；SKU 对象的 `_display.specs` 按规格 key 保存 label、type、unit、display_value 和 standard_value 等展示元数据。展示元数据变化不得改变 SKU ID。
 
 ## 约束
 
