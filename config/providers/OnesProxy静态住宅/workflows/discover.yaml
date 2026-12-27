@@ -53,7 +53,6 @@ response_item_mapping:
 response_item_defaults:
   template: residential_ip
   type: residential_ip
-  available: true
   attributes.proxy_mode.label: 代理类型
   attributes.proxy_mode.type: string
   attributes.proxy_mode.value: static
