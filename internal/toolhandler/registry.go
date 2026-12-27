@@ -10,6 +10,7 @@ const (
 	ToolResourceReleaseGet = "resource.release.get"
 	ToolProviderCall = "provider.call"
 	ToolProviderWorkflow = "provider.workflow"
+	ToolProviderWorkflowExecute = "provider.workflow.execute"
 	ToolProviderSchema = "provider.schema"
 	ToolProviderExecute = "provider.execute"
 	ToolResourceGet = "resource.get"
