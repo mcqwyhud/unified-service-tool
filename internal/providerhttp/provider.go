@@ -257,7 +257,9 @@ func (p *Provider) ExecuteBusinessWorkflow(ctx context.Context, name string, inp
 		return fmt.Errorf("business workflow cannot execute operation %q with effect %q", operation, effect)
 	}})
 	if err != nil { return nil, err }
-	if !result.WriteStarted { return nil, errors.New("business workflow completed without executing its write operation") }
+	if !result.WriteStarted {
+		return nil, &workflow.ExecutionError{Err: errors.New("business workflow completed without executing its write operation")}
+	}
 	encoded, err := json.Marshal(result.Output)
 	if err != nil { return nil, fmt.Errorf("encode business workflow output: %w", err) }
 	return encoded, nil
