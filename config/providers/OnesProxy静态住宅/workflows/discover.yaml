@@ -69,6 +69,11 @@ response_item_defaults:
   attributes.term_days.type: number
   attributes.term_days.unit: day
   attributes.proxy_format.type: string
+  attributes.bandwidth_mbps.label: 带宽
+  attributes.bandwidth_mbps.type: number
+  attributes.bandwidth_mbps.unit: Mbps
+  attributes.udp_status.label: UDP 支持
+  attributes.udp_status.type: boolean
   attributes.setup_fee.label: 安装费
   attributes.setup_fee.type: number
   attributes.setup_fee.unit: USD
