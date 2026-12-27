@@ -159,3 +159,9 @@ func (r ReleaseRequest) Validate() error {
 	if strings.TrimSpace(r.IdempotencyKey)=="" { return errors.New("idempotency_key is required") }
 	return nil
 }
+
+type DestructiveWorkflowExecutor interface {
+ WorkflowExecutor
+ ValidateDestructiveWorkflow(operationName string,input json.RawMessage) error
+ ExecuteDestructiveWorkflow(ctx context.Context,operationName string,input json.RawMessage)(json.RawMessage,error)
+}

@@ -80,17 +80,9 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		paths, err := resolvePaths(configPath); if err != nil { return err }
 		registry, err := catalog.LoadRegistry(filepath.Join(paths.ProviderConfigDir, "capabilities")); if err != nil { return err }
 		return writeJSON(stdout, registry.List())
-	case "purchase", "renew", "tool":
-		toolName := commandArgs[0]
-		var fileArg string
-		if commandArgs[0] == "tool" {
-			if len(commandArgs) < 3 { return errors.New("usage: ust tool <tool-id> <json-file|->") }
-			toolName, fileArg = commandArgs[1], commandArgs[2]
-		} else {
-			if len(commandArgs) < 2 { return fmt.Errorf("usage: ust %s <json-file|->", commandArgs[0]) }
-			fileArg = commandArgs[1]
-			if toolName == "renew" { toolName = "resource.renew" }
-		}
+	case "tool":
+		if len(commandArgs) != 3 { return errors.New("usage: ust tool <tool-id> <json-file|->") }
+        toolName, fileArg := commandArgs[1], commandArgs[2]
 		input, err := readInput(stdin, fileArg); if err != nil { return err }
 		handler, closeStore, err := newHandler(configPath); if err != nil { return err }
 		defer closeStore()
@@ -280,7 +272,7 @@ func newHandler(configPath string) (*toolhandler.Handler,func(),error) {
 	if err := os.MkdirAll(filepath.Dir(paths.Database),0700); err != nil { return nil,func(){},err }
 	store, err := purchase.OpenSQLiteStore(paths.Database); if err != nil { return nil,func(){},err }
 	service, err := purchase.NewServiceWithStore(store,providers...); if err != nil { store.Close(); return nil,func(){},err }
-	handler, err := toolhandler.New(service,registry); if err != nil { store.Close(); return nil,func(){},err }
+	handler, err := toolhandler.New(service); if err != nil { store.Close(); return nil,func(){},err }
 	return handler,func(){ _ = store.Close() },nil
 }
 
@@ -307,8 +299,6 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w,"  ust [--config <path>] tools list")
 	fmt.Fprintln(w,"  ust [--config <path>] providers list|validate|configure <provider-id> <profile> -")
 	fmt.Fprintln(w,"  ust [--config <path>] capabilities list")
-	fmt.Fprintln(w,"  ust [--config <path>] purchase <request.json|->")
-	fmt.Fprintln(w,"  ust [--config <path>] renew <request.json|->")
 	fmt.Fprintln(w,"  ust [--config <path>] tool <tool-id> <input.json|->")
 	fmt.Fprintln(w,"")
 	fmt.Fprintln(w,"默认配置文件: ./ust.yaml（相对于命令当前工作目录）")

@@ -20,23 +20,6 @@ import (
 	"github.com/mcqwyhud/unified-service-tool/internal/toolhandler"
 )
 
-type Request = purchase.Request
-type Offer = purchase.Offer
-type Order = purchase.Order
-type Resource = purchase.Resource
-type RenewalRequest = purchase.RenewalRequest
-type Renewal = purchase.Renewal
-type BatchRenewalRequest = purchase.BatchRenewalRequest
-type BatchRenewalResult = purchase.BatchRenewalResult
-type ReleaseRequest = purchase.ReleaseRequest
-type Release = purchase.Release
-type PurchaseResult = purchase.Result
-type RenewalResult = purchase.RenewalResult
-type ReleaseResult = purchase.ReleaseResult
-type PurchaseStatus = purchase.PurchaseStatus
-type RenewalStatus = purchase.RenewalStatus
-type ReleaseStatus = purchase.ReleaseStatus
-
 var (
 	ErrProviderRejected = purchase.ErrProviderRejected
 	ErrPurchaseOutcomeUnknown = purchase.ErrPurchaseOutcomeUnknown
@@ -106,19 +89,10 @@ func New(options Options) (*Client, error) {
 	if err != nil { return nil, err }
 	service, err := purchase.NewServiceWithStore(store, providers...)
 	if err != nil { _ = store.Close(); return nil, err }
-	handler, err := toolhandler.New(service, registry)
+	handler, err := toolhandler.New(service)
 	if err != nil { _ = store.Close(); return nil, err }
 	return &Client{service:service, handler:handler, store:store}, nil
 }
-
-func (c *Client) Purchase(ctx context.Context, req Request) (PurchaseResult, error) { return c.service.Purchase(ctx, req) }
-func (c *Client) GetPurchase(ctx context.Context, key string) (PurchaseStatus, error) { return c.service.GetPurchase(ctx, key) }
-func (c *Client) GetResource(ctx context.Context, providerID, resourceID string) (Resource, error) { return c.service.GetResource(ctx, providerID, resourceID) }
-func (c *Client) Renew(ctx context.Context, req RenewalRequest) (RenewalResult, error) { return c.service.Renew(ctx, req) }
-func (c *Client) RenewBatch(ctx context.Context, req BatchRenewalRequest) (BatchRenewalResult, error) { return c.service.RenewBatch(ctx, req) }
-func (c *Client) GetRenewal(ctx context.Context, key string) (RenewalStatus, error) { return c.service.GetRenewal(ctx, key) }
-func (c *Client) Release(ctx context.Context, req ReleaseRequest) (ReleaseResult, error) { return c.service.Release(ctx, req) }
-func (c *Client) GetRelease(ctx context.Context, key string) (ReleaseStatus, error) { return c.service.GetRelease(ctx, key) }
 
 // Call dispatches a protocol-neutral tool by its stable tool ID.
 func (c *Client) Call(ctx context.Context, toolID string, input json.RawMessage) (any, error) {

@@ -6,14 +6,6 @@ import (
 	"testing"
 )
 
-func TestPublicSDKTypesAreAvailable(t *testing.T) {
-	var request Request
-	request.Category = "compute.virtual-machine"
-	var release ReleaseRequest
-	release.ResourceID = "resource-1"
-	if request.Category == "" || release.ResourceID == "" { t.Fatal("public SDK aliases are unavailable") }
-}
-
 func TestSDKUsesExplicitPathsAndIgnoresLegacyEnvironment(t *testing.T) {
 	t.Setenv("UST_CONFIG_DIR", filepath.Join(t.TempDir(), "must-be-ignored"))
 	t.Setenv("UST_DB_PATH", filepath.Join(t.TempDir(), "must-be-ignored.db"))

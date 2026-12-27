@@ -440,7 +440,7 @@ func (s *Service) ExecuteWorkflow(ctx context.Context, providerID, operationName
 }
 
 func (s *Service) executeWorkflow(ctx context.Context, providerID, operationName, idempotencyKey string,
-	input json.RawMessage, _ bool) (json.RawMessage, error) {
+	input json.RawMessage, destructive bool) (json.RawMessage, error) {
 	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(operationName) == "" || strings.TrimSpace(idempotencyKey) == "" {
 		return nil, errors.New("provider_id, operation, and idempotency_key are required")
 	}
@@ -448,7 +448,7 @@ func (s *Service) executeWorkflow(ctx context.Context, providerID, operationName
 	for _, candidate := range s.providers {
 		if candidate.ID() == providerID {
 			var ok bool
-			executor, ok = candidate.(WorkflowExecutor)
+			if destructive { executor, ok = candidate.(DestructiveWorkflowExecutor) } else { executor, ok = candidate.(WorkflowExecutor) }
 			if !ok { return nil, fmt.Errorf("provider %q does not support generic write workflows", providerID) }
 			break
 		}
@@ -458,7 +458,9 @@ func (s *Service) executeWorkflow(ctx context.Context, providerID, operationName
 	if !json.Valid(input) { return nil, errors.New("workflow input must be valid JSON") }
 	// Validate configuration, template inputs and mapped parameters before reserving
 	// the idempotency key or crossing the external side-effect boundary.
-	if err := executor.ValidateWorkflow(operationName, input); err != nil { return nil, err }
+	var validateErr error
+ if destructive { validateErr = executor.(DestructiveWorkflowExecutor).ValidateDestructiveWorkflow(operationName,input) } else { validateErr = executor.ValidateWorkflow(operationName,input) }
+ if validateErr != nil { return nil,validateErr }
 
 	request := struct {
 		ProviderID string          `json:"provider_id"`
@@ -492,7 +494,8 @@ func (s *Service) executeWorkflow(ctx context.Context, providerID, operationName
 	if err := s.store.MarkSubmitting(ctx, storeKey, record.OwnerToken); err != nil { return nil, err }
 	release = false
 
-	result, err := executor.ExecuteWorkflow(ctx, operationName, input)
+	var result json.RawMessage
+ if destructive { result, err = executor.(DestructiveWorkflowExecutor).ExecuteDestructiveWorkflow(ctx,operationName,input) } else { result, err = executor.ExecuteWorkflow(ctx,operationName,input) }
 	if err != nil {
 		if errors.Is(err, ErrProviderRejected) {
 			wrapped := fmt.Errorf("provider %s workflow %s rejected: %w", providerID, operationName, err)
@@ -594,4 +597,14 @@ func (s *Service) GetResource(ctx context.Context,providerID,resourceID string)(
 		return resource,nil
 	}
 	return Resource{},fmt.Errorf("provider %q is not configured",providerID)
+}
+
+func (s *Service) DestroyWorkflow(ctx context.Context, providerID, operation, key string, input json.RawMessage) (json.RawMessage,error) {
+ return s.executeWorkflow(ctx,providerID,operation,key,input,true)
+}
+func (s *Service) GetWorkflow(ctx context.Context, providerID, operation, key string) (BusinessWorkflowStatus,error) {
+ if strings.TrimSpace(providerID)=="" || strings.TrimSpace(operation)=="" || strings.TrimSpace(key)=="" { return BusinessWorkflowStatus{},errors.New("provider_id, operation and idempotency_key are required") }
+ r,err:=s.store.Get(ctx,"workflow:"+providerID+":"+operation+":"+key)
+ if err!=nil { return BusinessWorkflowStatus{},err }
+ return BusinessWorkflowStatus{ProviderID:providerID,Workflow:operation,IdempotencyKey:key,Status:r.Status,Result:append(json.RawMessage(nil),r.ResultJSON...),UpdatedAt:r.UpdatedAt},nil
 }

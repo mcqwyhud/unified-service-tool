@@ -348,11 +348,13 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 
 // ValidateWorkflow checks a configured write operation and renders its request locally
 // without sending an HTTP request. It runs before the idempotency record is submitted.
-func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage) error {
+func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage) error { return p.validateEffect(operationName,input,"write") }
+func (p *Provider) ValidateDestructiveWorkflow(operationName string,input json.RawMessage) error { return p.validateEffect(operationName,input,"destructive") }
+func (p *Provider) validateEffect(operationName string,input json.RawMessage,effect string) error {
 	operation, ok := p.config.Operations[operationName]
 	if !ok { return fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
-	if operation.Effect != "write" {
-		return fmt.Errorf("generic workflow execution only allows effect write; %q has effect %q", operationName, operation.Effect)
+	if operation.Effect != effect {
+		return fmt.Errorf("generic workflow execution effect mismatch for %q: %q", operationName, operation.Effect)
 	}
 	var inputValue any = map[string]any{}
 	if len(input) > 0 && string(input) != "null" {
@@ -374,11 +376,13 @@ func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage)
 // ExecuteWorkflow executes a configured, non-destructive write operation.
 // It deliberately does not execute "destructive" workflows; those remain behind
 // dedicated lifecycle tools with resource identity checks.
-func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
+func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage,error) { return p.executeEffect(ctx,operationName,input,"write") }
+func (p *Provider) ExecuteDestructiveWorkflow(ctx context.Context,operationName string,input json.RawMessage)(json.RawMessage,error) { return p.executeEffect(ctx,operationName,input,"destructive") }
+func (p *Provider) executeEffect(ctx context.Context,operationName string,input json.RawMessage,effect string)(json.RawMessage,error) {
 	operation, ok := p.config.Operations[operationName]
 	if !ok { return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
-	if operation.Effect != "write" {
-		return nil, fmt.Errorf("generic workflow execution only allows effect write; %q has effect %q", operationName, operation.Effect)
+	if operation.Effect != effect {
+		return nil, fmt.Errorf("generic workflow execution effect mismatch for %q: %q", operationName, operation.Effect)
 	}
 	var inputValue any = map[string]any{}
 	if len(input) > 0 && string(input) != "null" {

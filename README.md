@@ -1,8 +1,8 @@
 # 统一服务工具（Unified Service Tool）
 
-一个按需执行、可嵌入 Go SDK、配置驱动的通用云服务采购工具。虚拟机、住宅 IP、代理、域名、存储等品类共用同一套采购与资源生命周期业务层。
+一个按需执行、可嵌入 Go SDK、通过 YAML 配置 HTTP 请求、响应映射及多步骤工作流的通用服务工具。采购只是上层可编排的应用场景之一。
 
-> Go SDK、CLI、协议无关 Tool Handler 共用同一业务服务；供应商具体能力由配置目录中的 workflow 文件决定。
+> Go SDK、CLI、协议无关 Tool Handler 共用同一工作流服务；供应商具体能力由配置目录中的 workflow 文件决定。
 
 ## 设计边界
 
@@ -37,17 +37,12 @@ client, err := ust.New(ust.Options{
 if err != nil { /* handle error */ }
 defer client.Close()
 
-result, err := client.Purchase(ctx, ust.Request{
-    Category: "compute.virtual-machine",
-    Requirements: map[string]json.RawMessage{
-        "region": json.RawMessage([]byte("\"lax\"")),
-    },
-    Quantity: 1,
-    IdempotencyKey: "stable-request-key",
-})
+result, err := client.Call(ctx, "provider.call", json.RawMessage(`{
+    "provider_id": "vultr", "operation": "list", "input": {}
+}`))
 ```
 
-SDK 也提供 GetResource、Renew、RenewBatch、Release、状态查询和通用 Call。SQLite 用于持久化幂等状态；多个进程应共享同一数据库文件。
+SDK 通过 Call 调用与 CLI 相同的工具。SQLite 用于持久化幂等状态；多个进程应共享同一数据库文件。
 
 ## 安装
 
@@ -72,11 +67,10 @@ ust tools list                 # 输出完整 JSON Manifest，供 MCP/其他适�
 ust providers list
 ust providers validate
 ust capabilities list
-ust purchase request.json
-ust renew renewal.json
-ust tool resource.get resource.json
-ust tool resource.renew.batch renew-batch.json
-ust tool resource.release release.json
+ust tool provider.schema schema.json
+ust tool provider.execute create.json
+ust tool provider.execute.get status.json
+ust tool provider.destroy delete.json
 ust tool provider.call provider-list.json
 ust tool provider.workflow account-balance.json
 ust tool provider.workflow.execute wallet-topup.json
