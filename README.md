@@ -54,7 +54,7 @@ SDK 也提供 GetResource、Renew、RenewBatch、Release、状态查询和通用
 Linux / macOS（需要 curl 和 Python 3）：
 
 ```sh
-curl -fsSL https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.sh?ref=main | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["content"]).decode(),end="")' | sh
+curl --retry 3 --retry-delay 2 -fsSL "https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.sh?ref=main" | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["content"]).decode(),end="")' | sh
 ```
 
 Windows PowerShell：
