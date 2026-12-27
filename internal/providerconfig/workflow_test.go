@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/mcqwyhud/unified-service-tool/internal/workflow"
 )
 
 func TestLoadDirectoryLoadsDeclarativeBusinessWorkflow(t *testing.T) {
