@@ -87,3 +87,79 @@ func TestSaveCredentialsPreservesOtherProvidersAndResolvesDisplayNameDirectory(t
 		t.Fatalf("new provider credential was not saved: %q", got)
 	}
 }
+
+
+func TestSaveCredentialsAllowsIncrementalHeadersAndKeepsOtherProviders(t *testing.T) {
+	root := t.TempDir()
+	providers := map[string]string{
+		"OnesProxy静态住宅": `schema_version: "1"
+provider: {id: onesproxy-static, name: OnesProxy静态住宅}
+api:
+  base_url: https://thirdapi.onesproxy.com
+  allowed_hosts: [thirdapi.onesproxy.com]
+  timeout: 30s
+auth_profiles:
+  main:
+    type: headers
+    credential_ref: main
+    fields:
+      - {name: Userid, label: 用户 ID, type: string, required: true}
+      - {name: Token, label: API Token, type: secret, required: true}
+`,
+		"vultr": `schema_version: "1"
+provider: {id: vultr, name: Vultr}
+api:
+  base_url: https://api.vultr.com
+  allowed_hosts: [api.vultr.com]
+  timeout: 30s
+auth_profiles:
+  main: {type: bearer, credential_ref: main}
+`,
+	}
+	for directory, config := range providers {
+		dir := filepath.Join(root, "providers", directory)
+		workflows := filepath.Join(dir, "workflows")
+		if err := os.MkdirAll(workflows, 0700); err != nil { t.Fatal(err) }
+		if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(config), 0600); err != nil { t.Fatal(err) }
+		if err := os.WriteFile(filepath.Join(workflows, "discover.yaml"), []byte("effect: read\nmethod: GET\npath: /discover\n"), 0600); err != nil { t.Fatal(err) }
+	}
+	existing := `schema_version: "1"
+providers:
+  vultr:
+    main:
+      token: keep-vultr-token
+`
+	if err := os.WriteFile(filepath.Join(root, "credentials.yaml"), []byte(existing), 0600); err != nil { t.Fatal(err) }
+
+	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{
+		"headers": map[string]any{"Userid": "new-user-id"},
+	}); err != nil {
+		t.Fatalf("saving the first required header should be allowed: %v", err)
+	}
+	loaded, err := loadCredentials(filepath.Join(root, "credentials.yaml"))
+	if err != nil { t.Fatal(err) }
+	if got := loaded.Providers["onesproxy-static"]["main"].Headers["Userid"]; got != "new-user-id" {
+		t.Fatalf("Userid was not saved: %q", got)
+	}
+	if got := loaded.Providers["vultr"]["main"].Token; got != "keep-vultr-token" {
+		t.Fatalf("another provider's credential was lost: %q", got)
+	}
+
+	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{
+		"headers": map[string]any{"Token": "new-api-token"},
+	}); err != nil {
+		t.Fatalf("saving the second required header should preserve the first: %v", err)
+	}
+	loaded, err = loadCredentials(filepath.Join(root, "credentials.yaml"))
+	if err != nil { t.Fatal(err) }
+	headers := loaded.Providers["onesproxy-static"]["main"].Headers
+	if headers["Userid"] != "new-user-id" || headers["Token"] != "new-api-token" {
+		t.Fatalf("incremental headers were not merged: %#v", headers)
+	}
+
+	configs, err := LoadDirectory(root)
+	if err != nil { t.Fatalf("load provider directory: %v", err) }
+	if len(configs) != 2 {
+		t.Fatalf("unconfigured/partially configured providers disappeared: got %d providers", len(configs))
+	}
+}
