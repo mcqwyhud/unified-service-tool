@@ -232,6 +232,10 @@ auth_profiles:
         label: Scope
         type: string
         required: false
+      - name: audience
+        label: Audience
+        type: string
+        required: true
     oauth2:
       token_url: https://api.example.com/oauth/token
       client_id_field: client_id
