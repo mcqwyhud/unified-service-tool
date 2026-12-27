@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"sync"
 	"testing"
 )
 
@@ -151,11 +152,22 @@ providers:
 `
 	if err := os.WriteFile(filepath.Join(root, "credentials.yaml"), []byte(existing), 0600); err != nil { t.Fatal(err) }
 
-	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{
-		"headers": map[string]any{"Userid": "new-user-id"},
-	}); err != nil {
-		t.Fatalf("saving the first required header should be allowed: %v", err)
+	var saves sync.WaitGroup
+	saveErrors := make(chan error, 2)
+	for _, header := range []map[string]any{
+		{"Userid": "new-user-id"},
+		{"Token": "new-api-token"},
+	} {
+		saves.Add(1)
+		go func(values map[string]any) {
+			defer saves.Done()
+			_, saveErr := SaveCredentials(root, "onesproxy-static", "main", map[string]any{"headers": values})
+			if saveErr != nil { saveErrors <- saveErr }
+		}(header)
 	}
+	saves.Wait()
+	close(saveErrors)
+	for saveErr := range saveErrors { t.Fatalf("concurrent header save failed: %v", saveErr) }
 	loaded, err := loadCredentials(filepath.Join(root, "credentials.yaml"))
 	if err != nil { t.Fatal(err) }
 	if got := loaded.Providers["onesproxy-static"]["main"].Headers["Userid"]; got != "new-user-id" {
@@ -176,11 +188,7 @@ providers:
 		t.Fatalf("incremental Basic credentials were not merged: %#v", got)
 	}
 
-	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{
-		"headers": map[string]any{"Token": "new-api-token"},
-	}); err != nil {
-		t.Fatalf("saving the second required header should preserve the first: %v", err)
-	}
+
 	loaded, err = loadCredentials(filepath.Join(root, "credentials.yaml"))
 	if err != nil { t.Fatal(err) }
 	headers := loaded.Providers["onesproxy-static"]["main"].Headers
