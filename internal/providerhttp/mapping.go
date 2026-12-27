@@ -267,7 +267,11 @@ func attachFieldMetadata(owner any, fieldName, section string, metadata provider
 	fields,ok:=display[section].(map[string]any)
 	if !ok { fields=map[string]any{}; display[section]=fields }
 	raw:=any(nil)
-	if source,ok:=object[section].(map[string]any); ok { raw=source[fieldName] } else if section=="specs" { if source,ok:=object["specs"].(map[string]any); ok { raw=source[fieldName] } } else if section=="attributes" { if source,ok:=object["attributes"].(map[string]any); ok { raw=source[fieldName] } }
+	if source,ok:=object[section].(map[string]any); ok {
+		raw=source[fieldName]
+	} else {
+		raw=object[fieldName]
+	}
 	if wrapper,ok:=raw.(map[string]any); ok { if value,exists:=wrapper["value"]; exists { raw=value } }
 	entry:=map[string]any{"label":metadata.Label,"type":metadata.Type}
 	if metadata.Unit!="" { entry["unit"]=metadata.Unit }
