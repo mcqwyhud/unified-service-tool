@@ -300,6 +300,22 @@ func (s *Service) CallWorkflow(ctx context.Context, providerID, operationName st
 	return nil, fmt.Errorf("provider %q is not configured", providerID)
 }
 
+// CallBusinessWorkflow executes a provider-declared multi-step workflow through the
+// generic read-only entry point. Write workflows are rejected by the engine unless a
+// dedicated business service supplies an authorization policy.
+func (s *Service) CallBusinessWorkflow(ctx context.Context, providerID, workflowName string, input json.RawMessage) (json.RawMessage, error) {
+	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(workflowName) == "" {
+		return nil, errors.New("provider_id and workflow are required")
+	}
+	for _, candidate := range s.providers {
+		if candidate.ID() != providerID { continue }
+		caller, ok := candidate.(BusinessWorkflowCaller)
+		if !ok { return nil, fmt.Errorf("provider %q does not support business workflows", providerID) }
+		return caller.CallBusinessWorkflow(ctx, workflowName, input)
+	}
+	return nil, fmt.Errorf("provider %q is not configured", providerID)
+}
+
 // ExecuteWorkflow runs a provider-declared write workflow with durable idempotency.
 // The key is namespaced by provider and operation so unrelated workflows cannot collide.
 func (s *Service) ExecuteWorkflow(ctx context.Context, providerID, operationName, idempotencyKey string, input json.RawMessage) (json.RawMessage, error) {
