@@ -50,6 +50,10 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	allowedQuery := make(map[string]struct{}, len(op.QueryMapping)+len(op.AllowedQueryParameters))
 	for key := range op.QueryMapping { allowedQuery[key] = struct{}{} }
 	for _, key := range op.AllowedQueryParameters { allowedQuery[key] = struct{}{} }
+	if op.Pagination != nil {
+		allowedQuery[op.Pagination.RequestParameter] = struct{}{}
+		if op.Pagination.PageSizeParameter != "" { allowedQuery[op.Pagination.PageSizeParameter] = struct{}{} }
+	}
 	for key := range options.Query { if _, ok := allowedQuery[key]; !ok { return Response{}, fmt.Errorf("undeclared provider query mapping %q", key) } }
 
 	base, _ := url.Parse(cfg.API.BaseURL)
