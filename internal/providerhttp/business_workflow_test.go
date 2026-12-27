@@ -188,3 +188,90 @@ func TestWorkflowOperationNamesHaveNoBusinessSemantics(t *testing.T) {
     if err != nil { t.Fatal(err) }
     if string(result) != `"item-1"` || calls != 1 { t.Fatalf("result=%s calls=%d", result, calls) }
 }
+
+func TestRunOperationPaginatesNextTokenAndAggregatesItems(t *testing.T) {
+	var requests int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.URL.Query().Get("limit") != "2" { t.Errorf("unexpected page size: %q", r.URL.Query().Get("limit")) }
+		switch r.URL.Query().Get("nextToken") {
+		case "":
+			_, _ = w.Write([]byte(`{"data":{"items":[{"id":"a"}],"nextToken":"page-2"}}`))
+		case "page-2":
+			_, _ = w.Write([]byte(`{"data":{"items":[{"id":"b"}],"nextToken":""}}`))
+		default:
+			t.Errorf("unexpected next token %q", r.URL.Query().Get("nextToken"))
+		}
+	}))
+	defer server.Close()
+	cfg := providerconfig.Config{
+		SchemaVersion:"1",
+		Provider:providerconfig.Provider{ID:"pagination-test",Name:"Pagination Test"},
+		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5_000_000_000)},
+		Operations:map[string]providerconfig.Operation{
+			"discover":{
+				Effect:"read",Method:"GET",Path:"/items",
+				ResponseCollectionPath:"data.items",ResponseCollectionName:"items",
+				ResponseItemMapping:map[string]string{"id":"id"},
+				Pagination:&providerconfig.PaginationConfig{
+					Strategy:"next_token",RequestParameter:"nextToken",NextTokenPath:"data.nextToken",
+					PageSizeParameter:"limit",PageSize:2,ResponseCollectionPath:"data.items",MaxPages:5,MaxItems:20,
+				},
+			},
+		},
+	}
+	p,err:=New(cfg,providerruntime.New(server.Client()))
+	if err!=nil { t.Fatal(err) }
+	result,err:=p.RunOperation(context.Background(),"discover",json.RawMessage(`{}`))
+	if err!=nil { t.Fatal(err) }
+	if requests!=2 { t.Fatalf("expected two page requests, got %d",requests) }
+	var decoded map[string]any
+	if err:=json.Unmarshal(result,&decoded);err!=nil { t.Fatal(err) }
+	items,ok:=decoded["items"].([]any)
+	if !ok || len(items)!=2 { t.Fatalf("expected two normalized items, got %s",result) }
+}
+
+func TestRunOperationPaginatesInJSONRequestBody(t *testing.T) {
+	var requests int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		var body map[string]any
+		if err:=json.NewDecoder(r.Body).Decode(&body);err!=nil { t.Errorf("decode request body: %v",err) }
+		if body["filter"]!="active" || body["limit"]!=float64(1) { t.Errorf("base body fields were not preserved: %#v",body) }
+		switch body["cursor"] {
+		case nil:
+			_, _ = w.Write([]byte(`{"items":[{"id":"a"}],"next":"next-2"}`))
+		case "next-2":
+			_, _ = w.Write([]byte(`{"items":[{"id":"b"}],"next":""}`))
+		default:
+			t.Errorf("unexpected cursor %#v",body["cursor"])
+		}
+	}))
+	defer server.Close()
+	cfg := providerconfig.Config{
+		SchemaVersion:"1",
+		Provider:providerconfig.Provider{ID:"pagination-body-test",Name:"Pagination Body Test"},
+		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5_000_000_000)},
+		Operations:map[string]providerconfig.Operation{
+			"discover":{
+				Effect:"read",Method:"POST",Path:"/items",RequestFormat:"json",
+				RequestMapping:map[string]string{"filter":"input.filter"},
+				ResponseCollectionPath:"items",ResponseCollectionName:"items",
+				ResponseItemMapping:map[string]string{"id":"id"},
+				Pagination:&providerconfig.PaginationConfig{
+					Strategy:"cursor",RequestLocation:"body",RequestParameter:"cursor",NextTokenPath:"next",
+					PageSizeParameter:"limit",PageSize:1,ResponseCollectionPath:"items",MaxPages:5,MaxItems:20,
+				},
+			},
+		},
+	}
+	p,err:=New(cfg,providerruntime.New(server.Client()))
+	if err!=nil { t.Fatal(err) }
+	result,err:=p.RunOperation(context.Background(),"discover",json.RawMessage(`{"filter":"active"}`))
+	if err!=nil { t.Fatal(err) }
+	if requests!=2 { t.Fatalf("expected two page requests, got %d",requests) }
+	var decoded map[string]any
+	if err:=json.Unmarshal(result,&decoded);err!=nil { t.Fatal(err) }
+	items,ok:=decoded["items"].([]any)
+	if !ok || len(items)!=2 { t.Fatalf("expected two normalized items, got %s",result) }
+}
