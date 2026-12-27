@@ -121,6 +121,30 @@ field_metadata:
 - 组合工作流也可在根级声明 `field_metadata`，路径直接指向最终输出（例如 `products[].skus[].specs.region`）。对于标量规格，元数据写入同一 `specs` 对象的 `_field_metadata.region`；对于 `{value: ...}` 结构化字段，元数据附加在字段对象上。这样无需在每个 `collect_variant_fields` 中重复搬运展示元数据。
 - `placement` 是字段语义声明，不代表某字段必须存在多个取值。单值维度同样可以是 SKU 规格。
 
+### 组合工作流最终 SKU 元数据
+
+当字段由 `for_each`、`collect_item_fields` 或其他工作流步骤生成时，可在 composed workflow 根级声明元数据，直接作用于最终输出：
+
+```yaml
+field_metadata:
+  products[].skus[].specs.region:
+    label: 地区
+    type: string
+    placement: sku_spec
+    normalization: region
+    values:
+      us-chi1:
+        label: 美国芝加哥
+        standard_value: US-CHI
+  products[].skus[].specs.duration_days:
+    label: 使用期限
+    type: integer
+    unit: 天
+    placement: sku_spec
+```
+
+对于标量规格，UST 保持 `specs.region` 原值，并在同一 `specs` 对象下生成 `_field_metadata.region`。数组规格生成逐项对应的 `display_values` / `standard_values`。这样工作流动态生成的字段也能获得统一展示元数据，不必为每个循环步骤单独搬运元数据。
+
 ## 跨响应数组关联
 
 组合工作流可使用纯数据 Join 步骤关联前序步骤产生的两个数组，不触发 HTTP 请求，也不要求指定供应商业务类型：
