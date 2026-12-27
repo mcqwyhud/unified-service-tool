@@ -44,7 +44,7 @@ pagination:
 
 - `next_token` / `cursor`：从 `next_token_path` 读取下一页令牌；缺失、null 或空字符串表示正常结束。
 - `page`：从 `start`（从 1 开始）递增页码；`offset`：从 `start`（从 0 开始）按 `page_size` 递增偏移量。两者必须配置布尔型 `has_more_path`。
-- `request_parameter` 和可选 `page_size_parameter` 是请求 query 参数名，Runtime 自动允许并注入，不得同时出现在 `query_mapping`。
+- `request_location` 默认为 `query`，也可设为 `body`（仅 POST + JSON/form）；`request_parameter` 和可选 `page_size_parameter` 注入到指定位置。query 参数不得同时出现在 `query_mapping`；body 参数不得与 `request_mapping` / `optional_request_mapping` 目标冲突。
 - `response_collection_path` 必须与操作本身的 `response_collection_path` 完全一致；分页结束后合并所有页面的该数组，再执行一次统一响应映射。
 - 必须设置 `max_pages`（1..1000）、`max_items`（1..100000）和 `max_total_response_bytes`（1..128 MiB）；`page_size` 为 1..1000。令牌重复、字段缺失、类型错误、请求失败或达到上限但仍有下一页时，整个操作失败，不返回部分目录。
 - `page_size_parameter` 可省略；`start` 对 page/offset 必填且分别满足起始值约束。
