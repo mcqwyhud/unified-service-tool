@@ -31,4 +31,4 @@
 
 - Vultr：cpu、memory、disk、bandwidth、region 和月采购价格。
 - UpCloud：cpu、memory、storage、storage_tier、region 和小时采购价格。
-- 阿里云 ECS：cpu、memory、family；discover 当前不提供采购价格，磁盘和网络规格也不在当前响应映射中。
+- 阿里云 ECS：cpu、memory（GiB）、family；discover 当前只查询规格信息，不代表指定地域可购买，也不提供采购价格；官方接口默认最多返回 100 条，当前配置未自动追踪 NextToken。磁盘和网络规格也不在当前响应映射中。

@@ -28,7 +28,7 @@
 |---|---|---|
 | Vultr | vps | `products`：CPU、内存、磁盘、流量、地区和月采购成本；单个套餐映射为商品及 SKU |
 | UpCloud | vps | `products`：CPU、内存、存储、地区和小时采购成本；SKU 标识包含套餐和地区 |
-| 阿里云 ECS | vps | `products`：CPU、内存、实例族；当前 discover 响应未提供采购价格 |
+| 阿里云 ECS | vps | `products`：CPU、内存（GiB）、实例族；当前只返回规格目录，不保证地域可售，未自动分页，也未提供采购价格 |
 | OnesProxy 动态住宅 | residential_ip | `products`：按套餐聚合，流量、使用天数和采购成本进入 SKU |
 | OnesProxy 静态住宅 | residential_ip | `products`：按地区聚合，代理格式、期限、带宽、UDP 组合成为 SKU |
 | Rainproxy | residential_ip | `products`：按资源池聚合，1/7/30 天作为 SKU；API 顶层返回期限价格矩阵，当前尚未安全关联到 SKU，故不输出采购价格 |
