@@ -18,7 +18,7 @@ API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方当前
 
 ## 已配置操作
 
-- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；最终通过组合工作流按资源池聚合为 `products`，1、7、30 天分别成为 SKU。官方 `/isp/pools` 响应还会在顶层返回按期限区分的 `prices` 价格矩阵；UST Runtime 已支持通过通用 `join` 关联独立响应数组，但本 Provider 仍需根据真实 API 响应样例确认价格矩阵的关联键和期限字段后，才能配置该关联。当前 SKU 暂不输出采购价格，不得把缺失价格解释为免费或自行推算。
+- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；最终通过组合工作流按资源池聚合为 `products`，1、7、30 天分别成为 SKU。官方 `/isp/pools` 响应还会在顶层返回按期限区分的 `prices` 价格矩阵；UST Runtime 已支持通过通用 `join` 关联独立响应数组，但本 Provider 仍需根据真实 API 响应样例确认价格矩阵的关联键和期限字段后，才能配置该关联。当前 SKU 暂不输出采购价格，不得把缺失价格解释为免费或自行推算。虽然 Rainproxy 官网 ISP 产品页展示公开目录价，但该页面价格不能替代供应商 API 的账户级实时采购报价，也不能未经核验直接写入 `purchase_price`。取得脱敏的 `/isp/pools` 真实响应后，再确认 `prices` 数组的关联键、期限字段、币种及计价单位，并通过 YAML Join 映射；在此之前不猜测 Join 键。
 - `purchase`：按池、天数和数量下单。支付从 Rainproxy 钱包余额扣除。
 
 购买参数：
@@ -26,7 +26,7 @@ API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方当前
 - `input.quantity`：必填，数量 1–500。
 - `input.parameters.pool`：由 discover 返回的 ISP pool 标识；总控将其作为 SKU 的供应商参数保存，并在 purchase 时传入。
 
-当前标准住宅 IP 履约仍不能启用 Rainproxy：官方公开 API 虽提供 `GET /plans` 和 `POST /proxy-strings`，但现有 UST 标准资源列表契约要求逐条返回 host、port、username、password、protocol、status 和 expiry。Rainproxy 的公开接口需要额外生成并解析代理字符串，当前 UST 尚未完成这一标准化适配。总控转换只能生成禁用草稿，不得启用销售。
+当前标准住宅 IP 履约仍不能启用 Rainproxy：现有 UST 标准资源列表契约要求逐条返回 host、port、username、password、protocol、status 和 expiry。Rainproxy 公开 API 需要组合查询订单/计划并调用 `POST /proxy-strings` 生成连接串；当前尚未完成可验证的资源列表、订单归属过滤及连接串标准化适配。因此总控目录导入只能新增默认禁用的 SKU，不得启用销售。
 
 ## 暂未配置的操作
 
@@ -36,5 +36,7 @@ API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方当前
 
 官方文档：
 - https://b2.rainproxy.io/api/v1/openapi
+
+商业使用限制：Rainproxy 当前服务条款说明 API 和代理服务供客户自用，未经书面 reseller agreement 不得转售、再许可或重新分发访问权限。若 UST / SUI-Master 计划将 Rainproxy 资源作为面向终端用户的销售商品，必须先取得 Rainproxy 书面转售授权；技术上可发现或采购不代表获得转售许可。
 
 本配置未执行真实购买，也未进行真实账户 API 验证。不要用真实账户进行未经授权的下单测试。
