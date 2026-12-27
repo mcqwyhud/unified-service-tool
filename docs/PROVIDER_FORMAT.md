@@ -118,7 +118,7 @@ field_metadata:
 - 每个 `values` 项可配置 `label` 和 `standard_value`。命中时写入 `display_value`、`standard_value`；原始 `value` 保持不变。数组值对应生成 `display_values` 和 `standard_values`，保持原顺序。
 - 未命中的值不报错、不丢弃，原始值仍可展示；不配置映射时也不会伪造标准值。
 - 元数据在响应映射和补充查询完成后应用。字段缺失或不是结构化字段时跳过，不会阻断目录发现。
-- SKU 规格值仍放在 `skus[].specs`；字段展示元数据可通过 `collect_variant_fields` 同步映射到 `skus[].specs_metadata`，例如 `specs_metadata.region: offer.attributes.region`。总控可按 specs key 读取对应 label/type/unit/display_value/standard_value。
+- 组合工作流也可在根级声明 `field_metadata`，路径直接指向最终输出（例如 `products[].skus[].specs.region`）。对于标量规格，元数据写入同一 `specs` 对象的 `_field_metadata.region`；对于 `{value: ...}` 结构化字段，元数据附加在字段对象上。这样无需在每个 `collect_variant_fields` 中重复搬运展示元数据。
 - `placement` 是字段语义声明，不代表某字段必须存在多个取值。单值维度同样可以是 SKU 规格。
 
 ## 跨响应数组关联
