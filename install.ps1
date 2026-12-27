@@ -5,24 +5,19 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# When invoked from the installation directory (the documented one-line command),
-# install in the current directory. Otherwise default to a child directory named ust.
 if ($InstallDir -eq ".") {
     $current = (Get-Location).ProviderPath
-    if ((Split-Path -Leaf $current) -ieq "ust") {
-        $InstallDir = $current
-    } else {
-        $InstallDir = Join-Path $current "ust"
-    }
+    if ((Split-Path -Leaf $current) -ieq "ust") { $InstallDir = $current }
+    else { $InstallDir = Join-Path $current "ust" }
 }
 $InstallDir = [System.IO.Path]::GetFullPath($InstallDir)
 
-# Avoid RuntimeInformation, which is not available on some Windows PowerShell/.NET combinations.
+# PowerShell 5.1-compatible architecture detection.
 $machine = $env:PROCESSOR_ARCHITECTURE
 if ($env:PROCESSOR_ARCHITEW6432) { $machine = $env:PROCESSOR_ARCHITEW6432 }
 switch -Regex ($machine) {
     "^(AMD64|x86_64)$" { $arch = "x64"; break }
-    "^(ARM64)$"        { $arch = "arm64"; break }
+    "^ARM64$"          { $arch = "arm64"; break }
     default { throw "Unsupported Windows architecture: $machine" }
 }
 
@@ -31,7 +26,7 @@ $headers = @{ "Accept" = "application/vnd.github+json"; "X-GitHub-Api-Version" =
 if ([string]::IsNullOrEmpty($Version) -or $Version -eq "latest") {
     $releaseUri = "https://api.github.com/repos/$repo/releases/latest"
 } else {
-    if ($Version.StartsWith("v")) { $tag = $Version } else { $tag = "v$Version" }
+    if ($Version -match "^[vV]") { $tag = $Version } else { $tag = "v$Version" }
     $releaseUri = "https://api.github.com/repos/$repo/releases/tags/$tag"
 }
 
@@ -57,7 +52,8 @@ if ($null -eq $package -or [string]::IsNullOrEmpty($package.browser_download_url
     throw "Release $($release.tag_name) is missing downloadable asset $assetName."
 }
 
-$temp = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+$tempName = [string]([guid]::NewGuid())
+$temp = Join-Path $env:TEMP $tempName
 New-Item -ItemType Directory -Path $temp -Force | Out-Null
 try {
     $archive = Join-Path $temp $assetName
@@ -75,7 +71,6 @@ try {
     if (!(Test-Path -LiteralPath $binary -PathType Leaf)) { throw "Downloaded package is missing ust.exe." }
     if (!(Test-Path -LiteralPath $sourceConfig -PathType Container)) { throw "Downloaded package is missing config/." }
 
-    # Stop only the UST process running from this exact installation path.
     $destinationBinary = Join-Path $InstallDir "ust.exe"
     $runningProcesses = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.ExecutablePath -eq $destinationBinary })
     foreach ($processInfo in $runningProcesses) {
@@ -89,13 +84,11 @@ try {
     Copy-Item -LiteralPath $binary -Destination (Join-Path $InstallDir "ust.exe") -Force
 
     Get-ChildItem -LiteralPath $sourceConfig -File -Recurse | ForEach-Object {
-        $relativePath = $_.FullName.Substring($sourceConfig.Length).TrimStart([char]'\', [char]'/')
+        $relativePath = $_.FullName -replace ('^' + [regex]::Escape($sourceConfig) + '[\\/]?'), ''
         $destination = Join-Path $destinationConfig $relativePath
         $destinationDirectory = Split-Path -Parent $destination
         New-Item -ItemType Directory -Path $destinationDirectory -Force | Out-Null
-        if (!(Test-Path -LiteralPath $destination)) {
-            Copy-Item -LiteralPath $_.FullName -Destination $destination
-        }
+        if (!(Test-Path -LiteralPath $destination)) { Copy-Item -LiteralPath $_.FullName -Destination $destination }
     }
 
     $runtimeConfig = Join-Path $InstallDir "ust.yaml"
@@ -104,9 +97,7 @@ try {
         try {
             & (Join-Path $InstallDir "ust.exe") init
             if ($LASTEXITCODE -ne 0) { throw "UST configuration initialization failed." }
-        } finally {
-            Pop-Location
-        }
+        } finally { Pop-Location }
     }
 
     Write-Host "Installed UST release $($release.tag_name) to $InstallDir"
