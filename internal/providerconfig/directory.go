@@ -38,12 +38,10 @@ func LoadDirectory(configDir string) ([]Config, error) {
         if override := credentials.APIOverrides[cfg.Provider.ID]; strings.TrimSpace(override) != "" {
             cfg.API.BaseURL = override
         }
-        providerCredentials, hasProviderCredentials := credentials.Providers[cfg.Provider.ID]
-        usedCredentials := map[string]bool{}
+        providerCredentials := credentials.Providers[cfg.Provider.ID]
         for profileName, auth := range cfg.AuthProfiles {
             credential, ok := providerCredentials[auth.CredentialRef]
             if !ok { continue }
-            usedCredentials[auth.CredentialRef] = true
             switch auth.Type {
             case "bearer": auth.Token = credential.Token
             case "api_key": auth.APIKey = credential.APIKey
