@@ -1,3 +1,25 @@
+input_schema:
+  type: object
+  title: Discover 参数
+  properties:
+    category:
+      type: string
+      title: 资源分类
+    requirements:
+      type: object
+      title: 资源要求
+      properties:
+        region:
+          type: string
+          title: 地区
+      required: [region]
+      additionalProperties: false
+    quantity:
+      type: integer
+      title: 数量
+      minimum: 1
+  required: [category, requirements, quantity]
+  additionalProperties: false
 effect: read
 method: GET
 path: /v1/catalog
@@ -6,6 +28,7 @@ query_mapping:
   region: input.requirements.region
   quantity: input.quantity
 response_collection_path: data.items
+response_collection_name: offers
 response_item_mapping:
   id: sku
   product_id: sku
