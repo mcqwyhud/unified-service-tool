@@ -49,7 +49,7 @@ Windows（在 PowerShell 5.1 或更新版本中执行）：
           provider.yaml
           workflows/
             <operation>.yaml       # 单次 HTTP 操作
-            templates/*.json       # 可选请求体模板
+            templates/*.json      # 可选请求体模板
           composed_workflows/
             <workflow>.yaml        # 可选组合流程
 
@@ -68,6 +68,8 @@ CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状�
 
 - [配置格式](docs/PROVIDER_FORMAT.md)
 - [供应商统一目录模板](docs/CATALOG_TEMPLATES.md)
+- [AI 供应商配置生成指南](docs/AI_PROVIDER_BUILDER.md)：官方 API 网站/文档调查、AI 生成配置和验证流程
+- [AI 开发协作](docs/AI_DEVELOPMENT.md)
 - [工具契约](docs/TOOL_CONTRACT.md)
 - [供应商清单](docs/SUPPORTED_PROVIDERS.md)
 - [架构](docs/ARCHITECTURE.md)
