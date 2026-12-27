@@ -69,10 +69,6 @@ field_metadata:
     label: 代理格式
     type: string
     placement: sku_spec
-  offers[].attributes.purchase_price:
-    label: 采购价格
-    type: number
-    placement: sku_spec
 auth_profile: main
 success_status: [200]
 success_response:
