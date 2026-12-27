@@ -51,7 +51,8 @@ type PollPolicy struct {
 // OperationRunner executes exactly one configured provider operation and returns
 // its declared effect. The engine never infers an operation's side effects.
 type OperationRunner interface {
-	RunOperation(context.Context, string, json.RawMessage) (json.RawMessage, string, error)
+	OperationEffect(string) (string, error)
+	RunOperation(context.Context, string, json.RawMessage) (json.RawMessage, error)
 }
 
 // Authorize is supplied by the calling business service. It must reject writes
@@ -189,16 +190,15 @@ func runStep(ctx context.Context, step Step, input json.RawMessage, runner Opera
 	attempts := 1
 	if step.Retry != nil { attempts = step.Retry.MaxAttempts }
 	var last error
+	effect, err := runner.OperationEffect(step.Operation)
+	if err != nil { return nil, err }
+	if effect != "read" {
+		if options.Authorize == nil { return nil, fmt.Errorf("operation %q has effect %q; no write authorization was provided", step.Operation, effect) }
+		if err := options.Authorize(step.Operation, effect); err != nil { return nil, err }
+	}
 	for i := 0; i < attempts; i++ {
-		result, effect, err := runner.RunOperation(ctx, step.Operation, input)
-		if err == nil {
-			if options.Authorize != nil {
-				if authErr := options.Authorize(step.Operation, effect); authErr != nil { return nil, authErr }
-			} else if effect != "read" {
-				return nil, fmt.Errorf("operation %q has effect %q; no write authorization was provided", step.Operation, effect)
-			}
-			return result, nil
-		}
+		result, err := runner.RunOperation(ctx, step.Operation, input)
+		if err == nil { return result, nil }
 		last = err
 		if effect != "read" || i+1 == attempts { break }
 		delay := time.Duration(0)
@@ -215,13 +215,15 @@ func poll(ctx context.Context, step Step, input json.RawMessage, runner Operatio
 	if timeout <= 0 || interval < 0 { return nil, errors.New("poll timeout must be positive and interval non-negative") }
 	pollCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	effect, err := runner.OperationEffect(step.Operation)
+	if err != nil { return nil, err }
+	if effect != "read" { return nil, fmt.Errorf("poll operation %q must be read-only", step.Operation) }
+	if options.Authorize != nil {
+		if err := options.Authorize(step.Operation, effect); err != nil { return nil, err }
+	}
 	for attempt := 0; attempt < policy.MaxAttempts; attempt++ {
-		result, effect, err := runner.RunOperation(pollCtx, step.Operation, input)
-		if effect != "read" { return nil, fmt.Errorf("poll operation %q must be read-only", step.Operation) }
+		result, err := runner.RunOperation(pollCtx, step.Operation, input)
 		if err != nil { return nil, err }
-		if options.Authorize != nil {
-			if err := options.Authorize(step.Operation, effect); err != nil { return nil, err }
-		}
 		var decoded any
 		if err := json.Unmarshal(result, &decoded); err != nil { return nil, err }
 		if actual, ok := lookup(decoded, policy.Until.Path); ok && equalJSON(actual, policy.Until.Equals) {
