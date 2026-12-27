@@ -5,7 +5,7 @@
 - API 通用规范：https://help.onesproxy.com/docs/onesAPI-jie-kou-wen-dang-gui-fan
 - 静态套餐价格：https://help.onesproxy.com/docs/huo-qu-jing-tai-dai-li-tao-can-dan-jia-biao
 - 新购静态代理：https://help.onesproxy.com/docs/xin-gou-jing-tai-lei-xing-dai-li
-- 静态代理列表：https://help.onesproxy.com/docs/huo-qu-jing-tai-lei-xing-dai-li-lie-biao-xin-xi
+- 静态代理列表：https://help.onesproxy.com/docs/huo-qu-jing-tai-lei-xing-label-lie-biao-ye-wu-biao-qian-ID-xin-xi
 - 静态代理详情：https://help.onesproxy.com/docs/huo-qu-jing-tai-lei-xing-dai-li-xiang-xi-xin-xi
 - 批量续费：https://help.onesproxy.com/docs/pi-liang-xu-fei-jing-tai-lei-xing-dai-li
 
