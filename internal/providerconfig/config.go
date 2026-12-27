@@ -130,6 +130,7 @@ type PaginationConfig struct {
 	ResponseCollectionPath string `yaml:"response_collection_path"`
 	MaxPages int `yaml:"max_pages"`
 	MaxItems int `yaml:"max_items"`
+	MaxTotalResponseBytes int64 `yaml:"max_total_response_bytes"`
 }
 
 type Operation struct {
@@ -301,7 +302,7 @@ func (c Config) Validate() error {
 			if _, exists := op.QueryMapping[p.RequestParameter]; exists { return fmt.Errorf("operation %s: pagination request_parameter conflicts with query_mapping", name) }
 			if p.PageSizeParameter != "" && (!validParameterName(p.PageSizeParameter) || p.PageSizeParameter == p.RequestParameter) { return fmt.Errorf("operation %s: invalid pagination page_size_parameter", name) }
 			if p.PageSizeParameter != "" { if _, exists := op.QueryMapping[p.PageSizeParameter]; exists { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with query_mapping", name) } }
-			if p.PageSize < 1 || p.PageSize > 1000 || p.MaxPages < 1 || p.MaxPages > 1000 || p.MaxItems < 1 || p.MaxItems > 100000 { return fmt.Errorf("operation %s: pagination page_size must be 1..1000, max_pages 1..1000, max_items 1..100000", name) }
+			if p.PageSize < 1 || p.PageSize > 1000 || p.MaxPages < 1 || p.MaxPages > 1000 || p.MaxItems < 1 || p.MaxItems > 100000 || p.MaxTotalResponseBytes < 1 || p.MaxTotalResponseBytes > 128<<20 { return fmt.Errorf("operation %s: pagination page_size must be 1..1000, max_pages 1..1000, max_items 1..100000, max_total_response_bytes 1..128 MiB", name) }
 			switch p.Strategy {
 			case "next_token", "cursor":
 				if !validFieldPath(p.NextTokenPath) || p.HasMorePath != "" { return fmt.Errorf("operation %s: next_token/cursor pagination requires next_token_path only", name) }
