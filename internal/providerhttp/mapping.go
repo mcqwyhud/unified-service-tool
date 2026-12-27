@@ -187,7 +187,7 @@ func setPath(target map[string]any,path string,value any)error {
 func normalizeResponse(operation providerconfig.Operation,raw []byte,collection bool)([]byte,error) {
 	mapped,err:=responsePayload(operation,bytes.TrimSpace(raw),collection)
 	if err!=nil{return nil,err}
-	if len(operation.ResponseValueMappings)>0 {
+	if len(operation.ResponseValueMappings)>0 || len(operation.ResponseUnixTimestampFields)>0 {
 		var decoded any
 		if err:=json.Unmarshal(mapped,&decoded); err!=nil{return nil,err}
 		root,ok:=decoded.(map[string]any)
