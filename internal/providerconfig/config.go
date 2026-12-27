@@ -289,7 +289,7 @@ func (c Config) Validate() error {
 				oauth := auth.OAuth2
 				if oauth==nil { return fmt.Errorf("auth profile %q: oauth2 configuration is required", name) }
 				tokenURL, parseErr := url.Parse(oauth.TokenURL)
-				if parseErr!=nil || tokenURL.Scheme!="https" || tokenURL.Host=="" || tokenURL.User!=nil || tokenURL.RawQuery!="" || tokenURL.Fragment!="" { return fmt.Errorf("auth profile %q: oauth2 token_url must be an absolute HTTPS URL without credentials, query, or fragment", name) }
+				if parseErr!=nil || tokenURL.Host=="" || tokenURL.User!=nil || tokenURL.RawQuery!="" || tokenURL.Fragment!="" || (tokenURL.Scheme!="https" && !(tokenURL.Scheme=="http" && isLoopbackHost(tokenURL.Hostname()))) { return fmt.Errorf("auth profile %q: oauth2 token_url must be HTTPS (HTTP only for loopback testing) without credentials, query, or fragment", name) }
 				if _, ok := allowed[strings.ToLower(tokenURL.Hostname())]; !ok { return fmt.Errorf("auth profile %q: oauth2 token_url host must appear in api.allowed_hosts", name) }
 				clientID, idOK := declared[oauth.ClientIDField]
 				clientSecret, secretOK := declared[oauth.ClientSecretField]
