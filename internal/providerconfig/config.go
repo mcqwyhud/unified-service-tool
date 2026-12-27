@@ -323,6 +323,7 @@ func (c Config) Validate() error {
 				if step.Operation != "purchase" || operation.Effect != "write" {
 					return fmt.Errorf("purchase workflow step %s: only the purchase write operation is allowed", step.ID)
 				}
+				if step.When != nil { return fmt.Errorf("purchase workflow step %s cannot conditionally skip the purchase operation", step.ID) }
 				purchaseSteps++
 			}
 		}
