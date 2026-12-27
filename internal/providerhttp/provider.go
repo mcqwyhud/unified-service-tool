@@ -126,6 +126,13 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer purchase.Offer)(purchase.Order,error) {
 	if _,ok:=p.config.Operations["purchase"]; !ok { return purchase.Order{},errors.New("provider does not define purchase operation") }
 	operation:=p.config.Operations["purchase"]
+	if operation.InputSchema != nil {
+		input, err := purchaseSchemaInput(request)
+		if err != nil { return purchase.Order{}, fmt.Errorf("decode purchase input: %w", err) }
+		if err := providerconfig.ValidateInput(operation.InputSchema, input); err != nil {
+			return purchase.Order{}, fmt.Errorf("validate purchase input: %w", err)
+		}
+	}
 	source:=map[string]any{"request":request,"offer":offer}
 	payload,err:=requestPayloadWithConfig(p.config,operation,source)
 	if err!=nil{return purchase.Order{},err}
@@ -142,6 +149,30 @@ func (p *Provider) Purchase(ctx context.Context,request purchase.Request,offer p
 		if order.Resources[i].Category=="" { order.Resources[i].Category=request.Category }
 	}
 	return order,nil
+}
+
+
+func purchaseSchemaInput(request purchase.Request) (map[string]any, error) {
+	result := make(map[string]any, 2)
+	if len(request.Requirements) > 0 {
+		values := make(map[string]any, len(request.Requirements))
+		for key, raw := range request.Requirements {
+			var value any
+			if err := json.Unmarshal(raw, &value); err != nil { return nil, fmt.Errorf("requirement %s: %w", key, err) }
+			values[key] = value
+		}
+		result["requirements"] = values
+	}
+	if len(request.Parameters) > 0 {
+		values := make(map[string]any, len(request.Parameters))
+		for key, raw := range request.Parameters {
+			var value any
+			if err := json.Unmarshal(raw, &value); err != nil { return nil, fmt.Errorf("parameter %s: %w", key, err) }
+			values[key] = value
+		}
+		result["parameters"] = values
+	}
+	return result, nil
 }
 
 // CallWorkflow executes a configured read workflow without adding a provider-specific Go method.
@@ -201,6 +232,9 @@ func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage)
 	var inputValue any = map[string]any{}
 	if len(input) > 0 && string(input) != "null" {
 		if err := json.Unmarshal(input, &inputValue); err != nil { return fmt.Errorf("decode workflow input: %w", err) }
+	}
+	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
+		return fmt.Errorf("validate workflow %s input: %w", operationName, err)
 	}
 	source := map[string]any{"input": inputValue, "request": inputValue}
 	if _, err := queryParameters(operation, source); err != nil { return err }

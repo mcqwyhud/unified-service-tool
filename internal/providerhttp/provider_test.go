@@ -193,12 +193,16 @@ func TestProviderExecutesConfiguredWriteWorkflowByName(t *testing.T) {
 		Operations:map[string]providerconfig.Operation{"subaccount_create":{
 			Effect:"write",Method:"POST",Path:"/subaccounts",RequestFormat:"json",
 			BodyFile:"workflows/templates/subaccount_create.json",
+			InputSchema:map[string]any{"type":"object","properties":map[string]any{"parameters":map[string]any{"type":"object","properties":map[string]any{"user_ref":map[string]any{"type":"string"},"traffic_gb":map[string]any{"type":"integer","minimum":1}},"required":[]any{"user_ref","traffic_gb"},"additionalProperties":false}},"required":[]any{"parameters"},"additionalProperties":false},
 			ResponseMapping:map[string]string{"subaccount_id":"data.subaccount_id"},
 			SuccessStatus:[]int{200},
 		}},
 	}
 	provider, err := New(cfg, providerruntime.New(server.Client()))
 	if err != nil { t.Fatal(err) }
+	if _, err := provider.ExecuteWorkflow(context.Background(), "subaccount_create", json.RawMessage(`{"parameters":{"user_ref":"user-42","traffic_gb":"5"}}`)); err == nil {
+		t.Fatal("expected declared write input schema to reject wrong parameter type")
+	}
 	got, err := provider.ExecuteWorkflow(context.Background(), "subaccount_create", json.RawMessage(`{"parameters":{"user_ref":"user-42","traffic_gb":5}}`))
 	if err != nil { t.Fatal(err) }
 	if string(got) != `{"subaccount_id":1234}` { t.Fatalf("unexpected mapped result: %s", got) }
@@ -327,4 +331,42 @@ func TestProviderResourceLookupNormalizesNumericStatus(t *testing.T) {
 	if resource.Status!="active" || !resource.Renewable || resource.ExpiresAt!="2027-01-15T08:00:00Z" {
 		t.Fatalf("unexpected normalized resource lifecycle: %+v",resource)
 	}
+}
+
+func TestPurchaseValidatesConfiguredInputSchemaBeforeRequest(t *testing.T) {
+	called := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+		_ = json.NewEncoder(w).Encode(purchase.Order{ID:"order-1",Status:purchase.OrderAccepted})
+	}))
+	defer server.Close()
+	cfg := providerconfig.Config{
+		SchemaVersion:"1",
+		Provider:providerconfig.Provider{ID:"demo",Name:"Demo"},
+		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5e9)},
+		Operations:map[string]providerconfig.Operation{
+			"purchase":{
+				Effect:"write",Method:"POST",Path:"/orders",
+				InputSchema:map[string]any{"type":"object","properties":map[string]any{
+					"requirements":map[string]any{"type":"object","properties":map[string]any{"region":map[string]any{"type":"string"}},"required":[]any{"region"},"additionalProperties":false},
+					"parameters":map[string]any{"type":"object","properties":map[string]any{"enable_ipv6":map[string]any{"type":"boolean"}},"additionalProperties":false},
+				},"required":[]any{"requirements"},"additionalProperties":false},
+			},
+		},
+	}
+	provider, err := New(cfg, providerruntime.New(server.Client()))
+	if err != nil { t.Fatal(err) }
+	request := purchase.Request{
+		Category:"compute.virtual-machine",
+		Requirements:map[string]json.RawMessage{"region":json.RawMessage(`"lax"`)},
+		Parameters:map[string]json.RawMessage{"enable_ipv6":json.RawMessage(`"true"`)},
+		Quantity:1,IdempotencyKey:"schema-test",
+	}
+	if _, err := provider.Purchase(context.Background(), request, purchase.Offer{ID:"o",ProductID:"plan"}); err == nil {
+		t.Fatal("expected purchase schema to reject a string for boolean parameter")
+	}
+	if called { t.Fatal("purchase request reached provider despite schema validation failure") }
+	request.Parameters["enable_ipv6"] = json.RawMessage(`true`)
+	if _, err := provider.Purchase(context.Background(), request, purchase.Offer{ID:"o",ProductID:"plan"}); err != nil { t.Fatal(err) }
+	if !called { t.Fatal("valid purchase request was not sent") }
 }
