@@ -137,6 +137,7 @@ type Operation struct {
 	BodyFile string `yaml:"body_file,omitempty"`
 	ResponseMapping map[string]string `yaml:"response_mapping,omitempty"`
 	ResponseValueMappings map[string]map[string]string `yaml:"response_value_mappings,omitempty"`
+	ResponseUnixTimestampFields []string `yaml:"response_unix_timestamp_fields,omitempty"`
 	ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
 	ResponseCollectionName string `yaml:"response_collection_name,omitempty"`
@@ -244,6 +245,10 @@ func (c Config) Validate() error {
 			if !validFieldPath(target) || len(values)==0 { return fmt.Errorf("operation %s: response_value_mappings requires a valid target and non-empty values",name) }
 			if _,mapped:=op.ResponseMapping[target]; !mapped { return fmt.Errorf("operation %s: response_value_mappings target %q must exist in response_mapping",name,target) }
 			for source,value:=range values { if strings.TrimSpace(source)=="" || strings.TrimSpace(value)=="" { return fmt.Errorf("operation %s: response_value_mappings entries must be non-empty",name) } }
+		}
+		for _,target:=range op.ResponseUnixTimestampFields {
+			if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_unix_timestamp_fields path",name) }
+			if _,mapped:=op.ResponseMapping[target]; !mapped { return fmt.Errorf("operation %s: response_unix_timestamp_fields target %q must exist in response_mapping",name,target) }
 		}
 		for target:=range op.ResponseDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_defaults path",name) } }
 		for target,source:=range op.ResponseItemMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_item_mapping path",name) } }
