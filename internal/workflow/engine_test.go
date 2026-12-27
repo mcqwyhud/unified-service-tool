@@ -346,3 +346,22 @@ func TestDefinitionRejectsConditionalJoin(t *testing.T) {
 	}}, Output:true}
 	if err := definition.Validate(); err == nil { t.Fatal("expected conditional join to be rejected") }
 }
+
+
+func TestExecuteJoinDoesNotOverwriteExistingTarget(t *testing.T) {
+	runner := &fakeRunner{
+		effects: map[string]string{"left":"read", "right":"read"},
+		results: map[string][]json.RawMessage{
+			"left": {json.RawMessage(`[{"id":"a","prices":"keep-existing"}]`)},
+			"right": {json.RawMessage(`[{"ref":"a","price":10}]`)},
+		},
+	}
+	definition := Definition{Version:"1", Steps:[]Step{
+		{ID:"left",Operation:"left"},
+		{ID:"right",Operation:"right"},
+		{ID:"join",Join:&JoinPolicy{Left:"steps.left",Right:"steps.right",LeftKeys:[]string{"id"},RightKeys:[]string{"ref"},Type:"left",Cardinality:"many",Target:"prices"}},
+	},Output:"{{steps.join}}"}
+	if _,err:=Execute(context.Background(),definition,json.RawMessage(`{}`),runner,Options{});err==nil {
+		t.Fatal("expected join target collision to fail rather than overwrite existing data")
+	}
+}
