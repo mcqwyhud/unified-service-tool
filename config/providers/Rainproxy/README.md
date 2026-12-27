@@ -37,6 +37,10 @@ API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方当前
 官方文档：
 - https://b2.rainproxy.io/api/v1/openapi
 
-商业使用限制：Rainproxy 当前服务条款说明 API 和代理服务供客户自用，未经书面 reseller agreement 不得转售、再许可或重新分发访问权限。若 UST / SUI-Master 计划将 Rainproxy 资源作为面向终端用户的销售商品，必须先取得 Rainproxy 书面转售授权；技术上可发现或采购不代表获得转售许可。
+商业使用限制：Rainproxy 服务条款规定，代理、账户和 API 默认供客户自用，未经书面 reseller agreement 不得转售、再许可或重新分发访问权限。Rainproxy 已公开提供 Reseller Program，支持按客户创建 sub-user、独立用量管理、API 自动化及协商批发价，并明确列出 ISP Proxies 为可转售产品。若 UST / SUI-Master 计划将 Rainproxy 资源作为面向终端用户的销售商品，应先联系 Rainproxy 签署书面 reseller agreement，并确认账号、子用户、客户隔离、价格及 API 权限。技术上可发现或采购不代表已取得转售许可。
+
+官方商业资料：
+- Reseller Program：https://rainproxy.io/reseller
+- Terms of Service：https://rainproxy.io/terms-of-service
 
 本配置未执行真实购买，也未进行真实账户 API 验证。不要用真实账户进行未经授权的下单测试。
