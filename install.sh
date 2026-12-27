@@ -11,23 +11,25 @@ case "$OS" in linux|darwin) ;; *) echo "Unsupported OS: $OS (use install.ps1 on 
 MACHINE=$(uname -m)
 case "$MACHINE" in x86_64|amd64) ARCH=amd64 ;; aarch64|arm64) ARCH=arm64 ;; *) echo "Unsupported architecture: $MACHINE" >&2; exit 1 ;; esac
 ASSET="unified-service-tool_${OS}_${ARCH}.tar.gz"
-LEGACY_ASSET="unified-cloud-buyer_${OS}_${ARCH}.tar.gz"
-if [ -n "$VERSION" ]; then
-  API_URL="https://api.github.com/repos/$REPO/releases/tags/$VERSION"
-else
-  API_URL="https://api.github.com/repos/$REPO/releases/latest"
-fi
+if [ -n "$VERSION" ]; then URL="https://github.com/$REPO/releases/download/$VERSION/$ASSET"; else URL="https://github.com/$REPO/releases/latest/download/$ASSET"; fi
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
-command -v curl >/dev/null 2>&1 || { echo "curl is required." >&2; exit 1; }
-curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: ust-installer" "$API_URL" -o "$TMP/release.json"
-ASSET_ID=$(python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); a=next((x for x in r.get("assets",[]) if x["name"]==sys.argv[2]),None); print(a["id"] if a else "")' "$TMP/release.json" "$ASSET")
-if [ -z "$ASSET_ID" ]; then
-  ASSET_ID=$(python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); a=next((x for x in r.get("assets",[]) if x["name"]==sys.argv[2]),None); print(a["id"] if a else "")' "$TMP/release.json" "$LEGACY_ASSET")
-  [ -n "$ASSET_ID" ] || { echo "Release asset not found: $ASSET or $LEGACY_ASSET" >&2; exit 1; }
+LEGACY_ASSET="unified-cloud-buyer_${OS}_${ARCH}.tar.gz"
+if command -v curl >/dev/null 2>&1; then
+  if ! curl -fsSL "$URL" -o "$TMP/package.tar.gz"; then
+    if [ -n "$VERSION" ]; then LEGACY_URL="https://github.com/$REPO/releases/download/$VERSION/$LEGACY_ASSET"; else LEGACY_URL="https://github.com/$REPO/releases/latest/download/$LEGACY_ASSET"; fi
+    curl -fsSL "$LEGACY_URL" -o "$TMP/package.tar.gz"
+  fi
+elif command -v wget >/dev/null 2>&1; then
+  if ! wget -q "$URL" -O "$TMP/package.tar.gz"; then
+    if [ -n "$VERSION" ]; then LEGACY_URL="https://github.com/$REPO/releases/download/$VERSION/$LEGACY_ASSET"; else LEGACY_URL="https://github.com/$REPO/releases/latest/download/$LEGACY_ASSET"; fi
+    wget -q "$LEGACY_URL" -O "$TMP/package.tar.gz"
+  fi
+else
+  echo "curl or wget is required." >&2
+  exit 1
 fi
-curl -fL -H "Accept: application/octet-stream" -H "User-Agent: ust-installer" "https://api.github.com/repos/$REPO/releases/assets/$ASSET_ID" -o "$TMP/package.tar.gz"
 
 tar -xzf "$TMP/package.tar.gz" -C "$TMP"
 if [ ! -f "$TMP/ust" ] || [ ! -d "$TMP/config" ]; then echo "Downloaded package is missing ust or config/." >&2; exit 1; fi
