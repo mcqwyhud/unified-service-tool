@@ -11,11 +11,11 @@ import (
 	"github.com/mcqwyhud/unified-service-tool/internal/operations"
 )
 
-type Handler struct { purchases *operations.Service }
+type Handler struct { operationsService *operations.Service }
 
-func New(purchases *operations.Service) (*Handler,error) {
- if purchases==nil { return nil,errors.New("workflow service is required") }
- return &Handler{purchases:purchases},nil
+func New(operationsService *operations.Service) (*Handler,error) {
+ if operationsService==nil { return nil,errors.New("workflow service is required") }
+ return &Handler{operationsService:operationsService},nil
 }
 
 
@@ -31,7 +31,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			Operation string `json:"operation"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
-		schema, err := h.purchases.WorkflowSchema(request.ProviderID, request.Operation)
+		schema, err := h.operationsService.WorkflowSchema(request.ProviderID, request.Operation)
 		if err != nil { return nil, err }
 		available := len(schema) > 0 && string(schema) != "null"
 		return map[string]any{
@@ -56,7 +56,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			encoded, _ := json.Marshal(request.Cache); values["cache"] = encoded
 			request.Input, _ = json.Marshal(values)
 		}
-		return h.purchases.CallWorkflow(ctx, request.ProviderID, request.Operation, request.Input)
+		return h.operationsService.CallWorkflow(ctx, request.ProviderID, request.Operation, request.Input)
 	case ToolProviderWorkflow:
 		var request struct {
 			ProviderID string          `json:"provider_id"`
@@ -64,7 +64,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			Input      json.RawMessage `json:"input,omitempty"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
-		return h.purchases.CallComposedWorkflow(ctx, request.ProviderID, request.Workflow, request.Input)
+		return h.operationsService.CallComposedWorkflow(ctx, request.ProviderID, request.Workflow, request.Input)
 	case ToolProviderWorkflowGet:
 		var request struct {
 			ProviderID string `json:"provider_id"`
@@ -72,16 +72,16 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			IdempotencyKey string `json:"idempotency_key"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
-		return h.purchases.GetComposedWorkflow(ctx, request.ProviderID, request.Workflow, request.IdempotencyKey)
+		return h.operationsService.GetComposedWorkflow(ctx, request.ProviderID, request.Workflow, request.IdempotencyKey)
 	case ToolProviderWorkflowSchema:
   var request struct { ProviderID string `json:"provider_id"`; Workflow string `json:"workflow"` }
   if err:=decode(input,&request);err!=nil{return nil,err}
-  schema,err:=h.purchases.ComposedWorkflowSchema(request.ProviderID,request.Workflow);if err!=nil{return nil,err}
+  schema,err:=h.operationsService.ComposedWorkflowSchema(request.ProviderID,request.Workflow);if err!=nil{return nil,err}
   return map[string]any{"provider_id":request.ProviderID,"workflow":request.Workflow,"input_schema":schema,"schema_available":len(schema)>0 && string(schema)!="null"},nil
  case ToolProviderWorkflowDestroy:
   var request struct { ProviderID string `json:"provider_id"`; Workflow string `json:"workflow"`; IdempotencyKey string `json:"idempotency_key"`; Input json.RawMessage `json:"input,omitempty"` }
   if err:=decode(input,&request);err!=nil{return nil,err}
-  return h.purchases.DestroyComposedWorkflow(ctx,request.ProviderID,request.Workflow,request.IdempotencyKey,request.Input)
+  return h.operationsService.DestroyComposedWorkflow(ctx,request.ProviderID,request.Workflow,request.IdempotencyKey,request.Input)
  case ToolProviderWorkflowExecute:
 		var request struct {
 			ProviderID string          `json:"provider_id"`
@@ -90,7 +90,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			Input      json.RawMessage `json:"input,omitempty"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
-		return h.purchases.ExecuteComposedWorkflow(ctx, request.ProviderID, request.Workflow, request.IdempotencyKey, request.Input)
+		return h.operationsService.ExecuteComposedWorkflow(ctx, request.ProviderID, request.Workflow, request.IdempotencyKey, request.Input)
 	case ToolProviderDestroy:
         var request struct {
             ProviderID string `json:"provider_id"`
@@ -99,7 +99,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
             Input json.RawMessage `json:"input,omitempty"`
         }
         if err := decode(input, &request); err != nil { return nil, err }
-        return h.purchases.DestroyWorkflow(ctx, request.ProviderID, request.Operation, request.IdempotencyKey, request.Input)
+        return h.operationsService.DestroyWorkflow(ctx, request.ProviderID, request.Operation, request.IdempotencyKey, request.Input)
     case ToolProviderExecuteGet:
         var request struct {
             ProviderID string `json:"provider_id"`
@@ -107,7 +107,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
             IdempotencyKey string `json:"idempotency_key"`
         }
         if err := decode(input, &request); err != nil { return nil, err }
-        return h.purchases.GetWorkflow(ctx, request.ProviderID, request.Operation, request.IdempotencyKey)
+        return h.operationsService.GetWorkflow(ctx, request.ProviderID, request.Operation, request.IdempotencyKey)
     case ToolProviderExecute:
 		var request struct {
 			ProviderID string          `json:"provider_id"`
@@ -116,7 +116,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			Input json.RawMessage      `json:"input,omitempty"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
-		return h.purchases.ExecuteWorkflow(ctx, request.ProviderID, request.Operation, request.IdempotencyKey, request.Input)
+		return h.operationsService.ExecuteWorkflow(ctx, request.ProviderID, request.Operation, request.IdempotencyKey, request.Input)
 	default:
 		return nil,fmt.Errorf("unknown tool %q",name)
 	}

@@ -74,7 +74,7 @@ func (s *Service) CallWorkflow(ctx context.Context, providerID, operationName st
 
 // CallComposedWorkflow executes a provider-declared multi-step workflow through the
 // generic read-only entry point. Write workflows are rejected by the engine unless a
-// dedicated business service supplies an authorization policy.
+// the caller supplies an authorization policy.
 func (s *Service) CallComposedWorkflow(ctx context.Context, providerID, workflowName string, input json.RawMessage) (json.RawMessage, error) {
 	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(workflowName) == "" {
 		return nil, errors.New("provider_id and workflow are required")
@@ -117,8 +117,7 @@ func (s *Service) GetComposedWorkflow(ctx context.Context, providerID, workflowN
 }
 
 // ExecuteComposedWorkflow executes a provider-declared multi-step composed workflow
-// with a durable idempotency record. The provider validates that exactly one
-// non-destructive write operation is present; all other steps are read-only.
+// with a durable idempotency record. Write steps are never automatically retried.
 func (s *Service) ExecuteComposedWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string, input json.RawMessage) (json.RawMessage, error) {
  return s.executeComposedWorkflow(ctx,providerID,workflowName,idempotencyKey,input,false)
 }
@@ -298,11 +297,19 @@ func (s *Service) executeWorkflow(ctx context.Context, providerID, operationName
 func (s *Service) DestroyWorkflow(ctx context.Context, providerID, operation, key string, input json.RawMessage) (json.RawMessage,error) {
  return s.executeWorkflow(ctx,providerID,operation,key,input,true)
 }
-func (s *Service) GetWorkflow(ctx context.Context, providerID, operation, key string) (ComposedWorkflowStatus,error) {
- if strings.TrimSpace(providerID)=="" || strings.TrimSpace(operation)=="" || strings.TrimSpace(key)=="" { return ComposedWorkflowStatus{},errors.New("provider_id, operation and idempotency_key are required") }
+type OperationStatus struct {
+ ProviderID string `json:"provider_id"`
+ Operation string `json:"operation"`
+ IdempotencyKey string `json:"idempotency_key"`
+ Status string `json:"status"`
+ Result json.RawMessage `json:"result,omitempty"`
+ UpdatedAt time.Time `json:"updated_at"`
+}
+func (s *Service) GetWorkflow(ctx context.Context, providerID, operation, key string) (OperationStatus,error) {
+ if strings.TrimSpace(providerID)=="" || strings.TrimSpace(operation)=="" || strings.TrimSpace(key)=="" {return OperationStatus{},errors.New("provider_id, operation and idempotency_key are required")}
  r,err:=s.store.Get(ctx,"workflow:"+providerID+":"+operation+":"+key)
- if err!=nil { return ComposedWorkflowStatus{},err }
- return ComposedWorkflowStatus{ProviderID:providerID,Workflow:operation,IdempotencyKey:key,Status:r.Status,Result:append(json.RawMessage(nil),r.ResultJSON...),UpdatedAt:r.UpdatedAt},nil
+ if err!=nil{return OperationStatus{},err}
+ return OperationStatus{ProviderID:providerID,Operation:operation,IdempotencyKey:key,Status:r.Status,Result:append(json.RawMessage(nil),r.ResultJSON...),UpdatedAt:r.UpdatedAt},nil
 }
 
 func workflowWriteStarted(err error) bool {

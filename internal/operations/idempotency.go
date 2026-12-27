@@ -11,8 +11,8 @@ import (
 )
 
 var (
-	ErrOperationInProgress = errors.New("purchase with this idempotency key is already in progress")
-	ErrOperationOutcomeUnknown = errors.New("purchase outcome is unknown and must be reconciled")
+	ErrOperationInProgress = errors.New("operation with this idempotency key is already in progress")
+	ErrOperationOutcomeUnknown = errors.New("operation outcome is unknown and must be reconciled")
 	ErrIdempotencyNotFound = errors.New("idempotency record not found")
 )
 
@@ -121,12 +121,3 @@ func (s *memoryStore) Release(ctx context.Context, key, token string) error {
 
 func (s *memoryStore) Close() error { return nil }
 
-func (s *memoryStore) CompleteError(ctx context.Context, key, token, status string, cause error) error {
-	if err := s.Complete(ctx, key, token, status, nil, cause.Error()); err != nil { return err }
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	r := s.records[key]
-	r.CachedError = cause
-	s.records[key] = r
-	return nil
-}
