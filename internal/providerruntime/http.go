@@ -18,7 +18,9 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
+	"sync"
 	"text/template"
 	"time"
 
@@ -34,11 +36,20 @@ var (
 
 type Response struct { StatusCode int; Header http.Header; Body json.RawMessage }
 type RequestOptions struct { Query map[string]string; Path map[string]string; Headers map[string]string }
-type Runtime struct { client *http.Client }
+type Runtime struct {
+	client *http.Client
+	oauthMu sync.Mutex
+	oauthTokens map[string]oauthToken
+}
+
+type oauthToken struct {
+	value string
+	expiresAt time.Time
+}
 
 func New(client *http.Client) *Runtime {
 	if client == nil { client = &http.Client{} }
-	return &Runtime{client: client}
+	return &Runtime{client: client, oauthTokens: map[string]oauthToken{}}
 }
 
 func (r *Runtime) Do(ctx context.Context, cfg providerconfig.Config, operation string, payload any) (Response, error) {
@@ -90,6 +101,12 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 
 	auth := providerconfig.Auth{}
 	if op.AuthProfile != "" { auth = cfg.AuthProfiles[op.AuthProfile] }
+	oauthAccessToken := ""
+	if auth.Type == "oauth2_client_credentials" {
+		token, tokenErr := r.oauthClientCredentialsToken(ctx, cfg, op.AuthProfile, auth)
+		if tokenErr != nil { return Response{}, tokenErr }
+		oauthAccessToken = token
+	}
 	customHeaders := map[string]string{}
 	customForm := map[string]string{}
 	for _, parameter := range auth.Parameters {
@@ -124,6 +141,8 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		if len(auth.Parameters) == 0 { return Response{}, errors.New("custom authentication parameters are not configured") }
 	case "hmac":
 		if auth.Signature == nil || strings.TrimSpace(auth.Values[auth.Signature.SecretField]) == "" { return Response{}, errors.New("credential file is missing the HMAC secret") }
+	case "oauth2_client_credentials":
+		if oauthAccessToken == "" { return Response{}, errors.New("OAuth2 access token could not be acquired") }
 	default:
 		return Response{}, errors.New("unsupported authentication profile")
 	}
@@ -203,6 +222,8 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	case "hmac":
 		for name, value := range customHeaders { req.Header.Set(name, value) }
 		for name, value := range hmacHeaders { req.Header.Set(name, value) }
+	case "oauth2_client_credentials":
+		req.Header.Set("Authorization", "Bearer "+oauthAccessToken)
 	}
 
 	client := *r.client
@@ -373,4 +394,80 @@ func signConfiguredHMAC(config *providerconfig.AuthSignature, method string, tar
 	case "base64": return base64.StdEncoding.EncodeToString(sum), nil
 	default: return "", fmt.Errorf("unsupported HMAC encoding %q", config.Encoding)
 	}
+}
+
+
+func (r *Runtime) oauthClientCredentialsToken(ctx context.Context, cfg providerconfig.Config, profileName string, auth providerconfig.Auth) (string, error) {
+	config := auth.OAuth2
+	if config == nil { return "", errors.New("OAuth2 configuration is missing") }
+	key := cfg.Provider.ID + ":" + profileName + ":" + config.TokenURL
+	r.oauthMu.Lock()
+	defer r.oauthMu.Unlock()
+	if r.oauthTokens == nil { r.oauthTokens = map[string]oauthToken{} }
+	now := time.Now()
+	if cached, ok := r.oauthTokens[key]; ok && now.Before(cached.expiresAt) { return cached.value, nil }
+
+	tokenURL, err := url.Parse(config.TokenURL)
+	if err != nil || !sameHostAllowed(tokenURL, cfg.API.AllowedHosts) { return "", errors.New("OAuth2 token endpoint is not allowed") }
+	clientID := auth.Values[config.ClientIDField]
+	clientSecret := auth.Values[config.ClientSecretField]
+	if strings.TrimSpace(clientID) == "" || strings.TrimSpace(clientSecret) == "" { return "", errors.New("credential file is missing OAuth2 client credentials") }
+	form := url.Values{}
+	form.Set("grant_type", "client_credentials")
+	if config.ScopeField != "" {
+		scope := auth.Values[config.ScopeField]
+		if scope != "" { form.Set("scope", scope) }
+	}
+	for parameter, fieldName := range config.RequestParameters {
+		value := auth.Values[fieldName]
+		if strings.TrimSpace(value) == "" { return "", fmt.Errorf("credential file is missing OAuth2 request field %q", fieldName) }
+		form.Set(parameter, value)
+	}
+	authMethod := config.TokenAuthMethod
+	if authMethod == "" { authMethod = "client_secret_post" }
+	if authMethod == "client_secret_post" {
+		form.Set("client_id", clientID)
+		form.Set("client_secret", clientSecret)
+	}
+	requestCtx, cancel := context.WithTimeout(ctx, time.Duration(cfg.API.Timeout))
+	defer cancel()
+	req, err := http.NewRequestWithContext(requestCtx, http.MethodPost, tokenURL.String(), strings.NewReader(form.Encode()))
+	if err != nil { return "", errors.New("could not create OAuth2 token request") }
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+	if authMethod == "client_secret_basic" { req.SetBasicAuth(clientID, clientSecret) }
+	client := *r.client
+	client.Timeout = time.Duration(cfg.API.Timeout)
+	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if len(via) >= 3 || !sameHostAllowed(next.URL, cfg.API.AllowedHosts) { return errors.New("OAuth2 token redirect target host is not allowed") }
+		return http.ErrUseLastResponse
+	}
+	response, err := client.Do(req)
+	if err != nil { return "", errors.New("OAuth2 token endpoint request failed") }
+	defer response.Body.Close()
+	data, readErr := io.ReadAll(io.LimitReader(response.Body, (1<<20)+1))
+	if readErr != nil || len(data) > 1<<20 { return "", errors.New("OAuth2 token response could not be read within the size limit") }
+	if response.StatusCode < 200 || response.StatusCode > 299 {
+		detail := providerErrorDetail(data)
+		if detail != "" { return "", fmt.Errorf("OAuth2 token endpoint returned HTTP %d: %s", response.StatusCode, detail) }
+		return "", fmt.Errorf("OAuth2 token endpoint returned HTTP %d", response.StatusCode)
+	}
+	var decoded any
+	if err := json.Unmarshal(data, &decoded); err != nil { return "", errors.New("OAuth2 token response is not valid JSON") }
+	value, ok := responseField(decoded, config.AccessTokenPath)
+	token, stringOK := value.(string)
+	if !ok || !stringOK || strings.TrimSpace(token) == "" { return "", fmt.Errorf("OAuth2 access token field %q is missing or invalid", config.AccessTokenPath) }
+	ttl := time.Hour
+	if config.ExpiresInPath != "" {
+		if raw, exists := responseField(decoded, config.ExpiresInPath); exists {
+			switch typed := raw.(type) {
+			case float64: if typed > 0 { ttl = time.Duration(typed * float64(time.Second)) }
+			case string: if seconds, parseErr := strconv.ParseFloat(typed, 64); parseErr == nil && seconds > 0 { ttl = time.Duration(seconds * float64(time.Second)) }
+			}
+		}
+	}
+	buffer := 30 * time.Second
+	if ttl <= buffer { buffer = ttl / 10 }
+	r.oauthTokens[key] = oauthToken{value: token, expiresAt: time.Now().Add(ttl-buffer)}
+	return token, nil
 }
