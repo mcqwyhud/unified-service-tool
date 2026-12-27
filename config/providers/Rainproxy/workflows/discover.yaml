@@ -1,9 +1,26 @@
+input_schema:
+  type: object
+  title: Discover 参数
+  properties:
+    parameters:
+      type: object
+      title: 查询参数
+      properties:
+        days:
+          type: integer
+          title: 使用天数
+          minimum: 1
+      required: [days]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
 effect: read
 method: GET
 path: /isp/pools
 query_mapping:
   days: input.parameters.days
 response_collection_path: isps
+response_collection_name: offers
 response_item_mapping:
   id: pool
   product_id: pool
