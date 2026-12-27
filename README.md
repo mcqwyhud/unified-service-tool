@@ -57,28 +57,13 @@ Linux / macOS（需要 curl 和 Python 3）：
 curl --retry 3 --retry-delay 2 -fsSL "https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.sh?ref=main" | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["content"]).decode(),end="")' | sh
 ```
 
-Windows CMD（需要 curl.exe 和 Windows PowerShell 5.1 或更新版本）：
-
-```cmd
-curl.exe --retry 3 --retry-delay 2 -fsSL "https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.cmd" -o "%TEMP%\ust-install.cmd" && call "%TEMP%\ust-install.cmd"
-```
-
-也可以先下载 `install.cmd`，再在 CMD 中运行它。脚本会下载并调用同仓库的 `install.ps1`，安装逻辑、Release 获取和 SHA-256 校验均由 PowerShell 脚本统一完成。可向脚本传递 PowerShell 安装参数，例如：
-
-```cmd
-call install.cmd -Version 1.0.7 -InstallDir "D:\Tools\ust"
-```
-
-Windows PowerShell：
+Windows（CMD 和 PowerShell 使用同一条命令；需要 curl.exe 和 Windows PowerShell 5.1 或更新版本）：
 
 ```powershell
-$script = Invoke-RestMethod -Uri "https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.ps1?ref=main"
-$installer = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($script.content))
-Invoke-Expression $installer
+curl.exe --retry 3 --retry-delay 2 -fsSL "https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.ps1" | powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command -
 ```
 
-安装脚本通过 GitHub API 匿名获取公开 Release 信息和安装包，无需登录或配置 GitHub Token。Windows CMD 入口只是启动器，不另行实现下载或安装逻辑。
-
+以上命令在 Windows CMD 和 PowerShell 中均可原样执行。安装脚本通过 GitHub API 匿名获取公开 Release 信息和对应平台安装包，校验 SHA-256，并保留已有配置、凭证和运行数据；无需登录或配置 GitHub Token。需要指定版本或安装目录时，可下载 `install.ps1` 后通过 PowerShell 参数运行。
 ## CLI
 
 ```sh
