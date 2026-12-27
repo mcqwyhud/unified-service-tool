@@ -158,41 +158,21 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
 	if len(input) > 0 {
 		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode operation %s input: %w", operationName, err) }
 	}
-	if operationName != "purchase" {
-		if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
-			return nil, fmt.Errorf("validate operation %s input: %w", operationName, err)
-		}
-	}
-	if operationName == "discover" {
-		return p.CallWorkflow(ctx, operationName, input)
-	}
-	if operationName == "resource_get" {
-		values, ok := inputValue.(map[string]any)
-		if !ok { return nil, errors.New("resource_get workflow input must be an object") }
-		resourceID, ok := values["resource_id"].(string)
-		if !ok || strings.TrimSpace(resourceID) == "" { return nil, errors.New("resource_get workflow input requires resource_id") }
-		resource, err := p.GetResource(ctx, resourceID)
-		if err != nil { return nil, err }
-		encoded, err := json.Marshal(resource)
-		if err != nil { return nil, err }
-		return encoded, nil
+	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
+		return nil, fmt.Errorf("validate operation %s input: %w", operationName, err)
 	}
 	source := map[string]any{"input": inputValue}
 	if object, ok := inputValue.(map[string]any); ok {
 		for key, value := range object { source[key] = value }
 	}
-	var query map[string]string
-	var err error
-	if operationName != "purchase" {
-		query, err = queryParameters(operation, source)
-		if err != nil { return nil, err }
-	}
+	query, err := queryParameters(operation, source)
+	if err != nil { return nil, err }
 	pathValues, err := pathParameters(operation, source)
 	if err != nil { return nil, err }
 	headers, err := headerParameters(operation, source)
 	if err != nil { return nil, err }
 	var payload any
-	if operationName == "purchase" || operation.QueryParameter != "" || operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
+	if operation.QueryParameter != "" || operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
 		payload, err = requestPayloadWithConfig(p.config, operation, source)
 		if err != nil { return nil, err }
 	}
@@ -223,19 +203,9 @@ func (p *Provider) CallBusinessWorkflow(ctx context.Context, name string, input 
 	return encoded, nil
 }
 
-func reservedBusinessOperation(name string) bool {
-	switch name {
-	case "purchase", "renew", "renew_batch", "release", "resource_get":
-		return true
-	default:
-		return false
-	}
-}
-
 // ValidateBusinessWorkflow checks that a generic write workflow has exactly one
-// non-destructive write step and does not invoke reserved lifecycle operations.
+// non-destructive write step. Operation names have no special meaning.
 func (p *Provider) ValidateBusinessWorkflow(name string, input json.RawMessage) error {
-	if reservedBusinessOperation(name) { return fmt.Errorf("business workflow %q requires a dedicated business entry", name) }
 	definition, ok := p.config.Workflows[name]
 	if !ok { return fmt.Errorf("provider %s does not define business workflow %q", p.ID(), name) }
 	if len(input) > 0 && !json.Valid(input) { return errors.New("business workflow input must be valid JSON") }
@@ -244,7 +214,6 @@ func (p *Provider) ValidateBusinessWorkflow(name string, input json.RawMessage) 
 	for _, step := range definition.Steps {
 		operation, exists := p.config.Operations[step.Operation]
 		if !exists { return fmt.Errorf("business workflow %s references unknown operation %q", name, step.Operation) }
-		if reservedBusinessOperation(step.Operation) { return fmt.Errorf("business workflow %s cannot invoke reserved operation %q", name, step.Operation) }
 		if operation.Effect == "destructive" { return fmt.Errorf("business workflow %s cannot invoke destructive operation %q", name, step.Operation) }
 		if operation.Effect == "write" {
 			writeSteps++
@@ -255,14 +224,14 @@ func (p *Provider) ValidateBusinessWorkflow(name string, input json.RawMessage) 
 	return nil
 }
 
-// ExecuteBusinessWorkflow runs one generic non-destructive business write under
-// durable idempotency in the application service. It never runs purchase/renew/release.
+// ExecuteBusinessWorkflow runs one generic non-destructive write under
+// durable idempotency in the application service.
 func (p *Provider) ExecuteBusinessWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
 	if err := p.ValidateBusinessWorkflow(name, input); err != nil { return nil, err }
 	definition := p.config.Workflows[name]
 	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{Authorize: func(operation, effect string) error {
 		if effect == "read" { return nil }
-		if effect == "write" && !reservedBusinessOperation(operation) { return nil }
+		if effect == "write" { return nil }
 		return fmt.Errorf("business workflow cannot execute operation %q with effect %q", operation, effect)
 	}})
 	if err != nil { return nil, err }
