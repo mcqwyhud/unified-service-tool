@@ -31,7 +31,7 @@
 
 ## 重要字段语义
 
-- discover 的 `data.results[].country_code` 在静态住宅价格接口中实际是供应商地区标识，例如 `newyork`、`losangeles`，并非 ISO 3166-1 alpha-2 国家代码。UST 将其映射到 `attributes.region_code`，不能写入 `attributes.country_code`。
+- discover 的 `data.results[].country_code` 在静态住宅价格接口中实际是供应商地区标识，例如 `newyork`、`losangeles`，并非 ISO 3166-1 alpha-2 国家代码。UST 将其保留为 `region_code`，不能写入 `country_code`；完整目录组合工作流将地区代码和地区名称同时纳入 SKU 规格，即使该地区当前只有一个值也保留在 SKU。已知国家代码/英文国家名配置中文展示映射，未命中的城市 slug 保留原始值。
 - discover 的 `country_name` 在该接口示例中同样是地区/城市名称，映射到 `attributes.region_name`。
 - 因此，转换为总控 SKU 时必须保留 region_code；如果没有独立 ISO 国家代码，countryCode 保持待补充，SKU 不得自动启用。
 - `per_proxy_price` 是单 IP 价格，官方说明在启用 UDP 时该价格已包含 UDP 费用；不要再次叠加 UDP 价格。
