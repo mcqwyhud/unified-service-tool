@@ -42,7 +42,7 @@ func CredentialRequirements(configDir, providerID, profileName string) (string, 
 		fields = []string{"access_key_id", "access_key_secret"}
 	case "headers":
 		fields = []string{"headers"}
-	case "custom":
+	case "custom", "hmac":
 		for _, field := range auth.Fields { fields = append(fields, field.Name) }
 	default:
 		return "", nil, errors.New("unsupported provider authentication type")
@@ -187,7 +187,7 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 		if value, ok := values["access_key_secret"]; ok {
 			current.AccessKeySecret, err = credentialString(value, "access_key_secret")
 		}
-	case "custom":
+	case "custom", "hmac":
 		if current.Values == nil { current.Values = map[string]string{} }
 		for _, field := range authProfile.Fields {
 			if raw, ok := values[field.Name]; ok {
@@ -228,7 +228,7 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 		case "basic", "alibaba_rpc":
 			// Multi-field credentials may be saved incrementally. providers list
 			// reports partial configuration until every required field is present.
-		case "custom":
+		case "custom", "hmac":
 			// Provider-defined fields may be saved incrementally; required fields
 			// are reflected in providers list until all are configured.
 		case "headers":
