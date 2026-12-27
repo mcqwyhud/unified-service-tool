@@ -61,11 +61,11 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 		for _,category:=range p.config.Provider.Categories { if category==request.Category { allowed=true; break } }
 		if !allowed { return nil,nil }
 	}
+	if _,ok:=p.config.Operations["discover"]; !ok { return nil,errors.New("provider does not define discover operation") }
 	if mode == purchase.CachePrefer {
 		var cached []purchase.Offer
 		if ok, readErr := p.readCache(key, "purchase-discover", &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
 	}
-	if _,ok:=p.config.Operations["discover"]; !ok { return nil,errors.New("provider does not define discover operation") }
 	operation:=p.config.Operations["discover"]
 	source:=map[string]any{"request":request}
 	query,err:=queryParameters(operation,source); if err!=nil{return nil,err}
