@@ -52,8 +52,9 @@ func TestProviderDefinedCredentialFields(t *testing.T) {
 	}); err == nil { t.Fatal("expected undefined header to be rejected") }
 	missingRoot := t.TempDir()
 	missingDir := filepath.Join(missingRoot, "providers", "onesproxy-static")
-	if err := os.MkdirAll(missingDir, 0700); err != nil { t.Fatal(err) }
+	if err := os.MkdirAll(filepath.Join(missingDir, "workflows"), 0700); err != nil { t.Fatal(err) }
 	if err := os.WriteFile(filepath.Join(missingDir, "provider.yaml"), []byte(credentialFieldsProviderYAML), 0600); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(filepath.Join(missingDir, "workflows", "discover.yaml"), []byte("effect: read\nmethod: GET\npath: /discover\n"), 0600); err != nil { t.Fatal(err) }
 	if _, err := SaveCredentials(missingRoot, "onesproxy-static", "main", map[string]any{
 		"headers": map[string]any{"Userid": "user-2"},
 	}); err != nil { t.Fatalf("partial required headers should be saved incrementally: %v", err) }
