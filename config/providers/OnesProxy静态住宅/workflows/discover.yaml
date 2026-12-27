@@ -67,6 +67,9 @@ response_item_defaults:
   attributes.region_name.label: 供应商地区名称
   attributes.region_name.type: string
   attributes.proxy_format.label: 代理格式
+  attributes.term_days.label: 使用天数
+  attributes.term_days.type: number
+  attributes.term_days.unit: day
   attributes.proxy_format.type: string
   attributes.setup_fee.label: 安装费
   attributes.setup_fee.type: number
