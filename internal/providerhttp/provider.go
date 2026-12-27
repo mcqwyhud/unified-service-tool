@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strings"
 
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
@@ -151,6 +152,20 @@ func (p *Provider) OperationEffect(operationName string) (string, error) {
 // RunOperation executes one configured API operation for the generic workflow engine.
 // Authorization is performed by the workflow caller before this method is invoked.
 func (p *Provider) RunOperation(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
+	if operationName == "discover" {
+		return p.CallWorkflow(ctx, operationName, input)
+	}
+	if operationName == "resource_get" {
+		var values map[string]any
+		if err := json.Unmarshal(input, &values); err != nil { return nil, fmt.Errorf("decode resource_get workflow input: %w", err) }
+		resourceID, ok := values["resource_id"].(string)
+		if !ok || strings.TrimSpace(resourceID) == "" { return nil, errors.New("resource_get workflow input requires resource_id") }
+		resource, err := p.GetResource(ctx, resourceID)
+		if err != nil { return nil, err }
+		encoded, err := json.Marshal(resource)
+		if err != nil { return nil, err }
+		return encoded, nil
+	}
 	operation, ok := p.config.Operations[operationName]
 	if !ok { return nil, fmt.Errorf("provider %s does not define operation %q", p.ID(), operationName) }
 	var inputValue any = map[string]any{}
