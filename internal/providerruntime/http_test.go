@@ -2,6 +2,9 @@ package providerruntime
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -150,5 +153,37 @@ func TestRuntimeInjectsProviderDefinedCustomAuthFields(t *testing.T) {
 		},
 	}
 	op := cfg.Operations["discover"]; op.AuthProfile="custom"; cfg.Operations["discover"]=op
+	if _, err := New(nil).Do(context.Background(), cfg, "discover", nil); err != nil { t.Fatal(err) }
+}
+
+
+func TestRuntimeCreatesConfigurableHMACSignature(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mac := hmac.New(sha256.New, []byte("client-secret"))
+		_, _ = mac.Write([]byte("GET|/products||client-42"))
+		expected := "HMAC " + hex.EncodeToString(mac.Sum(nil))
+		if got := r.Header.Get("Authorization"); got != expected { t.Errorf("unexpected HMAC signature: got %q want %q", got, expected) }
+		if got := r.Header.Get("X-Client-ID"); got != "client-42" { t.Errorf("unexpected client id header %q", got) }
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+	cfg := testConfig(server.URL)
+	cfg.AuthProfiles = map[string]providerconfig.Auth{
+		"signed": {
+			Type:"hmac",CredentialRef:"main",
+			Fields:[]providerconfig.CredentialField{
+				{Name:"client_id",Label:"Client ID",Type:"string",Required:true},
+				{Name:"client_secret",Label:"Client Secret",Type:"secret",Required:true},
+			},
+			Values:map[string]string{"client_id":"client-42","client_secret":"client-secret"},
+			Parameters:[]providerconfig.AuthParameter{{Field:"client_id",Location:"header",Name:"X-Client-ID"}},
+			Signature:&providerconfig.AuthSignature{
+				Algorithm:"hmac-sha256",SecretField:"client_secret",
+				MessageTemplate:"{{.method}}|{{.path}}|{{.query}}|{{.credentials.client_id}}",
+				OutputLocation:"header",OutputName:"Authorization",Encoding:"hex",Prefix:"HMAC ",
+			},
+		},
+	}
+	op := cfg.Operations["discover"]; op.AuthProfile="signed"; cfg.Operations["discover"]=op
 	if _, err := New(nil).Do(context.Background(), cfg, "discover", nil); err != nil { t.Fatal(err) }
 }
