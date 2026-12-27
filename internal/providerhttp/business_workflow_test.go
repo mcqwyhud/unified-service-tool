@@ -161,3 +161,30 @@ func newBusinessWorkflowTestProvider(t *testing.T, baseURL string, definition wo
 	if err != nil { t.Fatal(err) }
 	return provider
 }
+
+func TestWorkflowOperationNamesHaveNoBusinessSemantics(t *testing.T) {
+    calls := 0
+    server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        calls++
+        w.Header().Set("Content-Type", "application/json")
+        _, _ = w.Write([]byte(`{"id":"item-1"}`))
+    }))
+    defer server.Close()
+    cfg := providerconfig.Config{
+        SchemaVersion: "1",
+        Provider: providerconfig.Provider{ID: "demo", Name: "Demo"},
+        API: providerconfig.API{BaseURL: server.URL, AllowedHosts: []string{"127.0.0.1"}, Timeout: providerconfig.Duration(5_000_000_000)},
+        Operations: map[string]providerconfig.Operation{
+            "purchase": {Effect: "write", Method: "POST", Path: "/items", ResponseMapping: map[string]string{"id":"id"}},
+        },
+        Workflows: map[string]workflow.Definition{
+            "purchase": {Version:"1", Steps: []workflow.Step{{ID:"submit", Operation:"purchase"}}, Output:"{{steps.submit.id}}"},
+        },
+    }
+    p, err := New(cfg, providerruntime.New(server.Client()))
+    if err != nil { t.Fatal(err) }
+    if err := p.ValidateBusinessWorkflow("purchase", json.RawMessage(`{}`)); err != nil { t.Fatal(err) }
+    result, err := p.ExecuteBusinessWorkflow(context.Background(), "purchase", json.RawMessage(`{}`))
+    if err != nil { t.Fatal(err) }
+    if string(result) != `"item-1"` || calls != 1 { t.Fatalf("result=%s calls=%d", result, calls) }
+}
