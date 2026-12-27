@@ -225,80 +225,74 @@ func applyFieldMetadataJSON(body []byte, metadata map[string]providerconfig.Fiel
 	if len(metadata)==0 { return body,nil }
 	var root any
 	if err:=json.Unmarshal(body,&root); err!=nil { return nil,err }
-	for path, field := range metadata { applyFieldMetadata(root,path,field) }
+	for path, field := range metadata {
+		parts := strings.Split(path, ".")
+		if len(parts)==0 { continue }
+		fieldName := parts[len(parts)-1]
+		section := "attributes"
+		ownerPath := parts[:len(parts)-1]
+		if len(parts)>=2 && (parts[len(parts)-2]=="attributes" || parts[len(parts)-2]=="specs") {
+			section = parts[len(parts)-2]
+			ownerPath = parts[:len(parts)-2]
+		} else if field.Placement=="sku_spec" {
+			section = "specs"
+		}
+		applyFieldMetadataToOwners(root, ownerPath, fieldName, section, field)
+	}
 	return json.Marshal(root)
 }
 
-// applyFieldMetadata annotates an existing structured field while preserving its raw value.
-func applyFieldMetadata(source any, path string, metadata providerconfig.FieldMetadata) {
-	parts := strings.Split(path, ".")
-	applyFieldMetadataAt(source, parts, metadata)
+func applyFieldMetadataToOwners(source any, ownerPath []string, fieldName, section string, metadata providerconfig.FieldMetadata) {
+	if len(ownerPath)==0 {
+		attachFieldMetadata(source, fieldName, section, metadata)
+		return
+	}
+	part:=ownerPath[0]
+	iterate:=strings.HasSuffix(part,"[]")
+	key:=strings.TrimSuffix(part,"[]")
+	object,ok:=source.(map[string]any); if !ok { return }
+	value,exists:=object[key]; if !exists { return }
+	if iterate {
+		items,ok:=value.([]any); if !ok { return }
+		for _,item:=range items { applyFieldMetadataToOwners(item,ownerPath[1:],fieldName,section,metadata) }
+		return
+	}
+	applyFieldMetadataToOwners(value,ownerPath[1:],fieldName,section,metadata)
 }
 
-func applyFieldMetadataAt(source any, parts []string, metadata providerconfig.FieldMetadata) {
-	if len(parts)==0 { return }
-	part := parts[0]
-	iterate := strings.HasSuffix(part, "[]")
-	key := strings.TrimSuffix(part, "[]")
-	object, ok := source.(map[string]any)
-	if !ok { return }
-	value, exists := object[key]
-	if !exists { return }
-	if iterate {
-		items, ok := value.([]any)
-		if !ok { return }
-		for _, item := range items { applyFieldMetadataAt(item, parts[1:], metadata) }
-		return
-	}
-	if len(parts)>1 {
-		applyFieldMetadataAt(value, parts[1:], metadata)
-		return
-	}
-	field, structured := value.(map[string]any)
-	var raw any
-	if structured {
-		var exists bool
-		raw, exists = field["value"]
-		if !exists { return }
-	} else {
-		// Scalar fields keep their original shape; their metadata is stored separately.
-		field = map[string]any{}
-		fieldMetadata, ok := object["_field_metadata"].(map[string]any)
-		if !ok { fieldMetadata = map[string]any{}; object["_field_metadata"] = fieldMetadata }
-		fieldMetadata[key] = field
-		raw = value
-	}
-	field["label"] = metadata.Label
-	field["type"] = metadata.Type
-	if metadata.Unit != "" { field["unit"] = metadata.Unit }
-	if metadata.Placement != "" { field["placement"] = metadata.Placement }
-	if metadata.Normalization != "" { field["normalization"] = metadata.Normalization }
-	if items, isArray := raw.([]any); isArray {
-		displayValues := make([]any, len(items))
-		standardValues := make([]any, len(items))
-		foundAny := false
-		for i, item := range items {
-			displayValues[i], standardValues[i] = item, item
-			if rawKey, valid := displayLabelKey(item); valid {
-				if mapped, found := metadata.Values[rawKey]; found {
-					displayValues[i] = mapped.Label
-					if mapped.StandardValue != nil { standardValues[i] = mapped.StandardValue }
-					foundAny = true
+func attachFieldMetadata(owner any, fieldName, section string, metadata providerconfig.FieldMetadata) {
+	object,ok:=owner.(map[string]any); if !ok { return }
+	display,ok:=object["_display"].(map[string]any)
+	if !ok { display=map[string]any{}; object["_display"]=display }
+	fields,ok:=display[section].(map[string]any)
+	if !ok { fields=map[string]any{}; display[section]=fields }
+	raw:=any(nil)
+	if source,ok:=object[section].(map[string]any); ok { raw=source[fieldName] } else if section=="specs" { if source,ok:=object["specs"].(map[string]any); ok { raw=source[fieldName] } } else if section=="attributes" { if source,ok:=object["attributes"].(map[string]any); ok { raw=source[fieldName] } }
+	if wrapper,ok:=raw.(map[string]any); ok { if value,exists:=wrapper["value"]; exists { raw=value } }
+	entry:=map[string]any{"label":metadata.Label,"type":metadata.Type}
+	if metadata.Unit!="" { entry["unit"]=metadata.Unit }
+	if metadata.Placement!="" { entry["placement"]=metadata.Placement }
+	if metadata.Normalization!="" { entry["normalization"]=metadata.Normalization }
+	if items,ok:=raw.([]any); ok {
+		displays:=make([]any,len(items)); standards:=make([]any,len(items))
+		for i,item:=range items {
+			displays[i],standards[i]=item,item
+			if key,valid:=displayLabelKey(item); valid {
+				if mapped,found:=metadata.Values[key]; found {
+					displays[i]=mapped.Label
+					if mapped.StandardValue!=nil { standards[i]=mapped.StandardValue }
 				}
 			}
 		}
-		if foundAny {
-			field["display_values"] = displayValues
-			field["standard_values"] = standardValues
-		}
-		return
-	}
-	if rawKey, valid := displayLabelKey(raw); valid {
-		if mapped, found := metadata.Values[rawKey]; found {
-			field["display_value"] = mapped.Label
-			if mapped.StandardValue != nil { field["standard_value"] = mapped.StandardValue }
+		entry["display_values"]=displays
+		entry["standard_values"]=standards
+	} else if key,valid:=displayLabelKey(raw); valid {
+		if mapped,found:=metadata.Values[key]; found {
+			entry["display_value"]=mapped.Label
+			if mapped.StandardValue!=nil { entry["standard_value"]=mapped.StandardValue }
 		}
 	}
+	fields[fieldName]=entry
 }
 
 // buildFieldDisplay creates display-only metadata without changing the source value.
