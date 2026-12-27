@@ -430,6 +430,33 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "id": "provider.workflow",
+      "description": "执行供应商配置的多步骤只读业务工作流。",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workflow": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "provider_id",
+          "workflow"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }
