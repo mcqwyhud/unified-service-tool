@@ -229,22 +229,26 @@ func applyFieldMetadataJSON(body []byte, metadata map[string]providerconfig.Fiel
 		parts := strings.Split(path, ".")
 		if len(parts)==0 { continue }
 		fieldName := parts[len(parts)-1]
-		section := "attributes"
+		rawSection := ""
 		ownerPath := parts[:len(parts)-1]
 		if len(parts)>=2 && (parts[len(parts)-2]=="attributes" || parts[len(parts)-2]=="specs") {
-			section = parts[len(parts)-2]
+			rawSection = parts[len(parts)-2]
 			ownerPath = parts[:len(parts)-2]
-		} else if field.Placement=="sku_spec" {
-			section = "specs"
 		}
-		applyFieldMetadataToOwners(root, ownerPath, fieldName, section, field)
+		displaySection := rawSection
+		switch field.Placement {
+		case "sku_spec": displaySection = "specs"
+		case "product_attribute", "resource_attribute": displaySection = "attributes"
+		}
+		if displaySection=="" { displaySection = "attributes" }
+		applyFieldMetadataToOwners(root, ownerPath, fieldName, displaySection, rawSection, field)
 	}
 	return json.Marshal(root)
 }
 
-func applyFieldMetadataToOwners(source any, ownerPath []string, fieldName, section string, metadata providerconfig.FieldMetadata) {
+func applyFieldMetadataToOwners(source any, ownerPath []string, fieldName, displaySection, rawSection string, metadata providerconfig.FieldMetadata) {
 	if len(ownerPath)==0 {
-		attachFieldMetadata(source, fieldName, section, metadata)
+		attachFieldMetadata(source, fieldName, displaySection, rawSection, metadata)
 		return
 	}
 	part:=ownerPath[0]
@@ -254,21 +258,21 @@ func applyFieldMetadataToOwners(source any, ownerPath []string, fieldName, secti
 	value,exists:=object[key]; if !exists { return }
 	if iterate {
 		items,ok:=value.([]any); if !ok { return }
-		for _,item:=range items { applyFieldMetadataToOwners(item,ownerPath[1:],fieldName,section,metadata) }
+		for _,item:=range items { applyFieldMetadataToOwners(item,ownerPath[1:],fieldName,displaySection,rawSection,metadata) }
 		return
 	}
-	applyFieldMetadataToOwners(value,ownerPath[1:],fieldName,section,metadata)
+	applyFieldMetadataToOwners(value,ownerPath[1:],fieldName,displaySection,rawSection,metadata)
 }
 
-func attachFieldMetadata(owner any, fieldName, section string, metadata providerconfig.FieldMetadata) {
+func attachFieldMetadata(owner any, fieldName, displaySection, rawSection string, metadata providerconfig.FieldMetadata) {
 	object,ok:=owner.(map[string]any); if !ok { return }
 	display,ok:=object["_display"].(map[string]any)
 	if !ok { display=map[string]any{}; object["_display"]=display }
-	fields,ok:=display[section].(map[string]any)
-	if !ok { fields=map[string]any{}; display[section]=fields }
+	fields,ok:=display[displaySection].(map[string]any)
+	if !ok { fields=map[string]any{}; display[displaySection]=fields }
 	raw:=any(nil)
-	if source,ok:=object[section].(map[string]any); ok {
-		raw=source[fieldName]
+	if rawSection!="" {
+		if source,ok:=object[rawSection].(map[string]any); ok { raw=source[fieldName] }
 	} else {
 		raw=object[fieldName]
 	}
