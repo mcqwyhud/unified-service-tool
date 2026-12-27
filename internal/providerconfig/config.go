@@ -173,21 +173,10 @@ type PaginationConfig struct {
 	MaxTotalResponseBytes int64 `yaml:"max_total_response_bytes"`
 }
 
-// FieldValueMetadata defines a provider value's stable normalized value and localized label.
-type FieldValueMetadata struct {
-	Label string `yaml:"label"`
-	StandardValue any `yaml:"standard_value,omitempty"`
-}
-
-// FieldMetadata describes a field without replacing its original value.
-type FieldMetadata struct {
-	Label string `yaml:"label"`
-	Type string `yaml:"type"`
-	Unit string `yaml:"unit,omitempty"`
-	Placement string `yaml:"placement,omitempty"`
-	Normalization string `yaml:"normalization,omitempty"`
-	Values map[string]FieldValueMetadata `yaml:"values,omitempty"`
-}
+// Field metadata is shared with composed workflows so both operation and final
+// catalog outputs use one provider-neutral YAML contract.
+type FieldValueMetadata = workflow.FieldValueMetadata
+type FieldMetadata = workflow.FieldMetadata
 
 type Operation struct {
 	Effect string `yaml:"effect"`
