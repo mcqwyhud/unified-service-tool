@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
@@ -67,12 +66,10 @@ func New(options Options) (*Client, error) {
 	configs, err := providerconfig.LoadDirectory(configDir)
 	if err != nil { return nil, err }
 	if len(configs) == 0 { return nil, errors.New("no provider configurations are installed") }
-	registry, err := catalog.LoadRegistry(filepath.Join(configDir, "capabilities"))
-	if err != nil { return nil, err }
 	if strings.TrimSpace(options.CacheDir) == "" { options.CacheDir = filepath.Join(filepath.Dir(configDir), "data", "cache") }
 	providers := make([]purchase.Provider, 0, len(configs))
 	for _, cfg := range configs {
-		provider, createErr := providerhttp.New(cfg, providerruntime.New(options.HTTPClient), providerhttp.Options{Registry:registry, CacheDir:options.CacheDir})
+		provider, createErr := providerhttp.New(cfg, providerruntime.New(options.HTTPClient), providerhttp.Options{CacheDir:options.CacheDir})
 		if createErr != nil { return nil, createErr }
 		providers = append(providers, provider)
 	}

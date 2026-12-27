@@ -47,8 +47,6 @@ type Config struct {
 type Provider struct {
 	ID string `yaml:"id"`
 	Name string `yaml:"name"`
-	Categories []string `yaml:"categories,omitempty"`
-	MaxQuantity int `yaml:"max_quantity,omitempty"`
 }
 
 type API struct {
@@ -139,11 +137,7 @@ type Operation struct {
 	ResponseCollectionName string `yaml:"response_collection_name,omitempty"`
 	ResponseItemMapping map[string]string `yaml:"response_item_mapping,omitempty"`
 	ResponseItemDefaults map[string]any `yaml:"response_item_defaults,omitempty"`
-	ResponseResourcesPath string `yaml:"response_resources_path,omitempty"`
-	ResponseResourceMapping map[string]string `yaml:"response_resource_mapping,omitempty"`
-	ResponseResourceDefaults map[string]any `yaml:"response_resource_defaults,omitempty"`
-	Enrichments []Enrichment `yaml:"enrichments,omitempty"`
-	OfferEnrichments []OfferEnrichment `yaml:"offer_enrichments,omitempty"`
+	ResponseEnrichments []Enrichment `yaml:"response_enrichments,omitempty"`
 	AllowedQueryParameters []string `yaml:"-"`
 }
 
@@ -168,9 +162,6 @@ func (c Config) Validate() error {
 	if c.SchemaVersion!="1" { return fmt.Errorf("unsupported schema_version %q",c.SchemaVersion) }
 	if !idPattern.MatchString(c.Provider.ID) { return errors.New("provider.id must be a lowercase slug") }
 	if strings.TrimSpace(c.Provider.Name)=="" { return errors.New("provider.name is required") }
-	if c.Provider.MaxQuantity<0 { return errors.New("provider.max_quantity must not be negative") }
-	seenCategories:=map[string]struct{}{}
-	for _,category:=range c.Provider.Categories { if strings.TrimSpace(category)=="" { return errors.New("provider.categories must not contain empty values") }; if _,exists:=seenCategories[category]; exists { return fmt.Errorf("duplicate provider category %q",category) }; seenCategories[category]=struct{}{} }
 	if time.Duration(c.API.Timeout)<=0 || time.Duration(c.API.Timeout)>2*time.Minute { return errors.New("api.timeout must be between 1ns and 2m") }
 	base,err:=url.Parse(c.API.BaseURL)
 	if err!=nil || base.Host=="" || base.User!=nil || base.RawQuery!="" || base.Fragment!="" { return errors.New("api.base_url must be an absolute URL without credentials, query, or fragment") }

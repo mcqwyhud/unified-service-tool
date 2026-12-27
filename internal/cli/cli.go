@@ -11,7 +11,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
@@ -71,15 +70,9 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		if commandArgs[1] == "list" && len(commandArgs) != 2 { return errors.New("usage: ust providers list") }
 		configs, err := providerconfig.LoadDirectory(paths.ProviderConfigDir); if err != nil { return err }
 		if commandArgs[1] == "validate" {
-			if _, err := catalog.LoadRegistry(filepath.Join(paths.ProviderConfigDir, "capabilities")); err != nil { return fmt.Errorf("validate capability schemas: %w", err) }
 			_, err = fmt.Fprintf(stdout, "validated %d provider configuration(s)\n", len(configs)); return err
 		}
 		return writeJSON(stdout, configsSummary(configs))
-	case "capabilities":
-		if len(commandArgs) != 2 || commandArgs[1] != "list" { return errors.New("usage: ust capabilities list") }
-		paths, err := resolvePaths(configPath); if err != nil { return err }
-		registry, err := catalog.LoadRegistry(filepath.Join(paths.ProviderConfigDir, "capabilities")); if err != nil { return err }
-		return writeJSON(stdout, registry.List())
 	case "tool":
 		if len(commandArgs) != 3 { return errors.New("usage: ust tool <tool-id> <json-file|->") }
         toolName, fileArg := commandArgs[1], commandArgs[2]
@@ -120,7 +113,6 @@ func initialize(configPath string, stdout io.Writer) error {
 	if err := runtimeconfig.Write(configPath, cfg); err != nil { return err }
 	paths, err := runtimeconfig.Resolve(configPath, cfg); if err != nil { return err }
 	if err := os.MkdirAll(filepath.Join(paths.ProviderConfigDir, "providers"), 0700); err != nil { return err }
-	if err := os.MkdirAll(filepath.Join(paths.ProviderConfigDir, "capabilities"), 0700); err != nil { return err }
 	_, err = fmt.Fprintf(stdout, "Initialized UST configuration: %s\nProvider configuration directory: %s\n", configPath, paths.ProviderConfigDir)
 	return err
 }
@@ -178,7 +170,6 @@ func runDoctor(configPath string, args []string, stdout io.Writer) error {
 	checks = append(checks, doctorCheck{"config","ok",paths.ConfigPath})
 	configs, err := providerconfig.LoadDirectory(paths.ProviderConfigDir)
 	if err != nil { checks = append(checks, doctorCheck{"providers","error",err.Error()}) } else { checks = append(checks, doctorCheck{"providers","ok",fmt.Sprintf("%d provider(s)",len(configs))}) }
-	if _, err := catalog.LoadRegistry(filepath.Join(paths.ProviderConfigDir,"capabilities")); err != nil { checks = append(checks, doctorCheck{"capabilities","error",err.Error()}) } else { checks = append(checks, doctorCheck{"capabilities","ok","schema registry loaded"}) }
 	credentialPath := filepath.Join(paths.ProviderConfigDir,"credentials.yaml")
 	if info, statErr := os.Stat(credentialPath); statErr == nil {
 		detail := "credentials.yaml exists"
@@ -266,9 +257,8 @@ func newHandler(configPath string) (*toolhandler.Handler,func(),error) {
 	paths, err := resolvePaths(configPath); if err != nil { return nil,func(){},err }
 	configs, err := providerconfig.LoadDirectory(paths.ProviderConfigDir); if err != nil { return nil,func(){},err }
 	if len(configs) == 0 { return nil,func(){},errors.New("no provider configurations are installed") }
-	registry, err := catalog.LoadRegistry(filepath.Join(paths.ProviderConfigDir,"capabilities")); if err != nil { return nil,func(){},fmt.Errorf("load capability schemas: %w",err) }
 	providers := make([]purchase.Provider,0,len(configs))
-	for _, cfg := range configs { provider, createErr := providerhttp.New(cfg,providerruntime.New(nil),providerhttp.Options{Registry:registry, CacheDir:filepath.Join(filepath.Dir(paths.ConfigPath), "data", "cache")}); if createErr != nil { return nil,func(){},createErr }; providers = append(providers,provider) }
+	for _, cfg := range configs { provider, createErr := providerhttp.New(cfg,providerruntime.New(nil),providerhttp.Options{CacheDir:filepath.Join(filepath.Dir(paths.ConfigPath), "data", "cache")}); if createErr != nil { return nil,func(){},createErr }; providers = append(providers,provider) }
 	if err := os.MkdirAll(filepath.Dir(paths.Database),0700); err != nil { return nil,func(){},err }
 	store, err := purchase.OpenSQLiteStore(paths.Database); if err != nil { return nil,func(){},err }
 	service, err := purchase.NewServiceWithStore(store,providers...); if err != nil { store.Close(); return nil,func(){},err }
@@ -298,7 +288,6 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w,"  ust [--config <path>] doctor [--json]")
 	fmt.Fprintln(w,"  ust [--config <path>] tools list")
 	fmt.Fprintln(w,"  ust [--config <path>] providers list|validate|configure <provider-id> <profile> -")
-	fmt.Fprintln(w,"  ust [--config <path>] capabilities list")
 	fmt.Fprintln(w,"  ust [--config <path>] tool <tool-id> <input.json|->")
 	fmt.Fprintln(w,"")
 	fmt.Fprintln(w,"默认配置文件: ./ust.yaml（相对于命令当前工作目录）")
