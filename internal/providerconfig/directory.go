@@ -112,23 +112,48 @@ func LoadDirectory(configDir string) ([]Config, error) {
 
 
 func loadCredentials(filename string) (CredentialsFile, error) {
-	result := CredentialsFile{SchemaVersion: "1", Providers: map[string]map[string]Credential{}}
 	file, err := os.Open(filename)
 	if err != nil {
-		if os.IsNotExist(err) { return result, nil }
+		if os.IsNotExist(err) {
+			return CredentialsFile{
+				SchemaVersion: "1",
+				Providers:     map[string]map[string]Credential{},
+				APIOverrides: map[string]string{},
+			}, nil
+		}
 		return CredentialsFile{}, fmt.Errorf("open credentials file: %w", err)
 	}
 	defer file.Close()
+
 	data, err := io.ReadAll(io.LimitReader(file, MaxConfigBytes+1))
-	if err != nil { return CredentialsFile{}, fmt.Errorf("read credentials file: %w", err) }
-	if len(data) > MaxConfigBytes { return CredentialsFile{}, fmt.Errorf("credentials file exceeds 1 MiB") }
+	if err != nil {
+		return CredentialsFile{}, fmt.Errorf("read credentials file: %w", err)
+	}
+	if len(data) > MaxConfigBytes {
+		return CredentialsFile{}, fmt.Errorf("credentials file exceeds 1 MiB")
+	}
+
+	// Decode into a zero-value struct. This ensures the complete persisted
+	// providers map is reconstructed from disk before SaveCredentials changes
+	// one provider/profile; defaults are applied only after decoding.
+	var result CredentialsFile
 	decoder := yaml.NewDecoder(strings.NewReader(string(data)))
 	decoder.KnownFields(true)
-	if err := decoder.Decode(&result); err != nil { return CredentialsFile{}, fmt.Errorf("decode credentials file: %w", err) }
+	if err := decoder.Decode(&result); err != nil {
+		return CredentialsFile{}, fmt.Errorf("decode credentials file: %w", err)
+	}
 	var extra any
-	if err := decoder.Decode(&extra); err != io.EOF { return CredentialsFile{}, fmt.Errorf("credentials file must contain exactly one YAML document") }
-	if result.SchemaVersion != "1" { return CredentialsFile{}, fmt.Errorf("unsupported credentials schema_version %q", result.SchemaVersion) }
-	if result.Providers == nil { result.Providers = map[string]map[string]Credential{} }
-	if result.APIOverrides == nil { result.APIOverrides = map[string]string{} }
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return CredentialsFile{}, fmt.Errorf("credentials file must contain exactly one YAML document")
+	}
+	if result.SchemaVersion != "1" {
+		return CredentialsFile{}, fmt.Errorf("unsupported credentials schema_version %q", result.SchemaVersion)
+	}
+	if result.Providers == nil {
+		result.Providers = map[string]map[string]Credential{}
+	}
+	if result.APIOverrides == nil {
+		result.APIOverrides = map[string]string{}
+	}
 	return result, nil
 }
