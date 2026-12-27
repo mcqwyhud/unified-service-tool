@@ -79,7 +79,7 @@
 - 支持通过组合工作流和 YAML 声明 `collect_group_by`、`collect_group_id_from`、`collect_group_exclude_fields`、`collect_variant_path`、`collect_variant_id_from`、`collect_variant_fields`，通用地将多个原始报价聚合为供应商商品和 SKU。
 - 支持分页策略 `next_token`、`cursor`、`page`、`offset`，分页请求参数可按规范放入 Query 或 POST JSON/Form Body，并必须配置最大页数和最大记录数。
 - 支持跨响应数组 Join：按多个标量键进行 left/inner 关联，支持 one/many 基数；重复的一对一匹配会失败，不得随意取第一条。
-- 支持 Bearer、Basic、API Key、静态自定义请求头、YAML 自定义凭证字段注入，以及声明式 HMAC-SHA1/SHA256/SHA512 签名。OAuth2 自动换取/刷新 Token 和非 HMAC 的专用签名协议当前仍需能力扩展；不得假装已经支持。
+- 支持 Bearer、Basic、API Key、静态自定义请求头、YAML 自定义凭证字段注入、声明式 HMAC-SHA1/SHA256/SHA512 签名，以及 OAuth2 Client Credentials grant 的 Token 获取与缓存。Authorization Code/PKCE、Refresh Token grant、mTLS、JWT client assertion 和非 HMAC 专用签名协议当前仍需能力扩展；不得假装已经支持。
 - 不支持在映射中任意执行代码或假设存在未声明的表达式/计算能力。
 - 不具备可靠单位转换依据时，保留原始数值及真实单位。
 
