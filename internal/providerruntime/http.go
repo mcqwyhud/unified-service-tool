@@ -95,7 +95,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	for _, parameter := range auth.Parameters {
 		value := strings.TrimSpace(auth.Values[parameter.Field])
 		if value == "" { return Response{}, fmt.Errorf("credential file is missing custom authentication field %q", parameter.Field) }
-		if strings.ContainsAny(value, "\\r\\n\\x00") { return Response{}, fmt.Errorf("custom authentication field %q contains invalid control characters", parameter.Field) }
+		if strings.ContainsAny(value, "\r\n\x00") { return Response{}, fmt.Errorf("custom authentication field %q contains invalid control characters", parameter.Field) }
 		value = parameter.Prefix + value + parameter.Suffix
 		switch parameter.Location {
 		case "header": customHeaders[parameter.Name] = value
