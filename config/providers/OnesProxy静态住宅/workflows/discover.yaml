@@ -50,10 +50,10 @@ response_item_mapping:
   attributes.setup_fee.value: set_up_fee
   attributes.is_allowed_direct.value: is_allowed_direct
   attributes.purchase_price.value: per_proxy_price
+response_item_defaults:
   attributes.price_role.label: 价格角色
   attributes.price_role.type: string
   attributes.price_role.value: supplier_purchase_cost
-response_item_defaults:
   template: residential_ip
   type: residential_ip
   attributes.proxy_mode.label: 代理类型
