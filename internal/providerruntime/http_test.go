@@ -111,3 +111,17 @@ func TestRuntimeIncludesSanitizedProviderErrorMessage(t *testing.T) {
 	}
 }
 
+func TestRuntimePreservesAPIBasePathPrefix(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v2/plans" {
+			t.Errorf("unexpected request path: %s", r.URL.Path)
+		}
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+
+	cfg := testConfig(server.URL + "/v2")
+	if _, err := New(nil).Do(context.Background(), cfg, "discover", nil); err != nil {
+		t.Fatal(err)
+	}
+}
