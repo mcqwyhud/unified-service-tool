@@ -133,6 +133,7 @@ type Enrichment struct {
 // PaginationConfig bounds provider-neutral pagination for a read operation.
 type PaginationConfig struct {
 	Strategy string `yaml:"strategy"`
+	RequestLocation string `yaml:"request_location,omitempty"`
 	RequestParameter string `yaml:"request_parameter"`
 	NextTokenPath string `yaml:"next_token_path,omitempty"`
 	HasMorePath string `yaml:"has_more_path,omitempty"`
@@ -325,6 +326,8 @@ func (c Config) Validate() error {
 			if op.Effect != "read" || (op.Method != "GET" && op.Method != "POST") { return fmt.Errorf("operation %s: pagination is allowed only for read GET/POST operations", name) }
 			if op.ResponseCollectionPath == "" || p.ResponseCollectionPath != op.ResponseCollectionPath || len(op.ResponseItemMapping) == 0 { return fmt.Errorf("operation %s: pagination response_collection_path must match response_collection_path and have response_item_mapping", name) }
 			if !validFieldPath(p.ResponseCollectionPath) || !validParameterName(p.RequestParameter) { return fmt.Errorf("operation %s: pagination requires a valid collection path and request_parameter", name) }
+			if p.RequestLocation != "" && p.RequestLocation != "query" && p.RequestLocation != "body" { return fmt.Errorf("operation %s: pagination request_location must be query or body", name) }
+			if p.RequestLocation == "body" && (op.Method != "POST" || (op.RequestFormat != "json" && op.RequestFormat != "form")) { return fmt.Errorf("operation %s: body pagination requires POST with json or form request_format", name) }
 			if _, exists := op.QueryMapping[p.RequestParameter]; exists { return fmt.Errorf("operation %s: pagination request_parameter conflicts with query_mapping", name) }
 			if p.PageSizeParameter != "" && (!validParameterName(p.PageSizeParameter) || p.PageSizeParameter == p.RequestParameter) { return fmt.Errorf("operation %s: invalid pagination page_size_parameter", name) }
 			if p.PageSizeParameter != "" { if _, exists := op.QueryMapping[p.PageSizeParameter]; exists { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with query_mapping", name) } }
