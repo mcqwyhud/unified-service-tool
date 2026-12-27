@@ -45,7 +45,7 @@ func TestProviderCallDispatchesSameNamedComposedReadWorkflow(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"offers":[{"id":"region-`+json.Number(string(rune('0'+calls))).String()+`"}]}`))
+		_, _ = w.Write([]byte(`{"offers":[{"id":"region"}]}`))
 	}))
 	defer server.Close()
 	cfg := providerconfig.Config{
