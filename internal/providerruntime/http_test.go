@@ -187,3 +187,48 @@ func TestRuntimeCreatesConfigurableHMACSignature(t *testing.T) {
 	op := cfg.Operations["discover"]; op.AuthProfile="signed"; cfg.Operations["discover"]=op
 	if _, err := New(nil).Do(context.Background(), cfg, "discover", nil); err != nil { t.Fatal(err) }
 }
+
+
+func TestRuntimeAcquiresAndCachesOAuth2ClientCredentialsToken(t *testing.T) {
+	tokenCalls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/oauth/token":
+			tokenCalls++
+			if err := r.ParseForm(); err != nil { t.Errorf("parse token form: %v", err) }
+			if r.Form.Get("grant_type") != "client_credentials" || r.Form.Get("client_id") != "client-1" || r.Form.Get("client_secret") != "secret-1" {
+				t.Errorf("unexpected OAuth2 token request fields: %#v", r.Form)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"access_token":"access-1","expires_in":3600}`))
+		case "/products":
+			if got := r.Header.Get("Authorization"); got != "Bearer access-1" { t.Errorf("unexpected access token header %q", got) }
+			_, _ = w.Write([]byte(`{}`))
+		default:
+			http.NotFound(w,r)
+		}
+	}))
+	defer server.Close()
+	cfg := testConfig(server.URL)
+	cfg.AuthProfiles = map[string]providerconfig.Auth{
+		"oauth": {
+			Type:"oauth2_client_credentials",CredentialRef:"main",
+			Fields:[]providerconfig.CredentialField{
+				{Name:"client_id",Label:"Client ID",Type:"string",Required:true},
+				{Name:"client_secret",Label:"Client Secret",Type:"secret",Required:true},
+			},
+			Values:map[string]string{"client_id":"client-1","client_secret":"secret-1"},
+			OAuth2:&providerconfig.OAuth2Config{
+				TokenURL:server.URL+"/oauth/token",
+				ClientIDField:"client_id",ClientSecretField:"client_secret",
+				TokenAuthMethod:"client_secret_post",AccessTokenPath:"access_token",ExpiresInPath:"expires_in",
+			},
+		},
+	}
+	op := cfg.Operations["discover"]; op.AuthProfile="oauth"; cfg.Operations["discover"]=op
+	runtime := New(server.Client())
+	for i:=0;i<2;i++ {
+		if _,err:=runtime.Do(context.Background(),cfg,"discover",nil);err!=nil { t.Fatal(err) }
+	}
+	if tokenCalls!=1 { t.Fatalf("expected cached OAuth2 token to be reused, token endpoint called %d times",tokenCalls) }
+}
