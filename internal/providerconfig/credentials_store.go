@@ -49,6 +49,20 @@ func CredentialRequirements(configDir, providerID, profileName string) (string, 
 
 // SaveCredentials merges the supplied values into the selected profile and
 // atomically writes credentials.yaml. Secret values are never returned.
+func mergeCredential(primary, fallback Credential) Credential {
+	if primary.Token == "" { primary.Token = fallback.Token }
+	if primary.APIKey == "" { primary.APIKey = fallback.APIKey }
+	if primary.Username == "" { primary.Username = fallback.Username }
+	if primary.Password == "" { primary.Password = fallback.Password }
+	if primary.AccessKeyID == "" { primary.AccessKeyID = fallback.AccessKeyID }
+	if primary.AccessKeySecret == "" { primary.AccessKeySecret = fallback.AccessKeySecret }
+	if primary.Headers == nil && fallback.Headers != nil { primary.Headers = map[string]string{} }
+	for key, value := range fallback.Headers {
+		if strings.TrimSpace(primary.Headers[key]) == "" { primary.Headers[key] = value }
+	}
+	return primary
+}
+
 func SaveCredentials(configDir, providerID, profileName string, values map[string]any) ([]string, error) {
 	authType, required, err := CredentialRequirements(configDir, providerID, profileName)
 	if err != nil {
@@ -112,6 +126,22 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 	for key := range values { if key != "api_base_url" { hasAuthInput = true } }
 	if hasAuthInput && credentials.Providers[providerID] == nil {
 		credentials.Providers[providerID] = map[string]Credential{}
+	}
+	// Migrate credentials written by older versions under the auth profile name
+	// when that name is not itself referenced by another profile.
+	legacyRefUsed := false
+	for otherName, otherProfile := range providerConfig.AuthProfiles {
+		if otherName != profileName && otherProfile.CredentialRef == profileName {
+			legacyRefUsed = true
+			break
+		}
+	}
+	if credentialRef != profileName && !legacyRefUsed && credentials.Providers[providerID] != nil {
+		if legacy, exists := credentials.Providers[providerID][profileName]; exists {
+			current := credentials.Providers[providerID][credentialRef]
+			credentials.Providers[providerID][credentialRef] = mergeCredential(current, legacy)
+			delete(credentials.Providers[providerID], profileName)
+		}
 	}
 	current := credentials.Providers[providerID][credentialRef]
 	switch authType {
