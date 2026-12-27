@@ -292,3 +292,57 @@ func TestJoinValidationRejectsInvalidKeyConfiguration(t *testing.T) {
 	}}}, Output:map[string]any{"items":"{{steps.join}}"}}
 	if err := definition.Validate(); err == nil { t.Fatal("expected mismatched key lists to be rejected") }
 }
+
+
+func TestExecuteJoinsIndependentArraysOneToMany(t *testing.T) {
+	runner := &fakeRunner{
+		effects: map[string]string{"isps":"read", "prices":"read"},
+		results: map[string][]json.RawMessage{
+			"isps": {json.RawMessage(`[{"pool":"pool-a","isp":"ISP A"},{"pool":"pool-b","isp":"ISP B"}]`)},
+			"prices": {json.RawMessage(`[{"pool_id":"pool-a","days":7,"price":2},{"pool_id":"pool-a","days":30,"price":5},{"pool_id":"pool-b","days":7,"price":3}]`)},
+		},
+	}
+	definition := Definition{Version:"1", Steps:[]Step{
+		{ID:"isps", Operation:"isps"},
+		{ID:"prices", Operation:"prices"},
+		{ID:"attach_prices", Join:&JoinPolicy{
+			Left:"steps.isps", Right:"steps.prices",
+			LeftKeys:[]string{"pool"}, RightKeys:[]string{"pool_id"},
+			Type:"left", Cardinality:"many", Target:"price_options",
+		}},
+	}, Output:map[string]any{"products":"{{steps.attach_prices}}"}}
+	result, err := Execute(context.Background(), definition, json.RawMessage(`{}`), runner, Options{})
+	if err != nil { t.Fatal(err) }
+	encoded, err := json.Marshal(result.Output)
+	if err != nil { t.Fatal(err) }
+	expected := `{"products":[{"isp":"ISP A","pool":"pool-a","price_options":[{"days":7,"pool_id":"pool-a","price":2},{"days":30,"pool_id":"pool-a","price":5}]},{"isp":"ISP B","pool":"pool-b","price_options":[{"days":7,"pool_id":"pool-b","price":3}]}]}`
+	if string(encoded) != expected { t.Fatalf("unexpected join output: %s", encoded) }
+	if len(runner.calls) != 2 { t.Fatalf("join step must not call provider operations: %v", runner.calls) }
+}
+
+func TestExecuteJoinRejectsDuplicateOneToOneMatches(t *testing.T) {
+	runner := &fakeRunner{
+		effects: map[string]string{"left":"read", "right":"read"},
+		results: map[string][]json.RawMessage{
+			"left": {json.RawMessage(`[{"id":"a"}]`)},
+			"right": {json.RawMessage(`[{"ref":"a"},{"ref":"a"}]`)},
+		},
+	}
+	definition := Definition{Version:"1", Steps:[]Step{
+		{ID:"left", Operation:"left"},
+		{ID:"right", Operation:"right"},
+		{ID:"join", Join:&JoinPolicy{Left:"steps.left",Right:"steps.right",LeftKeys:[]string{"id"},RightKeys:[]string{"ref"},Type:"left",Cardinality:"one",Target:"price"}},
+	}, Output:"{{steps.join}}"}
+	if _, err := Execute(context.Background(), definition, json.RawMessage(`{}`), runner, Options{}); err == nil {
+		t.Fatal("expected duplicate one-to-one join matches to fail")
+	}
+}
+
+func TestDefinitionRejectsConditionalJoin(t *testing.T) {
+	definition := Definition{Version:"1", Steps:[]Step{{
+		ID:"join",
+		Join:&JoinPolicy{Left:"steps.a",Right:"steps.b",LeftKeys:[]string{"id"},RightKeys:[]string{"id"},Type:"left",Cardinality:"one",Target:"match"},
+		When:&Condition{Path:"input.enabled",Equals:true},
+	}}, Output:true}
+	if err := definition.Validate(); err == nil { t.Fatal("expected conditional join to be rejected") }
+}
