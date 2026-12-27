@@ -1,0 +1,56 @@
+package providerconfig
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+const credentialFieldsProviderYAML = `schema_version: "1"
+provider:
+  id: onesproxy-static
+  name: OnesProxy Static
+api:
+  base_url: https://thirdapi.onesproxy.com
+  allowed_hosts: [thirdapi.onesproxy.com]
+  timeout: 30s
+auth_profiles:
+  main:
+    type: headers
+    credential_ref: main
+    fields:
+      - name: Userid
+        label: 用户 ID
+        type: string
+        required: true
+      - name: Token
+        label: API Token
+        type: secret
+        required: true
+operations: {}
+`
+
+func TestProviderDefinedCredentialFields(t *testing.T) {
+	cfg, err := Load(strings.NewReader(credentialFieldsProviderYAML))
+	if err != nil { t.Fatal(err) }
+	fields := cfg.AuthProfiles["main"].Fields
+	if len(fields) != 2 || fields[0].Name != "Userid" || fields[1].Type != "secret" {
+		t.Fatalf("unexpected fields: %#v", fields)
+	}
+
+	root := t.TempDir()
+	dir := filepath.Join(root, "providers", "onesproxy-static")
+	if err := os.MkdirAll(dir, 0700); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(credentialFieldsProviderYAML), 0600); err != nil { t.Fatal(err) }
+
+	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{
+		"headers": map[string]any{"Userid": "user-1", "Token": "token-1"},
+	}); err != nil { t.Fatal(err) }
+	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{
+		"headers": map[string]any{"Userid": "user-2", "Unknown": "value"},
+	}); err == nil { t.Fatal("expected undefined header to be rejected") }
+	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{
+		"headers": map[string]any{"Userid": "user-2"},
+	}); err == nil { t.Fatal("expected missing required header to be rejected") }
+}
