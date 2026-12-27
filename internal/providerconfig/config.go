@@ -280,7 +280,7 @@ func (c Config) Validate() error {
 				seenParameters[targetKey] = true
 				switch parameter.Location {
 				case "header": if !validAuthParameterHeader(parameter.Name) { return fmt.Errorf("auth profile %q: invalid auth header name %q", name, parameter.Name) }
-				case "query", "form": if !validParameterName(parameter.Name) { return fmt.Errorf("auth profile %q: invalid auth parameter name %q", name, parameter.Name) }
+				case "query", "form", "body": if !validParameterName(parameter.Name) { return fmt.Errorf("auth profile %q: invalid auth parameter name %q", name, parameter.Name) }
 				default: return fmt.Errorf("auth profile %q: parameter %d location must be header, query, or form", name, i)
 				}
 				if strings.ContainsAny(parameter.Prefix+parameter.Suffix, "\r\n\x00") { return fmt.Errorf("auth profile %q: parameter %d contains invalid control characters", name, i) }
@@ -435,10 +435,11 @@ func (c Config) Validate() error {
 			auth:=c.AuthProfiles[op.AuthProfile]
 			for _, parameter := range auth.Parameters {
 				if parameter.Location=="form" && (op.RequestFormat!="form" || op.Method=="GET") { return fmt.Errorf("operation %s: custom form authentication requires a non-GET form request", name) }
+				if parameter.Location=="body" && (op.RequestFormat!="json" || op.Method=="GET") { return fmt.Errorf("operation %s: custom body authentication requires a non-GET JSON request", name) }
 				switch parameter.Location {
 				case "header": for header := range op.HeaderMapping { if strings.EqualFold(header, parameter.Name) { return fmt.Errorf("operation %s: auth header %q conflicts with header_mapping", name, parameter.Name) } }
 				case "query": if _, exists := op.QueryMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth query %q conflicts with query_mapping", name, parameter.Name) }
-				case "form": if _, exists := op.RequestMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth form field %q conflicts with request_mapping", name, parameter.Name) }; if _, exists := op.OptionalRequestMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth form field %q conflicts with optional_request_mapping", name, parameter.Name) }
+				case "form", "body": if _, exists := op.RequestMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth body field %q conflicts with request_mapping", name, parameter.Name) }; if _, exists := op.OptionalRequestMapping[parameter.Name]; exists { return fmt.Errorf("operation %s: auth body field %q conflicts with optional_request_mapping", name, parameter.Name) }
 				}
 			}
 			if auth.Type=="hmac" && auth.Signature!=nil {
