@@ -3,7 +3,9 @@ steps:
   - id: submit
     operation: purchase
     input:
-      request: "{{input.request}}"
+      requirements: "{{input.requirements}}"
+      quantity: "{{input.quantity}}"
+      parameters: "{{input.parameters?}}"
       offer: "{{input.offer}}"
 output:
   id: "{{steps.submit.id}}"

@@ -10,11 +10,11 @@ import (
 
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
-	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/operations"
 	"github.com/mcqwyhud/unified-service-tool/internal/workflow"
 )
 
-func TestBusinessWorkflowExecutesOneWriteIdempotently(t *testing.T) {
+func TestComposedWorkflowExecutesOneWriteIdempotently(t *testing.T) {
 	writeCalls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/topups" || r.Method != http.MethodPost { http.NotFound(w, r); return }
@@ -47,23 +47,23 @@ func TestBusinessWorkflowExecutesOneWriteIdempotently(t *testing.T) {
 	}
 	provider, err := New(cfg,providerruntime.New(server.Client()))
 	if err != nil { t.Fatal(err) }
-	service, err := purchase.NewService(provider)
+	service, err := operations.NewService(provider)
 	if err != nil { t.Fatal(err) }
 	input := json.RawMessage(`{"amount":"12.50"}`)
-	first, err := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","wallet-topup-001",input)
+	first, err := service.ExecuteComposedWorkflow(context.Background(),"wallet-demo","wallet_topup","wallet-topup-001",input)
 	if err != nil { t.Fatal(err) }
-	second, err := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","wallet-topup-001",input)
+	second, err := service.ExecuteComposedWorkflow(context.Background(),"wallet-demo","wallet_topup","wallet-topup-001",input)
 	if err != nil { t.Fatal(err) }
 	if string(first) != string(second) { t.Fatalf("idempotent replay changed result: first=%s second=%s",first,second) }
 	if writeCalls != 1 { t.Fatalf("expected exactly one provider write, got %d",writeCalls) }
-	status, statusErr := service.GetBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","wallet-topup-001")
+	status, statusErr := service.GetComposedWorkflow(context.Background(),"wallet-demo","wallet_topup","wallet-topup-001")
 	if statusErr != nil || status.Status != "fulfilled" { t.Fatalf("unexpected persisted workflow status: %+v err=%v",status,statusErr) }
-	_, err = service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","wallet-topup-001",json.RawMessage(`{"amount":"99.00"}`))
-	if !errors.Is(err,purchase.ErrIdempotencyConflict) { t.Fatalf("expected idempotency conflict, got %v",err) }
+	_, err = service.ExecuteComposedWorkflow(context.Background(),"wallet-demo","wallet_topup","wallet-topup-001",json.RawMessage(`{"amount":"99.00"}`))
+	if !errors.Is(err,operations.ErrIdempotencyConflict) { t.Fatalf("expected idempotency conflict, got %v",err) }
 	if writeCalls != 1 { t.Fatalf("conflicting request caused another write: %d",writeCalls) }
 }
 
-func TestBusinessWorkflowRejectsMultipleWritesAndDestructiveOperations(t *testing.T) {
+func TestComposedWorkflowRejectsMultipleWritesAndDestructiveOperations(t *testing.T) {
 	cfg := providerconfig.Config{
 		SchemaVersion:"1",
 		Provider:providerconfig.Provider{ID:"wallet-demo",Name:"Wallet Demo"},
@@ -80,35 +80,35 @@ func TestBusinessWorkflowRejectsMultipleWritesAndDestructiveOperations(t *testin
 	}
 	provider, err := New(cfg,providerruntime.New(nil))
 	if err != nil { t.Fatal(err) }
-	if err := provider.ValidateBusinessWorkflow("two_writes",json.RawMessage(`{}`)); err == nil { t.Fatal("expected multiple writes to be rejected") }
-	if err := provider.ValidateBusinessWorkflow("destructive",json.RawMessage(`{}`)); err == nil { t.Fatal("expected destructive operation to be rejected") }
+	if err := provider.ValidateComposedWorkflow("two_writes",json.RawMessage(`{}`)); err == nil { t.Fatal("expected multiple writes to be rejected") }
+	if err := provider.ValidateComposedWorkflow("destructive",json.RawMessage(`{}`)); err == nil { t.Fatal("expected destructive operation to be rejected") }
 }
 
-func TestBusinessWorkflowDoesNotReplayUnknownWriteOutcome(t *testing.T) {
+func TestComposedWorkflowDoesNotReplayUnknownWriteOutcome(t *testing.T) {
 	writeCalls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		writeCalls++
 		http.Error(w, "gateway timeout", http.StatusBadGateway)
 	}))
 	defer server.Close()
-	provider := newBusinessWorkflowTestProvider(t, server.URL, workflow.Definition{
+	provider := newComposedWorkflowTestProvider(t, server.URL, workflow.Definition{
 		Version:"1",
 		Steps:[]workflow.Step{{ID:"submit",Operation:"topup",Input:map[string]any{"amount":"{{input.amount}}"}}},
 		Output:map[string]any{"id":"{{steps.submit.transaction_id}}"},
 	})
-	service, err := purchase.NewService(provider)
+	service, err := operations.NewService(provider)
 	if err != nil { t.Fatal(err) }
 	input := json.RawMessage(`{"amount":"5.00"}`)
-	_, firstErr := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","unknown-write-001",input)
-	if !errors.Is(firstErr,purchase.ErrPurchaseOutcomeUnknown) { t.Fatalf("expected unknown write outcome, got %v",firstErr) }
-	_, secondErr := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","unknown-write-001",input)
-	if !errors.Is(secondErr,purchase.ErrPurchaseOutcomeUnknown) { t.Fatalf("replay must retain unknown outcome, got %v",secondErr) }
+	_, firstErr := service.ExecuteComposedWorkflow(context.Background(),"wallet-demo","wallet_topup","unknown-write-001",input)
+	if !errors.Is(firstErr,operations.ErrOperationOutcomeUnknown) { t.Fatalf("expected unknown write outcome, got %v",firstErr) }
+	_, secondErr := service.ExecuteComposedWorkflow(context.Background(),"wallet-demo","wallet_topup","unknown-write-001",input)
+	if !errors.Is(secondErr,operations.ErrOperationOutcomeUnknown) { t.Fatalf("replay must retain unknown outcome, got %v",secondErr) }
 	if writeCalls != 1 { t.Fatalf("unknown write was replayed %d times",writeCalls) }
-	status, statusErr := service.GetBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","unknown-write-001")
+	status, statusErr := service.GetComposedWorkflow(context.Background(),"wallet-demo","wallet_topup","unknown-write-001")
 	if statusErr != nil || status.Status != "result_unknown" { t.Fatalf("unknown outcome was not persisted: %+v err=%v",status,statusErr) }
 }
 
-func TestBusinessWorkflowPreconditionFailureDoesNotSubmitWrite(t *testing.T) {
+func TestComposedWorkflowPreconditionFailureDoesNotSubmitWrite(t *testing.T) {
 	writeCalls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/balance" {
@@ -136,17 +136,17 @@ func TestBusinessWorkflowPreconditionFailureDoesNotSubmitWrite(t *testing.T) {
 	}
 	provider, err := New(cfg,providerruntime.New(server.Client()))
 	if err != nil { t.Fatal(err) }
-	service, err := purchase.NewService(provider)
+	service, err := operations.NewService(provider)
 	if err != nil { t.Fatal(err) }
 	input := json.RawMessage(`{}`)
-	_, firstErr := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","precheck-fail-001",input)
-	if firstErr == nil || errors.Is(firstErr,purchase.ErrPurchaseOutcomeUnknown) { t.Fatalf("expected a known pre-write failure, got %v",firstErr) }
-	_, secondErr := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","precheck-fail-001",input)
-	if secondErr == nil || errors.Is(secondErr,purchase.ErrPurchaseOutcomeUnknown) { t.Fatalf("pre-write failure should remain a known rejection, got %v",secondErr) }
+	_, firstErr := service.ExecuteComposedWorkflow(context.Background(),"wallet-demo","wallet_topup","precheck-fail-001",input)
+	if firstErr == nil || errors.Is(firstErr,operations.ErrOperationOutcomeUnknown) { t.Fatalf("expected a known pre-write failure, got %v",firstErr) }
+	_, secondErr := service.ExecuteComposedWorkflow(context.Background(),"wallet-demo","wallet_topup","precheck-fail-001",input)
+	if secondErr == nil || errors.Is(secondErr,operations.ErrOperationOutcomeUnknown) { t.Fatalf("pre-write failure should remain a known rejection, got %v",secondErr) }
 	if writeCalls != 0 { t.Fatalf("write operation ran despite failed precondition: %d",writeCalls) }
 }
 
-func newBusinessWorkflowTestProvider(t *testing.T, baseURL string, definition workflow.Definition) *Provider {
+func newComposedWorkflowTestProvider(t *testing.T, baseURL string, definition workflow.Definition) *Provider {
 	t.Helper()
 	cfg := providerconfig.Config{
 		SchemaVersion:"1",
@@ -183,8 +183,8 @@ func TestWorkflowOperationNamesHaveNoBusinessSemantics(t *testing.T) {
     }
     p, err := New(cfg, providerruntime.New(server.Client()))
     if err != nil { t.Fatal(err) }
-    if err := p.ValidateBusinessWorkflow("purchase", json.RawMessage(`{}`)); err != nil { t.Fatal(err) }
-    result, err := p.ExecuteBusinessWorkflow(context.Background(), "purchase", json.RawMessage(`{}`))
+    if err := p.ValidateComposedWorkflow("purchase", json.RawMessage(`{}`)); err != nil { t.Fatal(err) }
+    result, err := p.ExecuteComposedWorkflow(context.Background(), "purchase", json.RawMessage(`{}`))
     if err != nil { t.Fatal(err) }
     if string(result) != `"item-1"` || calls != 1 { t.Fatalf("result=%s calls=%d", result, calls) }
 }

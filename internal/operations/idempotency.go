@@ -1,4 +1,4 @@
-package purchase
+package operations
 
 import (
 	"context"
@@ -11,8 +11,8 @@ import (
 )
 
 var (
-	ErrPurchaseInProgress = errors.New("purchase with this idempotency key is already in progress")
-	ErrPurchaseOutcomeUnknown = errors.New("purchase outcome is unknown and must be reconciled")
+	ErrOperationInProgress = errors.New("purchase with this idempotency key is already in progress")
+	ErrOperationOutcomeUnknown = errors.New("purchase outcome is unknown and must be reconciled")
 	ErrIdempotencyNotFound = errors.New("idempotency record not found")
 )
 
@@ -92,7 +92,7 @@ func (s *memoryStore) MarkSubmitting(ctx context.Context, key, token string) err
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r, ok := s.records[key]
-	if !ok || r.OwnerToken != token || r.Status != "reserved" { return ErrPurchaseInProgress }
+	if !ok || r.OwnerToken != token || r.Status != "reserved" { return ErrOperationInProgress }
 	r.Status = "submitting"
 	r.UpdatedAt = time.Now().UTC()
 	s.records[key] = r
@@ -104,7 +104,7 @@ func (s *memoryStore) Complete(ctx context.Context, key, token, status string, r
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r, ok := s.records[key]
-	if !ok || r.OwnerToken != token || (r.Status != "reserved" && r.Status != "submitting") { return ErrPurchaseInProgress }
+	if !ok || r.OwnerToken != token || (r.Status != "reserved" && r.Status != "submitting") { return ErrOperationInProgress }
 	r.Status, r.ResultJSON, r.ErrorMessage = status, append([]byte(nil), result...), message
 	r.UpdatedAt = time.Now().UTC()
 	s.records[key] = r

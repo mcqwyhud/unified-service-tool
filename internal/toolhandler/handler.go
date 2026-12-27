@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/operations"
 )
 
-type Handler struct { purchases *purchase.Service }
+type Handler struct { purchases *operations.Service }
 
-func New(purchases *purchase.Service) (*Handler,error) {
+func New(purchases *operations.Service) (*Handler,error) {
  if purchases==nil { return nil,errors.New("workflow service is required") }
  return &Handler{purchases:purchases},nil
 }
@@ -45,7 +45,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 		var request struct {
 			ProviderID string          `json:"provider_id"`
 			Operation  string          `json:"operation"`
-			Cache purchase.CachePolicy `json:"cache,omitempty"`
+			Cache operations.CachePolicy `json:"cache,omitempty"`
 			Input      json.RawMessage `json:"input,omitempty"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
@@ -64,7 +64,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			Input      json.RawMessage `json:"input,omitempty"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
-		return h.purchases.CallBusinessWorkflow(ctx, request.ProviderID, request.Workflow, request.Input)
+		return h.purchases.CallComposedWorkflow(ctx, request.ProviderID, request.Workflow, request.Input)
 	case ToolProviderWorkflowGet:
 		var request struct {
 			ProviderID string `json:"provider_id"`
@@ -72,7 +72,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			IdempotencyKey string `json:"idempotency_key"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
-		return h.purchases.GetBusinessWorkflow(ctx, request.ProviderID, request.Workflow, request.IdempotencyKey)
+		return h.purchases.GetComposedWorkflow(ctx, request.ProviderID, request.Workflow, request.IdempotencyKey)
 	case ToolProviderWorkflowExecute:
 		var request struct {
 			ProviderID string          `json:"provider_id"`
@@ -81,7 +81,7 @@ func (h *Handler) Call(ctx context.Context,name string,input json.RawMessage)(an
 			Input      json.RawMessage `json:"input,omitempty"`
 		}
 		if err := decode(input, &request); err != nil { return nil, err }
-		return h.purchases.ExecuteBusinessWorkflow(ctx, request.ProviderID, request.Workflow, request.IdempotencyKey, request.Input)
+		return h.purchases.ExecuteComposedWorkflow(ctx, request.ProviderID, request.Workflow, request.IdempotencyKey, request.Input)
 	case ToolProviderDestroy:
         var request struct {
             ProviderID string `json:"provider_id"`

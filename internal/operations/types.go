@@ -1,4 +1,4 @@
-package purchase
+package operations
 
 const (
  CachePrefer = "prefer"

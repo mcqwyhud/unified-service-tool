@@ -6,7 +6,7 @@ import (
  "errors"
  "strings"
  "testing"
- "github.com/mcqwyhud/unified-service-tool/internal/purchase"
+ "github.com/mcqwyhud/unified-service-tool/internal/operations"
 )
 type fakeProvider struct { calls int }
 func (p *fakeProvider) ID() string { return "fake" }
@@ -16,20 +16,20 @@ func (p *fakeProvider) ValidateDestructiveWorkflow(op string,_ json.RawMessage) 
 func (p *fakeProvider) ExecuteDestructiveWorkflow(context.Context,string,json.RawMessage)(json.RawMessage,error){p.calls++;return json.RawMessage(`{"ok":true}`),nil}
 func TestGenericWriteAndStatus(t *testing.T) {
  p:=&fakeProvider{}
- s,err:=purchase.NewService(p); if err!=nil {t.Fatal(err)}
+ s,err:=operations.NewService(p); if err!=nil {t.Fatal(err)}
  h,err:=New(s); if err!=nil {t.Fatal(err)}
  ctx:=context.Background()
  input:=json.RawMessage(`{"provider_id":"fake","operation":"create","idempotency_key":"k","input":{"a":1}}`)
  for i:=0;i<2;i++ {if _,err=h.Call(ctx,ToolProviderExecute,input);err!=nil {t.Fatal(err)}}
  if p.calls!=1 {t.Fatalf("calls=%d",p.calls)}
  _,err=h.Call(ctx,ToolProviderExecute,json.RawMessage(`{"provider_id":"fake","operation":"create","idempotency_key":"k","input":{"a":2}}`))
- if !errors.Is(err,purchase.ErrIdempotencyConflict) {t.Fatalf("expected conflict: %v",err)}
+ if !errors.Is(err,operations.ErrIdempotencyConflict) {t.Fatalf("expected conflict: %v",err)}
  if _,err=h.Call(ctx,ToolProviderExecuteGet,json.RawMessage(`{"provider_id":"fake","operation":"create","idempotency_key":"k"}`));err!=nil {t.Fatal(err)}
  if _,err=h.Call(ctx,ToolProviderDestroy,json.RawMessage(`{"provider_id":"fake","operation":"delete","idempotency_key":"d"}`));err!=nil {t.Fatal(err)}
  if p.calls!=2 {t.Fatalf("calls=%d",p.calls)}
 }
 func TestRegisteredToolsHaveHandlers(t *testing.T) {
- s,err:=purchase.NewService(&fakeProvider{});if err!=nil {t.Fatal(err)}
+ s,err:=operations.NewService(&fakeProvider{});if err!=nil {t.Fatal(err)}
  h,err:=New(s);if err!=nil {t.Fatal(err)}
  for _,id:=range RegisteredToolIDs() {
   _,err:=h.Call(context.Background(),id,json.RawMessage(`{}`))

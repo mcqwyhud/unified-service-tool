@@ -14,7 +14,7 @@ import (
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
-	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/operations"
 	"github.com/mcqwyhud/unified-service-tool/internal/runtimeconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/toolhandler"
 )
@@ -257,11 +257,11 @@ func newHandler(configPath string) (*toolhandler.Handler,func(),error) {
 	paths, err := resolvePaths(configPath); if err != nil { return nil,func(){},err }
 	configs, err := providerconfig.LoadDirectory(paths.ProviderConfigDir); if err != nil { return nil,func(){},err }
 	if len(configs) == 0 { return nil,func(){},errors.New("no provider configurations are installed") }
-	providers := make([]purchase.Provider,0,len(configs))
+	providers := make([]operations.Provider,0,len(configs))
 	for _, cfg := range configs { provider, createErr := providerhttp.New(cfg,providerruntime.New(nil),providerhttp.Options{CacheDir:filepath.Join(filepath.Dir(paths.ConfigPath), "data", "cache")}); if createErr != nil { return nil,func(){},createErr }; providers = append(providers,provider) }
 	if err := os.MkdirAll(filepath.Dir(paths.Database),0700); err != nil { return nil,func(){},err }
-	store, err := purchase.OpenSQLiteStore(paths.Database); if err != nil { return nil,func(){},err }
-	service, err := purchase.NewServiceWithStore(store,providers...); if err != nil { store.Close(); return nil,func(){},err }
+	store, err := operations.OpenSQLiteStore(paths.Database); if err != nil { return nil,func(){},err }
+	service, err := operations.NewServiceWithStore(store,providers...); if err != nil { store.Close(); return nil,func(){},err }
 	handler, err := toolhandler.New(service); if err != nil { store.Close(); return nil,func(){},err }
 	return handler,func(){ _ = store.Close() },nil
 }

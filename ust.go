@@ -14,16 +14,16 @@ import (
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
-	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/operations"
 	"github.com/mcqwyhud/unified-service-tool/internal/runtimeconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/toolhandler"
 )
 
 var (
-	ErrProviderRejected = purchase.ErrProviderRejected
-	ErrPurchaseOutcomeUnknown = purchase.ErrPurchaseOutcomeUnknown
-	ErrPurchaseInProgress = purchase.ErrPurchaseInProgress
-	ErrIdempotencyConflict = purchase.ErrIdempotencyConflict
+	ErrProviderRejected = operations.ErrProviderRejected
+	ErrOperationOutcomeUnknown = operations.ErrOperationOutcomeUnknown
+	ErrOperationInProgress = operations.ErrOperationInProgress
+	ErrIdempotencyConflict = operations.ErrIdempotencyConflict
 )
 
 type Options struct {
@@ -35,9 +35,9 @@ type Options struct {
 }
 
 type Client struct {
-	service *purchase.Service
+	service *operations.Service
 	handler *toolhandler.Handler
-	store *purchase.SQLiteStore
+	store *operations.SQLiteStore
 }
 
 func New(options Options) (*Client, error) {
@@ -67,7 +67,7 @@ func New(options Options) (*Client, error) {
 	if err != nil { return nil, err }
 	if len(configs) == 0 { return nil, errors.New("no provider configurations are installed") }
 	if strings.TrimSpace(options.CacheDir) == "" { options.CacheDir = filepath.Join(filepath.Dir(configDir), "data", "cache") }
-	providers := make([]purchase.Provider, 0, len(configs))
+	providers := make([]operations.Provider, 0, len(configs))
 	for _, cfg := range configs {
 		provider, createErr := providerhttp.New(cfg, providerruntime.New(options.HTTPClient), providerhttp.Options{CacheDir:options.CacheDir})
 		if createErr != nil { return nil, createErr }
@@ -82,9 +82,9 @@ func New(options Options) (*Client, error) {
 		dbPath = resolved.Database
 	}
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0700); err != nil { return nil, err }
-	store, err := purchase.OpenSQLiteStore(dbPath)
+	store, err := operations.OpenSQLiteStore(dbPath)
 	if err != nil { return nil, err }
-	service, err := purchase.NewServiceWithStore(store, providers...)
+	service, err := operations.NewServiceWithStore(store, providers...)
 	if err != nil { _ = store.Close(); return nil, err }
 	handler, err := toolhandler.New(service)
 	if err != nil { _ = store.Close(); return nil, err }

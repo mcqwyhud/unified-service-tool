@@ -8,11 +8,11 @@ import (
 	"github.com/mcqwyhud/unified-service-tool/internal/workflow"
 )
 
-func TestLoadDirectoryLoadsDeclarativeBusinessWorkflow(t *testing.T) {
+func TestLoadDirectoryLoadsDeclarativeComposedWorkflow(t *testing.T) {
 	root := t.TempDir()
 	providerDir := filepath.Join(root, "providers", "demo")
 	if err := os.MkdirAll(filepath.Join(providerDir, "workflows"), 0700); err != nil { t.Fatal(err) }
-	if err := os.MkdirAll(filepath.Join(providerDir, "business_workflows"), 0700); err != nil { t.Fatal(err) }
+	if err := os.MkdirAll(filepath.Join(providerDir, "composed_workflows"), 0700); err != nil { t.Fatal(err) }
 	provider := `schema_version: "1"
 provider:
   id: demo
@@ -38,17 +38,17 @@ steps:
 output:
   balance: "{{steps.account.amount}}"
 `
-	if err := os.WriteFile(filepath.Join(providerDir, "business_workflows", "account_balance.yaml"), []byte(definition), 0600); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(filepath.Join(providerDir, "composed_workflows", "account_balance.yaml"), []byte(definition), 0600); err != nil { t.Fatal(err) }
 	configs, err := LoadDirectory(root)
 	if err != nil { t.Fatal(err) }
 	if len(configs) != 1 { t.Fatalf("expected one provider, got %d", len(configs)) }
 	loaded, ok := configs[0].Workflows["account_balance"]
 	if !ok || len(loaded.Steps) != 1 || loaded.Steps[0].Operation != "balance" {
-		t.Fatalf("business workflow was not loaded: %+v", configs[0].Workflows)
+		t.Fatalf("composed workflow was not loaded: %+v", configs[0].Workflows)
 	}
 }
 
-func TestBusinessWorkflowRejectsUnknownOperationAndIgnoredWriteFailure(t *testing.T) {
+func TestComposedWorkflowRejectsUnknownOperationAndIgnoredWriteFailure(t *testing.T) {
 	base := Config{
 		SchemaVersion: "1",
 		Provider: Provider{ID:"demo", Name:"Demo"},

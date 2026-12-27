@@ -1,4 +1,4 @@
-package purchase
+package operations
 
 import (
  "context"
@@ -72,23 +72,23 @@ func (s *Service) CallWorkflow(ctx context.Context, providerID, operationName st
 	return nil, fmt.Errorf("provider %q is not configured", providerID)
 }
 
-// CallBusinessWorkflow executes a provider-declared multi-step workflow through the
+// CallComposedWorkflow executes a provider-declared multi-step workflow through the
 // generic read-only entry point. Write workflows are rejected by the engine unless a
 // dedicated business service supplies an authorization policy.
-func (s *Service) CallBusinessWorkflow(ctx context.Context, providerID, workflowName string, input json.RawMessage) (json.RawMessage, error) {
+func (s *Service) CallComposedWorkflow(ctx context.Context, providerID, workflowName string, input json.RawMessage) (json.RawMessage, error) {
 	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(workflowName) == "" {
 		return nil, errors.New("provider_id and workflow are required")
 	}
 	for _, candidate := range s.providers {
 		if candidate.ID() != providerID { continue }
-		caller, ok := candidate.(BusinessWorkflowCaller)
-		if !ok { return nil, fmt.Errorf("provider %q does not support business workflows", providerID) }
-		return caller.CallBusinessWorkflow(ctx, workflowName, input)
+		caller, ok := candidate.(ComposedWorkflowCaller)
+		if !ok { return nil, fmt.Errorf("provider %q does not support composed workflows", providerID) }
+		return caller.CallComposedWorkflow(ctx, workflowName, input)
 	}
 	return nil, fmt.Errorf("provider %q is not configured", providerID)
 }
 
-type BusinessWorkflowStatus struct {
+type ComposedWorkflowStatus struct {
 	ProviderID string          `json:"provider_id"`
 	Workflow string             `json:"workflow"`
 	IdempotencyKey string      `json:"idempotency_key"`
@@ -97,16 +97,16 @@ type BusinessWorkflowStatus struct {
 	UpdatedAt time.Time         `json:"updated_at"`
 }
 
-// GetBusinessWorkflow returns the durable status of a generic business workflow
+// GetComposedWorkflow returns the durable status of a generic composed workflow
 // without exposing its internal error text or credentials.
-func (s *Service) GetBusinessWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string) (BusinessWorkflowStatus, error) {
+func (s *Service) GetComposedWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string) (ComposedWorkflowStatus, error) {
 	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(workflowName) == "" || strings.TrimSpace(idempotencyKey) == "" {
-		return BusinessWorkflowStatus{}, errors.New("provider_id, workflow, and idempotency_key are required")
+		return ComposedWorkflowStatus{}, errors.New("provider_id, workflow, and idempotency_key are required")
 	}
-	storeKey := "business-workflow:" + providerID + ":" + workflowName + ":" + idempotencyKey
+	storeKey := "composed-workflow:" + providerID + ":" + workflowName + ":" + idempotencyKey
 	record, err := s.store.Get(ctx, storeKey)
-	if err != nil { return BusinessWorkflowStatus{}, err }
-	return BusinessWorkflowStatus{
+	if err != nil { return ComposedWorkflowStatus{}, err }
+	return ComposedWorkflowStatus{
 		ProviderID: providerID,
 		Workflow: workflowName,
 		IdempotencyKey: idempotencyKey,
@@ -116,26 +116,26 @@ func (s *Service) GetBusinessWorkflow(ctx context.Context, providerID, workflowN
 	}, nil
 }
 
-// ExecuteBusinessWorkflow executes a provider-declared multi-step business workflow
+// ExecuteComposedWorkflow executes a provider-declared multi-step composed workflow
 // with a durable idempotency record. The provider validates that exactly one
 // non-destructive write operation is present; all other steps are read-only.
-func (s *Service) ExecuteBusinessWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string, input json.RawMessage) (json.RawMessage, error) {
+func (s *Service) ExecuteComposedWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string, input json.RawMessage) (json.RawMessage, error) {
 	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(workflowName) == "" || strings.TrimSpace(idempotencyKey) == "" {
 		return nil, errors.New("provider_id, workflow, and idempotency_key are required")
 	}
 	if len(input) == 0 { input = json.RawMessage("{}") }
-	if !json.Valid(input) { return nil, errors.New("business workflow input must be valid JSON") }
-	var executor BusinessWorkflowExecutor
+	if !json.Valid(input) { return nil, errors.New("composed workflow input must be valid JSON") }
+	var executor ComposedWorkflowExecutor
 	for _, candidate := range s.providers {
 		if candidate.ID() == providerID {
 			var ok bool
-			executor, ok = candidate.(BusinessWorkflowExecutor)
-			if !ok { return nil, fmt.Errorf("provider %q does not support executable business workflows", providerID) }
+			executor, ok = candidate.(ComposedWorkflowExecutor)
+			if !ok { return nil, fmt.Errorf("provider %q does not support executable composed workflows", providerID) }
 			break
 		}
 	}
 	if executor == nil { return nil, fmt.Errorf("provider %q is not configured", providerID) }
-	if err := executor.ValidateBusinessWorkflow(workflowName, input); err != nil { return nil, err }
+	if err := executor.ValidateComposedWorkflow(workflowName, input); err != nil { return nil, err }
 
 	request := struct {
 		ProviderID string          `json:"provider_id"`
@@ -143,23 +143,23 @@ func (s *Service) ExecuteBusinessWorkflow(ctx context.Context, providerID, workf
 		Input json.RawMessage      `json:"input"`
 	}{providerID, workflowName, input}
 	encoded, err := json.Marshal(request)
-	if err != nil { return nil, fmt.Errorf("encode business workflow request: %w", err) }
+	if err != nil { return nil, fmt.Errorf("encode composed workflow request: %w", err) }
 	sum := sha256.Sum256(encoded)
 	hash := hex.EncodeToString(sum[:])
-	storeKey := "business-workflow:" + providerID + ":" + workflowName + ":" + idempotencyKey
+	storeKey := "composed-workflow:" + providerID + ":" + workflowName + ":" + idempotencyKey
 	record, claimed, err := s.store.Claim(ctx, storeKey, hash)
 	if err != nil { return nil, err }
 	if !claimed {
 		switch record.Status {
 		case "reserved", "submitting":
-			return nil, ErrPurchaseInProgress
+			return nil, ErrOperationInProgress
 		case "result_unknown":
-			return nil, fmt.Errorf("%w: %s", ErrPurchaseOutcomeUnknown, record.ErrorMessage)
+			return nil, fmt.Errorf("%w: %s", ErrOperationOutcomeUnknown, record.ErrorMessage)
 		case "rejected":
 			if record.ErrorMessage != "" { return nil, errors.New(record.ErrorMessage) }
 			return nil, ErrProviderRejected
 		default:
-			if len(record.ResultJSON) == 0 { return nil, ErrPurchaseOutcomeUnknown }
+			if len(record.ResultJSON) == 0 { return nil, ErrOperationOutcomeUnknown }
 			return append(json.RawMessage(nil), record.ResultJSON...), nil
 		}
 	}
@@ -169,30 +169,30 @@ func (s *Service) ExecuteBusinessWorkflow(ctx context.Context, providerID, workf
 	if err := s.store.MarkSubmitting(ctx, storeKey, record.OwnerToken); err != nil { return nil, err }
 	release = false
 
-	result, err := executor.ExecuteBusinessWorkflow(ctx, workflowName, input)
+	result, err := executor.ExecuteComposedWorkflow(ctx, workflowName, input)
 	if err != nil {
 		var executionErr *workflow.ExecutionError
 		if errors.Is(err, ErrProviderRejected) {
-			wrapped := fmt.Errorf("provider %s business workflow %s rejected: %w", providerID, workflowName, err)
+			wrapped := fmt.Errorf("provider %s composed workflow %s rejected: %w", providerID, workflowName, err)
 			_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "rejected", nil, wrapped.Error())
 			return nil, wrapped
 		}
 		if errors.As(err, &executionErr) && !executionErr.WriteStarted {
-			wrapped := fmt.Errorf("provider %s business workflow %s failed before its write step: %w", providerID, workflowName, err)
+			wrapped := fmt.Errorf("provider %s composed workflow %s failed before its write step: %w", providerID, workflowName, err)
 			_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "rejected", nil, wrapped.Error())
 			return nil, wrapped
 		}
-		wrapped := fmt.Errorf("%w: provider %s business workflow %s: %w", ErrPurchaseOutcomeUnknown, providerID, workflowName, err)
+		wrapped := fmt.Errorf("%w: provider %s composed workflow %s: %w", ErrOperationOutcomeUnknown, providerID, workflowName, err)
 		_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "result_unknown", nil, wrapped.Error())
 		return nil, wrapped
 	}
 	if !json.Valid(result) {
-		message := "provider business workflow returned invalid JSON"
+		message := "provider composed workflow returned invalid JSON"
 		_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "result_unknown", nil, message)
-		return nil, fmt.Errorf("%w: %s", ErrPurchaseOutcomeUnknown, message)
+		return nil, fmt.Errorf("%w: %s", ErrOperationOutcomeUnknown, message)
 	}
 	if err := s.store.Complete(context.Background(), storeKey, record.OwnerToken, "fulfilled", result, ""); err != nil {
-		return nil, fmt.Errorf("%w: persist business workflow result: %v", ErrPurchaseOutcomeUnknown, err)
+		return nil, fmt.Errorf("%w: persist composed workflow result: %v", ErrOperationOutcomeUnknown, err)
 	}
 	return result, nil
 }
@@ -241,14 +241,14 @@ func (s *Service) executeWorkflow(ctx context.Context, providerID, operationName
 	if !claimed {
 		switch record.Status {
 		case "reserved", "submitting":
-			return nil, ErrPurchaseInProgress
+			return nil, ErrOperationInProgress
 		case "result_unknown":
-			return nil, fmt.Errorf("%w: %s", ErrPurchaseOutcomeUnknown, record.ErrorMessage)
+			return nil, fmt.Errorf("%w: %s", ErrOperationOutcomeUnknown, record.ErrorMessage)
 		case "rejected":
 			if record.ErrorMessage != "" { return nil, errors.New(record.ErrorMessage) }
 			return nil, ErrProviderRejected
 		default:
-			if len(record.ResultJSON) == 0 { return nil, ErrPurchaseOutcomeUnknown }
+			if len(record.ResultJSON) == 0 { return nil, ErrOperationOutcomeUnknown }
 			return append(json.RawMessage(nil), record.ResultJSON...), nil
 		}
 	}
@@ -266,17 +266,17 @@ func (s *Service) executeWorkflow(ctx context.Context, providerID, operationName
 			_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "rejected", nil, wrapped.Error())
 			return nil, wrapped
 		}
-		wrapped := fmt.Errorf("%w: provider %s workflow %s: %w", ErrPurchaseOutcomeUnknown, providerID, operationName, err)
+		wrapped := fmt.Errorf("%w: provider %s workflow %s: %w", ErrOperationOutcomeUnknown, providerID, operationName, err)
 		_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "result_unknown", nil, wrapped.Error())
 		return nil, wrapped
 	}
 	if !json.Valid(result) {
 		message := "provider write workflow returned invalid JSON"
 		_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "result_unknown", nil, message)
-		return nil, fmt.Errorf("%w: %s", ErrPurchaseOutcomeUnknown, message)
+		return nil, fmt.Errorf("%w: %s", ErrOperationOutcomeUnknown, message)
 	}
 	if err := s.store.Complete(context.Background(), storeKey, record.OwnerToken, "fulfilled", result, ""); err != nil {
-		return nil, fmt.Errorf("%w: persist workflow result: %v", ErrPurchaseOutcomeUnknown, err)
+		return nil, fmt.Errorf("%w: persist workflow result: %v", ErrOperationOutcomeUnknown, err)
 	}
 	return result, nil
 }
@@ -285,9 +285,9 @@ func (s *Service) executeWorkflow(ctx context.Context, providerID, operationName
 func (s *Service) DestroyWorkflow(ctx context.Context, providerID, operation, key string, input json.RawMessage) (json.RawMessage,error) {
  return s.executeWorkflow(ctx,providerID,operation,key,input,true)
 }
-func (s *Service) GetWorkflow(ctx context.Context, providerID, operation, key string) (BusinessWorkflowStatus,error) {
- if strings.TrimSpace(providerID)=="" || strings.TrimSpace(operation)=="" || strings.TrimSpace(key)=="" { return BusinessWorkflowStatus{},errors.New("provider_id, operation and idempotency_key are required") }
+func (s *Service) GetWorkflow(ctx context.Context, providerID, operation, key string) (ComposedWorkflowStatus,error) {
+ if strings.TrimSpace(providerID)=="" || strings.TrimSpace(operation)=="" || strings.TrimSpace(key)=="" { return ComposedWorkflowStatus{},errors.New("provider_id, operation and idempotency_key are required") }
  r,err:=s.store.Get(ctx,"workflow:"+providerID+":"+operation+":"+key)
- if err!=nil { return BusinessWorkflowStatus{},err }
- return BusinessWorkflowStatus{ProviderID:providerID,Workflow:operation,IdempotencyKey:key,Status:r.Status,Result:append(json.RawMessage(nil),r.ResultJSON...),UpdatedAt:r.UpdatedAt},nil
+ if err!=nil { return ComposedWorkflowStatus{},err }
+ return ComposedWorkflowStatus{ProviderID:providerID,Workflow:operation,IdempotencyKey:key,Status:r.Status,Result:append(json.RawMessage(nil),r.ResultJSON...),UpdatedAt:r.UpdatedAt},nil
 }

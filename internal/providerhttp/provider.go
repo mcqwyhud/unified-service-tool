@@ -9,7 +9,7 @@ import (
 
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
-	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/operations"
 	"github.com/mcqwyhud/unified-service-tool/internal/workflow"
 )
 
@@ -76,7 +76,7 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
 	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
 	if err != nil {
 		if operation.Effect != "read" && errors.Is(err, providerruntime.ErrDefinitiveRejection) {
-			return nil, fmt.Errorf("%w: %v", purchase.ErrProviderRejected, err)
+			return nil, fmt.Errorf("%w: %v", operations.ErrProviderRejected, err)
 		}
 		return nil, err
 	}
@@ -92,55 +92,55 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
  return json.RawMessage(body), nil
 }
 
-// CallBusinessWorkflow runs a named declarative workflow. This generic public path
+// CallComposedWorkflow runs a named declarative workflow. This generic public path
 // is read-only; writes require a dedicated business service with its own validation.
-func (p *Provider) CallBusinessWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
+func (p *Provider) CallComposedWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
 	definition, ok := p.config.Workflows[name]
-	if !ok { return nil, fmt.Errorf("provider %s does not define business workflow %q", p.ID(), name) }
+	if !ok { return nil, fmt.Errorf("provider %s does not define composed workflow %q", p.ID(), name) }
 	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{})
 	if err != nil { return nil, err }
 	encoded, err := json.Marshal(result.Output)
-	if err != nil { return nil, fmt.Errorf("encode business workflow output: %w", err) }
+	if err != nil { return nil, fmt.Errorf("encode composed workflow output: %w", err) }
 	return encoded, nil
 }
 
-// ValidateBusinessWorkflow checks that a generic write workflow has exactly one
+// ValidateComposedWorkflow checks that a generic write workflow has exactly one
 // non-destructive write step. Operation names have no special meaning.
-func (p *Provider) ValidateBusinessWorkflow(name string, input json.RawMessage) error {
+func (p *Provider) ValidateComposedWorkflow(name string, input json.RawMessage) error {
 	definition, ok := p.config.Workflows[name]
-	if !ok { return fmt.Errorf("provider %s does not define business workflow %q", p.ID(), name) }
-	if len(input) > 0 && !json.Valid(input) { return errors.New("business workflow input must be valid JSON") }
+	if !ok { return fmt.Errorf("provider %s does not define composed workflow %q", p.ID(), name) }
+	if len(input) > 0 && !json.Valid(input) { return errors.New("composed workflow input must be valid JSON") }
 	if err := definition.Validate(); err != nil { return err }
 	writeSteps := 0
 	for _, step := range definition.Steps {
 		operation, exists := p.config.Operations[step.Operation]
-		if !exists { return fmt.Errorf("business workflow %s references unknown operation %q", name, step.Operation) }
-		if operation.Effect == "destructive" { return fmt.Errorf("business workflow %s cannot invoke destructive operation %q", name, step.Operation) }
+		if !exists { return fmt.Errorf("composed workflow %s references unknown operation %q", name, step.Operation) }
+		if operation.Effect == "destructive" { return fmt.Errorf("composed workflow %s cannot invoke destructive operation %q", name, step.Operation) }
 		if operation.Effect == "write" {
 			writeSteps++
-			if step.Retry != nil || step.Poll != nil { return fmt.Errorf("business workflow step %s cannot retry or poll a write operation", step.ID) }
+			if step.Retry != nil || step.Poll != nil { return fmt.Errorf("composed workflow step %s cannot retry or poll a write operation", step.ID) }
 		}
 	}
-	if writeSteps != 1 { return fmt.Errorf("business workflow %s must contain exactly one write operation", name) }
+	if writeSteps != 1 { return fmt.Errorf("composed workflow %s must contain exactly one write operation", name) }
 	return nil
 }
 
-// ExecuteBusinessWorkflow runs one generic non-destructive write under
+// ExecuteComposedWorkflow runs one generic non-destructive write under
 // durable idempotency in the application service.
-func (p *Provider) ExecuteBusinessWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
-	if err := p.ValidateBusinessWorkflow(name, input); err != nil { return nil, err }
+func (p *Provider) ExecuteComposedWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
+	if err := p.ValidateComposedWorkflow(name, input); err != nil { return nil, err }
 	definition := p.config.Workflows[name]
 	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{Authorize: func(operation, effect string) error {
 		if effect == "read" { return nil }
 		if effect == "write" { return nil }
-		return fmt.Errorf("business workflow cannot execute operation %q with effect %q", operation, effect)
+		return fmt.Errorf("composed workflow cannot execute operation %q with effect %q", operation, effect)
 	}})
 	if err != nil { return nil, err }
 	if !result.WriteStarted {
-		return nil, &workflow.ExecutionError{Err: errors.New("business workflow completed without executing its write operation")}
+		return nil, &workflow.ExecutionError{Err: errors.New("composed workflow completed without executing its write operation")}
 	}
 	encoded, err := json.Marshal(result.Output)
-	if err != nil { return nil, fmt.Errorf("encode business workflow output: %w", err) }
+	if err != nil { return nil, fmt.Errorf("encode composed workflow output: %w", err) }
 	return encoded, nil
 }
 
@@ -152,23 +152,23 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
  values:=map[string]any{}
  if len(input)>0 && string(input)!="null" { if err:=json.Unmarshal(input,&values); err!=nil {return nil,err} }
  if values==nil { values=map[string]any{} }
- mode:=purchase.CacheBypass
+ mode:=operations.CacheBypass
  if raw,ok:=values["cache"];ok {
   encoded,err:=json.Marshal(raw); if err!=nil{return nil,err}
-  var policy purchase.CachePolicy
+  var policy operations.CachePolicy
   if err=json.Unmarshal(encoded,&policy);err!=nil{return nil,err}
   if policy.Mode!="" {mode=policy.Mode}
   delete(values,"cache")
  }
- if mode!=purchase.CachePrefer && mode!=purchase.CacheRefresh && mode!=purchase.CacheBypass {return nil,fmt.Errorf("unsupported cache mode %q",mode)}
+ if mode!=operations.CachePrefer && mode!=operations.CacheRefresh && mode!=operations.CacheBypass {return nil,fmt.Errorf("unsupported cache mode %q",mode)}
  key,err:=cacheKey("workflow-"+operationName,values);if err!=nil{return nil,err}
- if mode==purchase.CachePrefer {
+ if mode==operations.CachePrefer {
   var cached json.RawMessage
   if ok,err:=p.readCache(key,"workflow-"+operationName,&cached);err!=nil{return nil,err}else if ok{return cached,nil}
  }
  encoded,err:=json.Marshal(values);if err!=nil{return nil,err}
  result,err:=p.RunOperation(ctx,operationName,encoded);if err!=nil{return nil,err}
- if mode!=purchase.CacheBypass { if err:=p.writeCache(key,"workflow-"+operationName,values,result);err!=nil{return nil,fmt.Errorf("save workflow cache: %w",err)} }
+ if mode!=operations.CacheBypass { if err:=p.writeCache(key,"workflow-"+operationName,values,result);err!=nil{return nil,fmt.Errorf("save workflow cache: %w",err)} }
  return result,nil
 }
 
@@ -232,7 +232,7 @@ func (p *Provider) executeEffect(ctx context.Context,operationName string,input 
 	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
 	if err != nil {
 		if errors.Is(err, providerruntime.ErrDefinitiveRejection) {
-			return nil, fmt.Errorf("%w: %v", purchase.ErrProviderRejected, err)
+			return nil, fmt.Errorf("%w: %v", operations.ErrProviderRejected, err)
 		}
 		return nil, err
 	}

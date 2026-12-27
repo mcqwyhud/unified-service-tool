@@ -1,4 +1,4 @@
-package purchase
+package operations
 
 import (
  "errors"
@@ -15,12 +15,12 @@ type WorkflowCaller interface {
 type WorkflowSchemaProvider interface {
  WorkflowSchema(string)(json.RawMessage,error)
 }
-type BusinessWorkflowCaller interface {
- CallBusinessWorkflow(context.Context,string,json.RawMessage)(json.RawMessage,error)
+type ComposedWorkflowCaller interface {
+ CallComposedWorkflow(context.Context,string,json.RawMessage)(json.RawMessage,error)
 }
-type BusinessWorkflowExecutor interface {
- ValidateBusinessWorkflow(string,json.RawMessage) error
- ExecuteBusinessWorkflow(context.Context,string,json.RawMessage)(json.RawMessage,error)
+type ComposedWorkflowExecutor interface {
+ ValidateComposedWorkflow(string,json.RawMessage) error
+ ExecuteComposedWorkflow(context.Context,string,json.RawMessage)(json.RawMessage,error)
 }
 type WorkflowExecutor interface {
  ValidateWorkflow(string,json.RawMessage) error

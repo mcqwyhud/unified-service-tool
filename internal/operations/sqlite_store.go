@@ -1,4 +1,4 @@
-package purchase
+package operations
 
 import (
 	"context"
@@ -96,7 +96,7 @@ func (s *SQLiteStore) MarkSubmitting(ctx context.Context, key, token string) err
 	if err != nil { return err }
 	n, err := result.RowsAffected()
 	if err != nil { return err }
-	if n != 1 { return ErrPurchaseInProgress }
+	if n != 1 { return ErrOperationInProgress }
 	return nil
 }
 
@@ -111,7 +111,7 @@ func (s *SQLiteStore) Complete(ctx context.Context, key, token, status string, p
 	if err != nil { return err }
 	n, err := result.RowsAffected()
 	if err != nil { return err }
-	if n != 1 { return ErrPurchaseInProgress }
+	if n != 1 { return ErrOperationInProgress }
 	return nil
 }
 
