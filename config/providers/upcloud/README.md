@@ -20,6 +20,10 @@ providers:
 
 使用 Bearer Token。真实 Token 只保存在本地 credentials.yaml，该文件已被 Git 忽略；程序不从环境变量读取 API 凭据。
 
+## 地区标准化
+
+`discover` 的 `parameters.zone` 使用 UpCloud zone ID。字段元数据将官方列出的 zone ID 映射为中文城市名，并将同一城市的不同机房（例如 `fi-hel1`、`fi-hel2`）归一到同一个标准地区值；原始 zone ID 仍保留在 SKU 规格中，采购请求继续使用原始 zone ID。映射依据：[UpCloud API Zones](https://developers.upcloud.com/api/1.3/zone) 和 [UpCloud Locations](https://upcloud.com/docs/getting-started/locations/)。
+
 ## 当前配置的操作
 
 - `discover`：必须通过 `input.parameters.zone` 指定数据中心区域；先请求 `GET /1.3/plan` 读取套餐目录，再按 zone 请求 `GET /1.3/price`，将价格合并到统一标准目录 `products`，每个套餐作为商品并包含对应 SKU。商品使用 `id/name/template/type/attributes/skus`；采购成本、币种和计价单位位于 SKU 的 `purchase_price`、`purchase_currency`、`purchase_unit`。价格币种取自账户，计价周期为小时。
