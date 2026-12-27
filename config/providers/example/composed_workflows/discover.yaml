@@ -1,0 +1,44 @@
+version: "1"
+input_schema:
+  type: object
+  title: 示例商品目录发现
+  properties:
+    category:
+      type: string
+      title: 资源分类
+    requirements:
+      type: object
+      title: 资源要求
+      properties:
+        region:
+          type: string
+          title: 地区
+      required: [region]
+      additionalProperties: false
+    quantity:
+      type: integer
+      title: 数量
+      minimum: 1
+  required: [category, requirements, quantity]
+  additionalProperties: false
+steps:
+  - id: discover_examples
+    operation: discover
+    for_each_values:
+      - {}
+    input:
+      category: "{{input.category}}"
+      requirements: "{{input.requirements}}"
+      quantity: "{{input.quantity}}"
+    collect: offers
+    collect_group_by:
+      - offer.id
+    collect_group_id_from:
+      - offer.id
+    collect_variant_path: skus
+    collect_variant_id_from:
+      - offer.id
+    collect_variant_fields:
+      specs: offer.attributes
+output:
+  products: "{{steps.discover_examples}}"

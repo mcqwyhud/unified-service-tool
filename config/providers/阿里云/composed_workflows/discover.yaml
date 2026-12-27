@@ -1,0 +1,38 @@
+version: "1"
+input_schema:
+  type: object
+  title: 阿里云 ECS 实例规格目录发现
+  properties:
+    requirements:
+      type: object
+      properties:
+        region:
+          type: string
+          title: 地域 ID
+          description: 阿里云地域标识，例如 cn-hangzhou。
+      required: [region]
+      additionalProperties: false
+  required: [requirements]
+  additionalProperties: false
+steps:
+  - id: discover_instance_types
+    operation: discover
+    for_each_values:
+      - {}
+    input:
+      requirements: "{{input.requirements}}"
+    collect: offers
+    collect_group_by:
+      - offer.id
+    collect_group_id_from:
+      - offer.id
+    collect_variant_path: skus
+    collect_variant_id_from:
+      - offer.id
+      - input.requirements.region
+    collect_variant_fields:
+      specs.cpu: offer.attributes.cpu
+      specs.memory: offer.attributes.memory
+      specs.family: offer.attributes.family
+output:
+  products: "{{steps.discover_instance_types}}"

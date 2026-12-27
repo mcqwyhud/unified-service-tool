@@ -1,0 +1,35 @@
+version: "1"
+input_schema:
+  type: object
+  title: Vultr 套餐目录发现
+  properties: {}
+  additionalProperties: false
+steps:
+  - id: discover_plans
+    operation: discover
+    for_each_values:
+      - {}
+    input: {}
+    collect: offers
+    collect_group_by:
+      - offer.id
+    collect_group_id_from:
+      - offer.id
+    collect_group_exclude_fields:
+      - attributes.purchase_price
+      - attributes.purchase_currency
+      - attributes.purchase_unit
+    collect_variant_path: skus
+    collect_variant_id_from:
+      - offer.id
+    collect_variant_fields:
+      specs.cpu: offer.attributes.cpu
+      specs.memory: offer.attributes.memory
+      specs.disk: offer.attributes.disk
+      specs.bandwidth: offer.attributes.bandwidth
+      specs.regions: offer.attributes.region
+      purchase_price: offer.attributes.purchase_price
+      purchase_currency: offer.attributes.purchase_currency
+      purchase_unit: offer.attributes.purchase_unit
+output:
+  products: "{{steps.discover_plans}}"

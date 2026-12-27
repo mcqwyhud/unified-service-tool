@@ -1,0 +1,48 @@
+version: "1"
+input_schema:
+  type: object
+  title: UpCloud 套餐目录发现
+  properties:
+    parameters:
+      type: object
+      title: 查询参数
+      properties:
+        zone:
+          type: string
+          title: 数据中心区域
+          description: UpCloud 可用区域代码，例如 fi-hel1。
+      required: [zone]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
+steps:
+  - id: discover_plans
+    operation: discover
+    for_each_values:
+      - {}
+    input:
+      parameters: "{{input.parameters}}"
+    collect: offers
+    collect_group_by:
+      - offer.id
+    collect_group_id_from:
+      - offer.id
+    collect_group_exclude_fields:
+      - attributes.purchase_price
+      - attributes.purchase_currency
+      - attributes.purchase_unit
+    collect_variant_path: skus
+    collect_variant_id_from:
+      - offer.id
+      - input.parameters.zone
+    collect_variant_fields:
+      specs.cpu: offer.attributes.cpu
+      specs.memory: offer.attributes.memory
+      specs.storage: offer.attributes.storage
+      specs.storage_tier: offer.attributes.storage_tier
+      specs.region: offer.attributes.region
+      purchase_price: offer.attributes.purchase_price
+      purchase_currency: offer.attributes.purchase_currency
+      purchase_unit: offer.attributes.purchase_unit
+output:
+  products: "{{steps.discover_plans}}"

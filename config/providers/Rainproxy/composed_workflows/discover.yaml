@@ -1,0 +1,30 @@
+version: "1"
+input_schema:
+  type: object
+  title: Rainproxy 静态 ISP 商品目录发现
+  properties: {}
+  additionalProperties: false
+steps:
+  - id: discover_all_terms
+    operation: discover
+    for_each_values:
+      - days: 1
+      - days: 7
+      - days: 30
+    input:
+      parameters:
+        days: "{{item.days}}"
+    collect: offers
+    collect_group_by:
+      - offer.id
+    collect_group_id_from:
+      - offer.id
+    collect_group_exclude_fields:
+      - attributes.duration_days
+    collect_variant_path: skus
+    collect_variant_id_from:
+      - item.days
+    collect_variant_fields:
+      specs.duration_days: item.days
+output:
+  products: "{{steps.discover_all_terms}}"

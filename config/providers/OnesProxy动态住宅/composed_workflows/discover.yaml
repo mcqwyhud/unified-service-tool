@@ -1,0 +1,50 @@
+version: "1"
+input_schema:
+  type: object
+  title: 动态住宅商品目录发现
+  properties:
+    parameters:
+      type: object
+      title: 查询参数
+      properties:
+        gigabyte:
+          type: integer
+          title: 流量 GiB
+          minimum: 1
+          description: 可选的流量筛选值；留空时按供应商默认目录查询。
+      additionalProperties: false
+  additionalProperties: false
+steps:
+  - id: discover_packages
+    operation: discover
+    for_each_values:
+      - {}
+    input:
+      parameters: "{{input.parameters}}"
+    collect: offers
+    collect_group_by:
+      - offer.id
+    collect_group_id_from:
+      - offer.id
+    collect_group_exclude_fields:
+      - attributes.traffic_gib
+      - attributes.duration_days
+      - attributes.purchase_price
+      - attributes.purchase_currency
+      - attributes.purchase_unit
+      - attributes.price_role
+    collect_variant_path: skus
+    collect_variant_id_from:
+      - offer.id
+      - offer.attributes.traffic_gib.value
+      - offer.attributes.duration_days.value
+    collect_variant_fields:
+      specs.proxy_format: offer.attributes.proxy_format
+      specs.traffic_gib: offer.attributes.traffic_gib
+      specs.duration_days: offer.attributes.duration_days
+      purchase_price: offer.attributes.purchase_price
+      purchase_currency: offer.attributes.purchase_currency
+      purchase_unit: offer.attributes.purchase_unit
+      price_role: offer.attributes.price_role
+output:
+  products: "{{steps.discover_packages}}"
