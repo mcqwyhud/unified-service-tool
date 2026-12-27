@@ -137,7 +137,7 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 		status="result_unknown"
 		order.Status=OrderResultUnknown
 	}
-	if err:=s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,resultStatus,payload,""); err!=nil {
+	if err:=s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,status,payload,""); err!=nil {
 		return Result{},fmt.Errorf("%w: persist purchase result: %v",ErrPurchaseOutcomeUnknown,err)
 	}
 	return result,nil
