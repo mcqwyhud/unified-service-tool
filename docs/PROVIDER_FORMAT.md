@@ -208,7 +208,7 @@ auth_profiles:
       encoding: hex
 ```
 
-支持 `hmac-sha1`、`hmac-sha256`、`hmac-sha512`；输出位置支持 Header 或 Query；编码支持 hex 或 base64。模板可引用 `.method`、`.path`、`.query`、`.body`、`.timestamp`、`.unix_timestamp`、`.nonce` 和 `.credentials.<field>`。签名原文必须按供应商官方文档精确配置；UST 不会猜测 canonical request 规则。
+支持 `hmac-sha1`、`hmac-sha256`、`hmac-sha512`；输出位置支持 Header 或 Query；编码支持 hex 或 base64。模板可引用 `.method`、`.scheme`、`.host`、`.path`、`.query`、`.body`、`.timestamp`、`.unix_timestamp`、`.nonce` 和 `.credentials.<field>`。签名原文必须按供应商官方文档精确配置；UST 不会猜测 canonical request 规则。
 
 OAuth2 `client_credentials` grant 支持通过 `oauth2` 配置声明 Token URL、Client ID/Secret 字段、client_secret_post/basic、Scope、额外请求参数、Token 响应路径和过期时间路径；Token 会在 Runtime 实例内按供应商和认证 Profile 缓存，并在到期前重新获取。Token URL 主机必须列入 `api.allowed_hosts`。Authorization Code/PKCE、Refresh Token grant、mTLS、JWT client assertion 和复杂挑战响应认证目前不属于该配置能力；遇到这些协议必须先明确记录能力缺口，不得伪装成普通 API Key 或 client_credentials。
 
