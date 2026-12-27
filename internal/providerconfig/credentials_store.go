@@ -169,6 +169,11 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 		case "headers":
 			if len(current.Headers) == 0 { return nil, errors.New("at least one authentication header is required") }
 			for _, value := range current.Headers { if strings.TrimSpace(value) == "" { return nil, errors.New("authentication header values must not be empty") } }
+			providerConfig, loadErr := LoadFile(filepath.Join(configDir, "providers", providerID, "provider.yaml"))
+			if loadErr != nil { return nil, errors.New("provider configuration could not be loaded") }
+			for _, field := range providerConfig.AuthProfiles[profileName].Fields {
+				if field.Required && strings.TrimSpace(current.Headers[field.Name]) == "" { return nil, fmt.Errorf("%s is required", field.Label) }
+			}
 		}
 		credentials.Providers[providerID][profileName] = current
 	}
