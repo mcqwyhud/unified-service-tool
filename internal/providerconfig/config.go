@@ -241,7 +241,7 @@ func (c Config) Validate() error {
 	}
 	if _,ok:=allowed[strings.ToLower(base.Hostname())]; !ok { return errors.New("api.base_url host must appear in api.allowed_hosts") }
 	for name,auth:=range c.AuthProfiles {
-		if !idPattern.MatchString(name) { return fmt.Errorf("invalid auth profile name %q",name) }
+		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid auth profile name %q",name) }
 		if strings.TrimSpace(auth.CredentialRef)=="" { return fmt.Errorf("auth profile %q: credential_ref is required",name) }
 		seenFields := map[string]bool{}
 		for _, field := range auth.Fields {
