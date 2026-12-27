@@ -75,6 +75,26 @@ func LoadDirectory(configDir string) ([]Config, error) {
             cfg.Operations[name] = operation
         }
         if len(cfg.Operations) == 0 { return nil, fmt.Errorf("provider %s has no workflow files", entry.Name()) }
+        formsDir := filepath.Join(providerDir, "forms")
+        formFiles, formErr := os.ReadDir(formsDir)
+        if formErr != nil && !os.IsNotExist(formErr) { return nil, fmt.Errorf("read forms for %s: %w", entry.Name(), formErr) }
+        cfg.Forms = make(map[string]Form)
+        for _, formFile := range formFiles {
+            if formFile.IsDir() || !strings.HasSuffix(formFile.Name(), ".yaml") { continue }
+            operationName := strings.TrimSuffix(formFile.Name(), ".yaml")
+            if !operationPattern.MatchString(operationName) { return nil, fmt.Errorf("provider %s: invalid form filename %q", entry.Name(), formFile.Name()) }
+            if _, exists := cfg.Operations[operationName]; !exists { return nil, fmt.Errorf("provider %s: form %s has no matching workflow", entry.Name(), operationName) }
+            formData, readErr := os.ReadFile(filepath.Join(formsDir, formFile.Name()))
+            if readErr != nil { return nil, readErr }
+            formDecoder := yaml.NewDecoder(strings.NewReader(string(formData)))
+            formDecoder.KnownFields(true)
+            var form Form
+            if decodeErr := formDecoder.Decode(&form); decodeErr != nil { return nil, fmt.Errorf("provider %s form %s: %w", entry.Name(), operationName, decodeErr) }
+            var trailing any
+            if decodeErr := formDecoder.Decode(&trailing); decodeErr != io.EOF { return nil, fmt.Errorf("provider %s form %s must contain exactly one YAML document", entry.Name(), operationName) }
+            if validateErr := form.Validate(); validateErr != nil { return nil, fmt.Errorf("provider %s form %s: %w", entry.Name(), operationName, validateErr) }
+            cfg.Forms[operationName] = form
+        }
         if err := cfg.Validate(); err != nil { return nil, fmt.Errorf("validate provider %s workflows: %w", entry.Name(), err) }
         for name, operation := range cfg.Operations {
             if operation.BodyFile == "" { continue }

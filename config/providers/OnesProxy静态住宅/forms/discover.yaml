@@ -1,0 +1,46 @@
+title: 静态住宅目录查询
+description: 配置供应商目录发现条件；参数结构与 discover 工作流保持一致。
+fields:
+  - name: parameters.proxy_format
+    label: 产品格式
+    type: select
+    required: true
+    source: { type: static }
+    options:
+      - { label: 原生 ISP 静态住宅, value: StaticNativeISPIP }
+      - { label: 广播 ISP 静态住宅, value: StaticBroadcastISPIP }
+  - name: parameters.days
+    label: 使用天数
+    type: select
+    required: true
+    source: { type: static }
+    options:
+      - { label: 30 天, value: 30 }
+      - { label: 90 天, value: 90 }
+      - { label: 180 天, value: 180 }
+      - { label: 360 天, value: 360 }
+  - name: parameters.bandwidth_country_code
+    label: 国家 ISO 代码
+    type: text
+    required: true
+    placeholder: 例如 US、JP
+  - name: parameters.region_code
+    label: 供应商地区代码
+    type: text
+  - name: parameters.bandwidth
+    label: 带宽 Mbps
+    type: integer
+    default: 10
+    min: 10
+  - name: parameters.udp_status
+    label: UDP
+    type: select
+    default: 0
+    source: { type: static }
+    options:
+      - { label: 关闭, value: 0 }
+      - { label: 开启, value: 1 }
+  - name: parameters.label_id
+    label: 业务标签 ID
+    type: integer
+    min: 1
