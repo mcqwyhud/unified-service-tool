@@ -221,3 +221,34 @@ func TestForEachCollectRejectsInvalidCollectionAndIterationSources(t *testing.T)
 	}
 	if err := invalid.Validate(); err == nil { t.Fatal("expected mutually exclusive iteration sources to be rejected") }
 }
+
+
+func TestForEachCollectGroupsProductsAndMergesVariants(t *testing.T) {
+    runner := &fakeRunner{
+        effects: map[string]string{"discover":"read"},
+        results: map[string][]json.RawMessage{
+            "discover": {
+                json.RawMessage(`{"offers":[{"id":"us","name":"United States","attributes":{"purchase_price":{"value":2}}}]}`),
+                json.RawMessage(`{"offers":[{"id":"us","name":"United States","attributes":{"purchase_price":{"value":3}}},{"id":"ca","name":"Canada","attributes":{"purchase_price":{"value":4}}}]}`),
+            },
+        },
+    }
+    definition := Definition{
+        Version:"1",
+        Steps:[]Step{{
+            ID:"discover", Operation:"discover",
+            ForEachValues:[]any{map[string]any{"format":"native","days":30},map[string]any{"format":"broadcast","days":90}},
+            Input:map[string]any{"parameters":"{{item}}"}, Collect:"offers",
+            CollectGroupBy:[]string{"offer.id"}, CollectGroupIDFrom:[]string{"offer.id"},
+            CollectGroupExcludeFields:[]string{"attributes.purchase_price"},
+            CollectVariantPath:"skus", CollectVariantIDFrom:[]string{"item.format","item.days"},
+            CollectVariantFields:map[string]string{"specs.format":"item.format","specs.days":"item.days","purchase_price.value":"offer.attributes.purchase_price.value"},
+        }},
+        Output:map[string]any{"products":"{{steps.discover}}"},
+    }
+    result, err := Execute(context.Background(),definition,json.RawMessage(`{}`),runner,Options{})
+    if err != nil { t.Fatal(err) }
+    encoded, _ := json.Marshal(result.Output)
+    expected := `{"products":[{"attributes":{},"id":"us","name":"United States","skus":[{"id":"native:30","purchase_price":{"value":2},"specs":{"days":30,"format":"native"}},{"id":"broadcast:90","purchase_price":{"value":3},"specs":{"days":90,"format":"broadcast"}}]},{"attributes":{},"id":"ca","name":"Canada","skus":[{"id":"broadcast:90","purchase_price":{"value":4},"specs":{"days":90,"format":"broadcast"}}]}]}`
+    if string(encoded) != expected { t.Fatalf("unexpected grouped output: %s", encoded) }
+}

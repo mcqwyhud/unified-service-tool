@@ -48,6 +48,7 @@ response_item_mapping:
   attributes.region_name.value: country_name
   attributes.setup_fee.value: set_up_fee
   attributes.is_allowed_direct.value: is_allowed_direct
+  attributes.country_code.value: country_code
   attributes.purchase_price.value: per_proxy_price
 response_item_defaults:
   attributes.price_role.label: 价格角色

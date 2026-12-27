@@ -2,7 +2,7 @@ version: "1"
 input_schema:
   type: object
   title: 静态住宅完整目录发现
-  description: 自动遍历所有代理格式和使用期限，汇总完整地区报价目录。
+  description: 自动遍历官方支持的代理格式和使用期限，按地区归并商品，并将每种报价组合收敛为 SKU。
   properties: {}
   additionalProperties: false
 steps:
@@ -47,9 +47,33 @@ steps:
     collect_item_fields:
       attributes.proxy_format.value: item.proxy_format
       attributes.term_days.value: item.days
-    collect_item_id_from:
+      attributes.bandwidth_mbps.value: item.bandwidth
+      attributes.udp_status.value: item.udp_status
+    collect_group_by:
+      - offer.id
+    collect_group_id_from:
+      - offer.id
+    collect_group_exclude_fields:
+      - attributes.purchase_price
+      - attributes.purchase_currency
+      - attributes.purchase_unit
+      - attributes.proxy_format
+      - attributes.term_days
+      - attributes.bandwidth_mbps
+      - attributes.udp_status
+    collect_variant_path: skus
+    collect_variant_id_from:
       - item.proxy_format
       - item.days
-      - offer.id
+      - item.bandwidth
+      - item.udp_status
+    collect_variant_fields:
+      specs.proxy_format: item.proxy_format
+      specs.duration_days: item.days
+      specs.bandwidth_mbps: item.bandwidth
+      specs.udp_status: item.udp_status
+      purchase_price: offer.attributes.purchase_price
+      purchase_currency: offer.attributes.purchase_currency
+      purchase_unit: offer.attributes.purchase_unit
 output:
-  offers: "{{steps.discover_all_combinations}}"
+  products: "{{steps.discover_all_combinations}}"

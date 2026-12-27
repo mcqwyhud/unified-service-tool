@@ -28,6 +28,13 @@ type Step struct {
 	Collect string `json:"collect,omitempty" yaml:"collect,omitempty"`
 	CollectItemFields map[string]string `json:"collect_item_fields,omitempty" yaml:"collect_item_fields,omitempty"`
 	CollectItemIDFrom []string `json:"collect_item_id_from,omitempty" yaml:"collect_item_id_from,omitempty"`
+	// Group collected items into product-level records and attach each source result as a SKU/variant.
+	CollectGroupBy []string `json:"collect_group_by,omitempty" yaml:"collect_group_by,omitempty"`
+	CollectGroupIDFrom []string `json:"collect_group_id_from,omitempty" yaml:"collect_group_id_from,omitempty"`
+	CollectGroupExcludeFields []string `json:"collect_group_exclude_fields,omitempty" yaml:"collect_group_exclude_fields,omitempty"`
+	CollectVariantPath string `json:"collect_variant_path,omitempty" yaml:"collect_variant_path,omitempty"`
+	CollectVariantIDFrom []string `json:"collect_variant_id_from,omitempty" yaml:"collect_variant_id_from,omitempty"`
+	CollectVariantFields map[string]string `json:"collect_variant_fields,omitempty" yaml:"collect_variant_fields,omitempty"`
 	Input     map[string]any `json:"input,omitempty" yaml:"input,omitempty"`
 	When      *Condition     `json:"when,omitempty" yaml:"when,omitempty"`
 	Retry     *RetryPolicy   `json:"retry,omitempty" yaml:"retry,omitempty"`
@@ -150,6 +157,24 @@ func (d Definition) Validate() error {
                 }
             }
         }
+        if len(step.CollectGroupBy) > 0 || len(step.CollectGroupIDFrom) > 0 || step.CollectVariantPath != "" || len(step.CollectVariantIDFrom) > 0 || len(step.CollectVariantFields) > 0 || len(step.CollectGroupExcludeFields) > 0 {
+            if step.Collect == "" || len(step.CollectGroupBy) == 0 || len(step.CollectGroupIDFrom) == 0 || step.CollectVariantPath == "" || len(step.CollectVariantIDFrom) == 0 || len(step.CollectVariantFields) == 0 {
+                return fmt.Errorf("step %s grouping requires collect, collect_group_by, collect_group_id_from, collect_variant_path, collect_variant_id_from, and collect_variant_fields", step.ID)
+            }
+            if !validContextPath(step.CollectVariantPath) { return fmt.Errorf("step %s has an invalid collect_variant_path", step.ID) }
+            for _, source := range append(append([]string{}, step.CollectGroupBy...), step.CollectGroupIDFrom...) {
+                if !validContextPath(source) { return fmt.Errorf("step %s has an invalid collect grouping path", step.ID) }
+            }
+            for _, source := range step.CollectVariantIDFrom {
+                if !validContextPath(source) { return fmt.Errorf("step %s has an invalid collect_variant_id_from path", step.ID) }
+            }
+            for target, source := range step.CollectVariantFields {
+                if !validContextPath(target) || !validContextPath(source) { return fmt.Errorf("step %s has an invalid collect_variant_fields mapping", step.ID) }
+            }
+            for _, path := range step.CollectGroupExcludeFields {
+                if !validContextPath(path) { return fmt.Errorf("step %s has an invalid collect_group_exclude_fields path", step.ID) }
+            }
+        }
         if step.OnError != "" && step.OnError != "fail" && step.OnError != "continue" {
 			return fmt.Errorf("step %s on_error must be fail or continue", step.ID)
 		}
@@ -237,6 +262,8 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
             }
             results := make([]any, 0, len(items))
             collected := make([]any, 0)
+            grouped := make(map[string]map[string]any)
+            groupOrder := make([]string, 0)
             for index, item := range items {
                 if err := ctx.Err(); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
                 itemRoot := make(map[string]any, len(root)+2)
@@ -292,13 +319,69 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
                             }
                             offer["id"] = strings.Join(parts, ":")
                         }
-                        collected = append(collected, offer)
+                        if len(step.CollectGroupBy) == 0 {
+                            collected = append(collected, offer)
+                        } else {
+                            groupParts := make([]string, 0, len(step.CollectGroupBy))
+                            for _, path := range step.CollectGroupBy {
+                                value, found := lookup(offerRoot, path)
+                                if !found || value == nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_group_by source %q was not found", path)} }
+                                groupParts = append(groupParts, fmt.Sprint(value))
+                            }
+                            groupKey := strings.Join(groupParts, "\x1f")
+                            group := grouped[groupKey]
+                            if group == nil {
+                                encoded, encodeErr := json.Marshal(offer)
+                                if encodeErr != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: encodeErr} }
+                                if decodeErr := json.Unmarshal(encoded, &group); decodeErr != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: decodeErr} }
+                                for _, path := range step.CollectGroupExcludeFields { deleteObjectPath(group, path) }
+                                idParts := make([]string, 0, len(step.CollectGroupIDFrom))
+                                for _, path := range step.CollectGroupIDFrom {
+                                    value, found := lookup(offerRoot, path)
+                                    if !found || value == nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_group_id_from source %q was not found", path)} }
+                                    idParts = append(idParts, fmt.Sprint(value))
+                                }
+                                group["id"] = strings.Join(idParts, ":")
+                                grouped[groupKey] = group
+                                groupOrder = append(groupOrder, groupKey)
+                            }
+                            variant := map[string]any{}
+                            variantIDParts := make([]string, 0, len(step.CollectVariantIDFrom))
+                            for _, path := range step.CollectVariantIDFrom {
+                                value, found := lookup(offerRoot, path)
+                                if !found || value == nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_variant_id_from source %q was not found", path)} }
+                                variantIDParts = append(variantIDParts, fmt.Sprint(value))
+                            }
+                            variant["id"] = strings.Join(variantIDParts, ":")
+                            for target, source := range step.CollectVariantFields {
+                                value, found := lookup(offerRoot, source)
+                                if !found { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_variant_fields source %q was not found", source)} }
+                                setObjectPath(variant, target, value)
+                            }
+                            existing, _ := lookup(group, step.CollectVariantPath)
+                            variants, _ := existing.([]any)
+                            duplicate := false
+                            for _, prior := range variants {
+                                priorMap, ok := prior.(map[string]any)
+                                if ok && fmt.Sprint(priorMap["id"]) == variant["id"] {
+                                    if !equalJSON(priorMap, variant) { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("conflicting duplicate variant %q in group %q", variant["id"], groupKey)} }
+                                    duplicate = true
+                                    break
+                                }
+                            }
+                            if !duplicate { variants = append(variants, variant) }
+                            setObjectPath(group, step.CollectVariantPath, variants)
+                        }
                     }
                 } else {
                     results = append(results, decoded)
                 }
             }
             if step.Collect != "" {
+                if len(step.CollectGroupBy) > 0 {
+                    collected = make([]any, 0, len(groupOrder))
+                    for _, key := range groupOrder { collected = append(collected, grouped[key]) }
+                }
                 root["steps"].(map[string]any)[step.ID] = collected
             } else {
                 root["steps"].(map[string]any)[step.ID] = results
@@ -461,6 +544,17 @@ func validContextPath(value string) bool {
 		if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' || r == '.') { return false }
 	}
 	return true
+}
+
+func deleteObjectPath(object map[string]any, path string) {
+    parts := strings.Split(path, ".")
+    current := object
+    for _, part := range parts[:len(parts)-1] {
+        next, ok := current[part].(map[string]any)
+        if !ok { return }
+        current = next
+    }
+    delete(current, parts[len(parts)-1])
 }
 
 func setObjectPath(object map[string]any, path string, value any) {
