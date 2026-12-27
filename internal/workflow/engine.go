@@ -12,8 +12,23 @@ import (
 
 // Definition describes a provider-neutral workflow. It contains no business-specific
 // operation names; those are supplied by provider configuration.
+type FieldValueMetadata struct {
+	Label string `json:"label" yaml:"label"`
+	StandardValue any `json:"standard_value,omitempty" yaml:"standard_value,omitempty"`
+}
+
+type FieldMetadata struct {
+	Label string `json:"label" yaml:"label"`
+	Type string `json:"type" yaml:"type"`
+	Unit string `json:"unit,omitempty" yaml:"unit,omitempty"`
+	Placement string `json:"placement,omitempty" yaml:"placement,omitempty"`
+	Normalization string `json:"normalization,omitempty" yaml:"normalization,omitempty"`
+	Values map[string]FieldValueMetadata `json:"values,omitempty" yaml:"values,omitempty"`
+}
+
 type Definition struct {
  InputSchema map[string]any `json:"input_schema,omitempty" yaml:"input_schema,omitempty"`
+ FieldMetadata map[string]FieldMetadata `json:"field_metadata,omitempty" yaml:"field_metadata,omitempty"`
 	Version string `json:"version" yaml:"version"`
 	Steps   []Step         `json:"steps" yaml:"steps"`
 	Output  any `json:"output" yaml:"output"`
@@ -124,6 +139,25 @@ func (d Definition) Validate() error {
 	}
 	if d.Output == nil {
 		return errors.New("workflow output mapping is required")
+	}
+	for path, metadata := range d.FieldMetadata {
+		if !validMetadataPath(path) || strings.TrimSpace(metadata.Label)=="" {
+			return fmt.Errorf("workflow field_metadata %q requires a valid path and label", path)
+		}
+		if metadata.Type!="string" && metadata.Type!="number" && metadata.Type!="integer" && metadata.Type!="boolean" && metadata.Type!="array" && metadata.Type!="object" {
+			return fmt.Errorf("workflow field_metadata %q has unsupported type %q", path, metadata.Type)
+		}
+		if metadata.Placement!="" && metadata.Placement!="product_attribute" && metadata.Placement!="sku_spec" && metadata.Placement!="resource_attribute" {
+			return fmt.Errorf("workflow field_metadata %q has invalid placement %q", path, metadata.Placement)
+		}
+		if metadata.Normalization!="" && metadata.Normalization!="enum" && metadata.Normalization!="region" && metadata.Normalization!="boolean" {
+			return fmt.Errorf("workflow field_metadata %q has unsupported normalization %q", path, metadata.Normalization)
+		}
+		for raw, value := range metadata.Values {
+			if strings.TrimSpace(raw)=="" || strings.TrimSpace(value.Label)=="" {
+				return fmt.Errorf("workflow field_metadata %q values require non-empty raw keys and labels", path)
+			}
+		}
 	}
 	seen := map[string]bool{}
 	for i, step := range d.Steps {
@@ -568,6 +602,18 @@ func wait(ctx context.Context, duration time.Duration) error {
 	select { case <-ctx.Done(): return ctx.Err(); case <-timer.C: return nil }
 }
 
+
+func validMetadataPath(value string) bool {
+	if value=="" || strings.TrimSpace(value)!=value || strings.HasPrefix(value,".") || strings.HasSuffix(value,".") || strings.Contains(value,"..") { return false }
+	for _, part := range strings.Split(value, ".") {
+		if strings.HasSuffix(part, "[]") { part = strings.TrimSuffix(part, "[]") }
+		if part=="" { return false }
+		for _, r := range part {
+			if !((r>='a'&&r<='z') || (r>='A'&&r<='Z') || (r>='0'&&r<='9') || r=='_' || r=='-') { return false }
+		}
+	}
+	return true
+}
 
 func validContextPath(value string) bool {
 	if value == "" || strings.TrimSpace(value) != value || strings.HasPrefix(value, ".") || strings.HasSuffix(value, ".") || strings.Contains(value, "..") { return false }
