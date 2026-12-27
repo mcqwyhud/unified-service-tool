@@ -4,6 +4,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$Headers = @{ "User-Agent" = "ust-installer"; "Accept" = "application/vnd.github+json" }
 $InstallDir = [System.IO.Path]::GetFullPath($InstallDir)
 $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
 switch ($architecture) {
@@ -14,19 +15,19 @@ switch ($architecture) {
 
 $repo = "mcqwyhud/unified-service-tool"
 if ($Version -eq "latest") {
-    $release = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$repo/releases/latest"
+    $release = Invoke-RestMethod -UseBasicParsing -Headers $Headers -Uri "https://api.github.com/repos/$repo/releases/latest"
 } else {
-    $release = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$repo/releases/tags/$Version"
+    $release = Invoke-RestMethod -UseBasicParsing -Headers $Headers -Uri "https://api.github.com/repos/$repo/releases/tags/$Version"
 }
 $asset = "ust-$($release.tag_name)-windows-$arch.zip"
 $package = $release.assets | Where-Object { $_.name -eq $asset } | Select-Object -First 1
-if (-not $package -or -not $package.browser_download_url) { throw "Release $($release.tag_name) is missing $asset." }
+if (-not $package -or -not $package.id) { throw "Release $($release.tag_name) is missing $asset." }
 
 $temp = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $temp | Out-Null
 try {
     $archive = Join-Path $temp $asset
-    Invoke-WebRequest -UseBasicParsing -Uri $package.browser_download_url -OutFile $archive
+    Invoke-WebRequest -UseBasicParsing -Headers @{ "User-Agent" = "ust-installer"; "Accept" = "application/octet-stream" } -Uri "https://api.github.com/repos/$repo/releases/assets/$($package.id)" -OutFile $archive
     if ($package.digest -and $package.digest -match "^sha256:([0-9a-fA-F]{64})$") {
         $expected = $Matches[1]
         if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw "UST package SHA-256 mismatch." }
