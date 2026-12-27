@@ -4,7 +4,7 @@ path: /
 rpc_action: DescribeInstanceAttribute
 rpc_version: "2014-05-26"
 query_mapping:
-  InstanceId: resource_id
+  InstanceId: input.resource_id
 response_mapping:
   id: InstanceId
   status: Status
@@ -43,15 +43,15 @@ response_mapping:
   attributes.operation_locks: OperationLocks.LockReason
   attributes.enable_jumbo_frame: EnableJumboFrame
 auth_profile: main
-enrichments:
+response_enrichments:
   - method: GET
     path: /
     rpc_action: DescribeInstances
     rpc_version: "2014-05-26"
     query_mapping:
-      RegionId: resource.attributes.region
+      RegionId: result.attributes.region
     query_templates:
-      InstanceIds: '["{{resource_id}}"]'
+      InstanceIds: '["{{input.resource_id}}"]'
     response_collection_path: Instances.Instance
     response_item_mapping:
       id: InstanceId
@@ -64,8 +64,8 @@ enrichments:
     rpc_action: DescribeDisks
     rpc_version: "2014-05-26"
     query_mapping:
-      RegionId: resource.attributes.region
-      InstanceId: resource_id
+      RegionId: result.attributes.region
+      InstanceId: input.resource_id
     response_collection_path: Disks.Disk
     response_item_mapping:
       id: DiskId
