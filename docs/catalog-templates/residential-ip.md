@@ -16,7 +16,6 @@
 - `purchase_price`：采购金额及元数据。
 - `purchase_currency`：采购币种。
 - `purchase_unit`：采购计价单位。
-- `setup_fee`：如随规格变化，应放在 SKU，而不是错误地当成商品共享属性。
 - 供应商 offer 标识及采购来源只作为内部来源引用，不得被当作对外销售线路名称。
 
 ## 标准属性

@@ -61,7 +61,6 @@ steps:
       - attributes.term_days
       - attributes.bandwidth_mbps
       - attributes.udp_status
-      - attributes.setup_fee
     collect_variant_path: skus
     collect_variant_id_from:
       - item.proxy_format
@@ -76,6 +75,5 @@ steps:
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit
-      setup_fee: offer.attributes.setup_fee
 output:
   products: "{{steps.discover_all_combinations}}"
