@@ -124,6 +124,15 @@ api:
 auth_profiles:
   main: {type: bearer, credential_ref: main}
 `,
+		"basic-provider": `schema_version: "1"
+provider: {id: basic-provider, name: Basic Provider}
+api:
+  base_url: https://api.basic.invalid
+  allowed_hosts: [api.basic.invalid]
+  timeout: 30s
+auth_profiles:
+  main: {type: basic, credential_ref: main}
+`,
 	}
 	for directory, config := range providers {
 		dir := filepath.Join(root, "providers", directory)
@@ -153,6 +162,17 @@ providers:
 	if got := loaded.Providers["vultr"]["main"].Token; got != "keep-vultr-token" {
 		t.Fatalf("another provider's credential was lost: %q", got)
 	}
+	if _, err := SaveCredentials(root, "basic-provider", "main", map[string]any{"username": "first"}); err != nil {
+		t.Fatalf("saving only the Basic username should be allowed: %v", err)
+	}
+	if _, err := SaveCredentials(root, "basic-provider", "main", map[string]any{"password": "second"}); err != nil {
+		t.Fatalf("saving the Basic password separately should be allowed: %v", err)
+	}
+	loaded, err = loadCredentials(filepath.Join(root, "credentials.yaml"))
+	if err != nil { t.Fatal(err) }
+	if got := loaded.Providers["basic-provider"]["main"]; got.Username != "first" || got.Password != "second" {
+		t.Fatalf("incremental Basic credentials were not merged: %#v", got)
+	}
 
 	if _, err := SaveCredentials(root, "onesproxy-static", "main", map[string]any{
 		"headers": map[string]any{"Token": "new-api-token"},
@@ -168,7 +188,7 @@ providers:
 
 	configs, err := LoadDirectory(root)
 	if err != nil { t.Fatalf("load provider directory: %v", err) }
-	if len(configs) != 3 {
+	if len(configs) != 4 {
 		t.Fatalf("unconfigured/partially configured providers disappeared: got %d providers", len(configs))
 	}
 }
