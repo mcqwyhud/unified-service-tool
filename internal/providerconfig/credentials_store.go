@@ -54,6 +54,15 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 	if err != nil {
 		return nil, err
 	}
+	providerConfig, err := loadProviderConfig(configDir, providerID)
+	if err != nil || providerConfig.Provider.ID != providerID {
+		return nil, errors.New("provider configuration could not be loaded")
+	}
+	authProfile, ok := providerConfig.AuthProfiles[profileName]
+	if !ok || strings.TrimSpace(authProfile.CredentialRef) == "" {
+		return nil, errors.New("auth profile credential reference is invalid")
+	}
+	credentialRef := authProfile.CredentialRef
 	allowed := make(map[string]bool, len(required)+1)
 	for _, key := range required {
 		allowed[key] = true
@@ -104,7 +113,7 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 	if hasAuthInput && credentials.Providers[providerID] == nil {
 		credentials.Providers[providerID] = map[string]Credential{}
 	}
-	current := credentials.Providers[providerID][profileName]
+	current := credentials.Providers[providerID][credentialRef]
 	switch authType {
 	case "bearer":
 		value, ok := values["token"]
@@ -173,7 +182,7 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 			// Saving credentials is intentionally incremental: a caller may fill one
 			// header at a time, while all previously saved headers remain merged above.
 		}
-		credentials.Providers[providerID][profileName] = current
+		credentials.Providers[providerID][credentialRef] = current
 	}
 	data, err := yaml.Marshal(credentials)
 	if err != nil { return nil, errors.New("credentials could not be serialized") }
