@@ -2,7 +2,7 @@ effect: read
 method: GET
 path: /v1/resources
 query_mapping:
-  resource_id: resource_id
+  resource_id: input.resource_id
 response_mapping:
   id: id
   provider_id: provider_id

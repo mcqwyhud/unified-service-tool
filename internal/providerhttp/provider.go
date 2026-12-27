@@ -1,38 +1,31 @@
 package providerhttp
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect"
-	"strings"
 
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
-	"github.com/mcqwyhud/unified-service-tool/internal/catalog"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
-	"github.com/mcqwyhud/unified-service-tool/internal/purchase"
+	"github.com/mcqwyhud/unified-service-tool/internal/operations"
 	"github.com/mcqwyhud/unified-service-tool/internal/workflow"
 )
 
-// Provider maps configured HTTP operations to the shared purchase and resource
-// lifecycle contracts. Vendor-specific differences are expressed as safe YAML
-// field mappings; no provider-specific Go implementation is required.
+// Provider executes configured HTTP operations and declarative workflows.
 type Provider struct {
 	config providerconfig.Config
 	runtime *providerruntime.Runtime
-	registry *catalog.Registry
 	cacheDir string
 }
 
-type Options struct { Registry *catalog.Registry; CacheDir string }
+type Options struct { CacheDir string }
 
 func New(config providerconfig.Config, runtime *providerruntime.Runtime, options ...Options) (*Provider,error) {
 	if err:=config.Validate(); err!=nil { return nil,err }
 	if runtime==nil { runtime=providerruntime.New(nil) }
 	provider:=&Provider{config:config,runtime:runtime}
-	if len(options)>0 { provider.registry=options[0].Registry; provider.cacheDir=options[0].CacheDir }
+	if len(options)>0 { provider.cacheDir=options[0].CacheDir }
 	return provider,nil
 }
 func (p *Provider) ID() string { return p.config.Provider.ID }
@@ -47,100 +40,6 @@ func (p *Provider) WorkflowSchema(operationName string) (json.RawMessage, error)
 	if err != nil { return nil, fmt.Errorf("encode workflow input schema: %w", err) }
 	return json.RawMessage(encoded), nil
 }
-
-func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purchase.Offer,error) {
-	mode := request.Cache.Mode
-	if mode == "" { mode = purchase.CacheBypass }
-	if mode != purchase.CachePrefer && mode != purchase.CacheRefresh && mode != purchase.CacheBypass { return nil, fmt.Errorf("unsupported discover cache mode %q", mode) }
-	cacheRequest := request
-	cacheRequest.IdempotencyKey = ""
-	cacheRequest.Cache = purchase.CachePolicy{}
-	key, keyErr := cacheKey("purchase-discover", cacheRequest)
-	if keyErr != nil { return nil, keyErr }
-	if p.config.Provider.MaxQuantity>0 && request.Quantity>p.config.Provider.MaxQuantity { return nil,fmt.Errorf("provider %s supports at most %d item(s) per purchase",p.ID(),p.config.Provider.MaxQuantity) }
-	if len(p.config.Provider.Categories)>0 {
-		allowed:=false
-		for _,category:=range p.config.Provider.Categories { if category==request.Category { allowed=true; break } }
-		if !allowed { return nil,nil }
-	}
-	if _,ok:=p.config.Operations["discover"]; !ok { return nil,errors.New("provider does not define discover operation") }
-	if mode == purchase.CachePrefer {
-		var cached []purchase.Offer
-		if ok, readErr := p.readCache(key, "purchase-discover", &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
-	}
-	operation:=p.config.Operations["discover"]
-	source:=map[string]any{"request":request}
-	query,err:=queryParameters(operation,source); if err!=nil{return nil,err}
-	pathValues,err:=pathParameters(operation,source); if err!=nil{return nil,err}
-	headers,err:=headerParameters(operation,source); if err!=nil{return nil,err}
-	var payload any
-	if operation.QueryParameter!="" || operation.BodyFile!="" { payload,err=requestPayloadWithConfig(p.config,operation,source); if err!=nil{return nil,err} }
-	response,err:=p.runtime.DoWithOptions(ctx,p.config,"discover",payload,providerruntime.RequestOptions{Query:query,Path:pathValues,Headers:headers})
-	if err!=nil { return nil,err }
-	body,err:=normalizeResponse(operation,response.Body,true); if err!=nil{return nil,err}
-	var result struct { Offers []purchase.Offer `json:"offers"` }
-	if err:=json.Unmarshal(body,&result); err!=nil { return nil,fmt.Errorf("decode normalized offers: %w",err) }
-	if len(operation.OfferEnrichments)>0 {
-		for i,enrichment:=range operation.OfferEnrichments {
-			source:=map[string]any{"request":request}
-			templateSource,sourceErr:=normalizeTemplateSource(source)
-			if sourceErr!=nil { return nil,fmt.Errorf("normalize discover enrichment template source: %w",sourceErr) }
-			query:=make(map[string]string,len(enrichment.QueryTemplates))
-			for key,template:=range enrichment.QueryTemplates {
-				rendered,renderErr:=renderTemplateValue(template,templateSource,false)
-				if renderErr!=nil { return nil,fmt.Errorf("discover offer enrichment %d query %s: %w",i,key,renderErr) }
-				value,ok:=rendered.(string); if !ok { return nil,fmt.Errorf("discover offer enrichment %d query %s must render to a string",i,key) }
-				query[key]=value
-			}
-			name:=fmt.Sprintf("discover_offer_enrichment_%d",i)
-			enrichmentOperation:=providerconfig.Operation{Effect:"read",Method:enrichment.Method,Path:enrichment.Path,AuthProfile:enrichment.AuthProfile,MaxResponseBytes:operation.MaxResponseBytes,Timeout:operation.Timeout}
-			for key:=range enrichment.QueryTemplates { enrichmentOperation.AllowedQueryParameters=append(enrichmentOperation.AllowedQueryParameters,key) }
-			if enrichmentOperation.AuthProfile=="" { enrichmentOperation.AuthProfile=operation.AuthProfile }
-			cfg:=p.config
-			cfg.Operations=make(map[string]providerconfig.Operation,len(p.config.Operations)+1)
-			for key,value:=range p.config.Operations { cfg.Operations[key]=value }
-			cfg.Operations[name]=enrichmentOperation
-			response,responseErr:=p.runtime.DoWithOptions(ctx,cfg,name,nil,providerruntime.RequestOptions{Query:query})
-			if responseErr!=nil { return nil,fmt.Errorf("discover offer enrichment %d: %w",i,responseErr) }
-			var decoded any
-			decoder:=json.NewDecoder(bytes.NewReader(response.Body))
-			decoder.UseNumber()
-			if decodeErr:=decoder.Decode(&decoded); decodeErr!=nil { return nil,fmt.Errorf("decode discover offer enrichment %d: %w",i,decodeErr) }
-			for j:=range result.Offers {
-				offer:=result.Offers[j]
-				merged,matched,mergeErr:=mergeOfferEnrichment(offer,decoded,request,enrichment)
-				if mergeErr!=nil { return nil,fmt.Errorf("discover offer enrichment %d offer %s: %w",i,offer.ID,mergeErr) }
-				if matched { result.Offers[j]=merged }
-			}
-		}
-	}
-	offers:=make([]purchase.Offer,0,len(result.Offers))
-	for i:=range result.Offers {
-		offer:=result.Offers[i]
-		if offer.ProviderID=="" { offer.ProviderID=p.ID() }
-		if request.CapabilityID!="" {
-			if p.registry==nil { return nil,errors.New("capability registry is not configured") }
-			attributes:=make(map[string]any,len(offer.Attributes))
-			for key,raw:=range offer.Attributes {
-				var value any
-				if err:=json.Unmarshal(raw,&value); err!=nil { return nil,fmt.Errorf("offer %s attribute %s: %w",offer.ID,key,err) }
-				attributes[key]=value
-			}
-			if err:=p.registry.Validate(request.CapabilityID,request.CapabilityVersion,attributes); err!=nil {
-				return nil,fmt.Errorf("offer %s capability validation: %w",offer.ID,err)
-			}
-		}
-		matches,matchErr:=matchesRequirements(offer.Attributes,request.Requirements)
-		if matchErr!=nil{return nil,matchErr}
-		if !matches { continue }
-		offers=append(offers,offer)
-	}
-	if mode == purchase.CachePrefer || mode == purchase.CacheRefresh {
-		if err := p.writeCache(key, "purchase-discover", cacheRequest, offers); err != nil { return nil, fmt.Errorf("save discover cache: %w", err) }
-	}
-	return offers,nil
-}
-
 
 // OperationEffect reports the configured side-effect class without making a network call.
 func (p *Provider) OperationEffect(operationName string) (string, error) {
@@ -158,206 +57,10 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
 	if len(input) > 0 {
 		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode operation %s input: %w", operationName, err) }
 	}
-	if operationName != "purchase" {
-		if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
-			return nil, fmt.Errorf("validate operation %s input: %w", operationName, err)
-		}
-	}
-	if operationName == "discover" {
-		return p.CallWorkflow(ctx, operationName, input)
-	}
-	if operationName == "resource_get" {
-		values, ok := inputValue.(map[string]any)
-		if !ok { return nil, errors.New("resource_get workflow input must be an object") }
-		resourceID, ok := values["resource_id"].(string)
-		if !ok || strings.TrimSpace(resourceID) == "" { return nil, errors.New("resource_get workflow input requires resource_id") }
-		resource, err := p.GetResource(ctx, resourceID)
-		if err != nil { return nil, err }
-		encoded, err := json.Marshal(resource)
-		if err != nil { return nil, err }
-		return encoded, nil
+	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
+		return nil, fmt.Errorf("validate operation %s input: %w", operationName, err)
 	}
 	source := map[string]any{"input": inputValue}
-	if object, ok := inputValue.(map[string]any); ok {
-		for key, value := range object { source[key] = value }
-	}
-	var query map[string]string
-	var err error
-	if operationName != "purchase" {
-		query, err = queryParameters(operation, source)
-		if err != nil { return nil, err }
-	}
-	pathValues, err := pathParameters(operation, source)
-	if err != nil { return nil, err }
-	headers, err := headerParameters(operation, source)
-	if err != nil { return nil, err }
-	var payload any
-	if operationName == "purchase" || operation.QueryParameter != "" || operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
-		payload, err = requestPayloadWithConfig(p.config, operation, source)
-		if err != nil { return nil, err }
-	}
-	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
-	if err != nil {
-		if operation.Effect == "write" && errors.Is(err, providerruntime.ErrDefinitiveRejection) {
-			return nil, fmt.Errorf("%w: %v", purchase.ErrProviderRejected, err)
-		}
-		return nil, err
-	}
-	body, err := normalizeResponse(operation, response.Body, operation.Effect == "read")
-	if err != nil {
-		if operation.Effect != "read" { return nil, fmt.Errorf("%w: map operation %s response: %v", providerruntime.ErrResultUnknown, operationName, err) }
-		return nil, fmt.Errorf("map operation %s response: %w", operationName, err)
-	}
-	return json.RawMessage(body), nil
-}
-
-// CallBusinessWorkflow runs a named declarative workflow. This generic public path
-// is read-only; writes require a dedicated business service with its own validation.
-func (p *Provider) CallBusinessWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
-	definition, ok := p.config.Workflows[name]
-	if !ok { return nil, fmt.Errorf("provider %s does not define business workflow %q", p.ID(), name) }
-	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{})
-	if err != nil { return nil, err }
-	encoded, err := json.Marshal(result.Output)
-	if err != nil { return nil, fmt.Errorf("encode business workflow output: %w", err) }
-	return encoded, nil
-}
-
-func reservedBusinessOperation(name string) bool {
-	switch name {
-	case "purchase", "renew", "renew_batch", "release", "resource_get":
-		return true
-	default:
-		return false
-	}
-}
-
-// ValidateBusinessWorkflow checks that a generic write workflow has exactly one
-// non-destructive write step and does not invoke reserved lifecycle operations.
-func (p *Provider) ValidateBusinessWorkflow(name string, input json.RawMessage) error {
-	if reservedBusinessOperation(name) { return fmt.Errorf("business workflow %q requires a dedicated business entry", name) }
-	definition, ok := p.config.Workflows[name]
-	if !ok { return fmt.Errorf("provider %s does not define business workflow %q", p.ID(), name) }
-	if len(input) > 0 && !json.Valid(input) { return errors.New("business workflow input must be valid JSON") }
-	if err := definition.Validate(); err != nil { return err }
-	writeSteps := 0
-	for _, step := range definition.Steps {
-		operation, exists := p.config.Operations[step.Operation]
-		if !exists { return fmt.Errorf("business workflow %s references unknown operation %q", name, step.Operation) }
-		if reservedBusinessOperation(step.Operation) { return fmt.Errorf("business workflow %s cannot invoke reserved operation %q", name, step.Operation) }
-		if operation.Effect == "destructive" { return fmt.Errorf("business workflow %s cannot invoke destructive operation %q", name, step.Operation) }
-		if operation.Effect == "write" {
-			writeSteps++
-			if step.Retry != nil || step.Poll != nil { return fmt.Errorf("business workflow step %s cannot retry or poll a write operation", step.ID) }
-		}
-	}
-	if writeSteps != 1 { return fmt.Errorf("business workflow %s must contain exactly one write operation", name) }
-	return nil
-}
-
-// ExecuteBusinessWorkflow runs one generic non-destructive business write under
-// durable idempotency in the application service. It never runs purchase/renew/release.
-func (p *Provider) ExecuteBusinessWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
-	if err := p.ValidateBusinessWorkflow(name, input); err != nil { return nil, err }
-	definition := p.config.Workflows[name]
-	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{Authorize: func(operation, effect string) error {
-		if effect == "read" { return nil }
-		if effect == "write" && !reservedBusinessOperation(operation) { return nil }
-		return fmt.Errorf("business workflow cannot execute operation %q with effect %q", operation, effect)
-	}})
-	if err != nil { return nil, err }
-	if !result.WriteStarted {
-		return nil, &workflow.ExecutionError{Err: errors.New("business workflow completed without executing its write operation")}
-	}
-	encoded, err := json.Marshal(result.Output)
-	if err != nil { return nil, fmt.Errorf("encode business workflow output: %w", err) }
-	return encoded, nil
-}
-
-func (p *Provider) Purchase(ctx context.Context, request purchase.Request, offer purchase.Offer) (purchase.Order, error) {
-	if _, ok := p.config.Operations["purchase"]; !ok {
-		return purchase.Order{}, errors.New("provider does not define purchase operation")
-	}
-	definition, configured := p.config.Workflows["purchase"]
-	if !configured {
-		// Legacy providers automatically use the generic engine as a one-step pipeline.
-		// This preserves their existing request/response mapping while making every
-		// supplier purchase share the same execution path.
-		definition = workflow.Definition{
-			Version: "1",
-			Steps: []workflow.Step{{
-				ID: "submit",
-				Operation: "purchase",
-				Input: map[string]any{
-					"request": "{{input.request}}",
-					"offer": "{{input.offer}}",
-				},
-			}},
-			Output: "{{steps.submit}}",
-		}
-	}
-	input, err := json.Marshal(map[string]any{"request": request, "offer": offer})
-	if err != nil { return purchase.Order{}, err }
-	result, err := workflow.Execute(ctx, definition, input, p, workflow.Options{Authorize: func(operation, effect string) error {
-		if effect == "read" { return nil }
-		if operation == "purchase" && effect == "write" { return nil }
-		return fmt.Errorf("purchase workflow cannot execute operation %q with effect %q", operation, effect)
-	}})
-	if err != nil { return purchase.Order{}, err }
-	if !result.WriteStarted { return purchase.Order{}, &workflow.ExecutionError{Err: errors.New("purchase workflow completed without submitting purchase")} }
-	encoded, err := json.Marshal(result.Output)
-	if err != nil { return purchase.Order{}, fmt.Errorf("%w: encode purchase workflow output: %v", providerruntime.ErrResultUnknown, err) }
-	var order purchase.Order
-	if err := json.Unmarshal(encoded, &order); err != nil {
-		return purchase.Order{}, fmt.Errorf("%w: decode purchase workflow output: %v", providerruntime.ErrResultUnknown, err)
-	}
-	if order.ProviderID == "" { order.ProviderID = p.ID() }
-	for i := range order.Resources {
-		if order.Resources[i].ProviderID == "" { order.Resources[i].ProviderID = p.ID() }
-		if order.Resources[i].Category == "" { order.Resources[i].Category = request.Category }
-	}
-	return order, nil
-}
-
-// CallWorkflow executes a configured read workflow without adding a provider-specific Go method.
-func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
-	if operationName == "resource_get" {
-		return nil, fmt.Errorf("operation %q uses a dedicated business tool", operationName)
-	}
-	operation, ok := p.config.Operations[operationName]
-	if !ok {
-		return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName)
-	}
-	if operation.Effect != "read" {
-		return nil, fmt.Errorf("generic workflow calls only allow read operations; %q has effect %q", operationName, operation.Effect)
-	}
-	cacheMode := purchase.CacheBypass
-	var cacheEnvelope struct { Cache purchase.CachePolicy `json:"cache"` }
-	if len(input) > 0 && string(input) != "null" {
-		if err := json.Unmarshal(input, &cacheEnvelope); err != nil { return nil, fmt.Errorf("decode cache policy: %w", err) }
-		if cacheEnvelope.Cache.Mode != "" { cacheMode = cacheEnvelope.Cache.Mode }
-	}
-	if cacheMode != purchase.CachePrefer && cacheMode != purchase.CacheRefresh && cacheMode != purchase.CacheBypass { return nil, fmt.Errorf("unsupported discover cache mode %q", cacheMode) }
-	var inputValue any = map[string]any{}
-	if len(input) > 0 && string(input) != "null" {
-		if err := json.Unmarshal(input, &inputValue); err != nil {
-			return nil, fmt.Errorf("decode workflow input: %w", err)
-		}
-	}
-	if object, ok := inputValue.(map[string]any); ok { delete(object, "cache") }
-	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
-		return nil, fmt.Errorf("validate workflow %s input: %w", operationName, err)
-	}
-	key, keyErr := cacheKey("workflow-"+operationName, inputValue)
-	if keyErr != nil { return nil, keyErr }
-	if operationName == "discover" && cacheMode == purchase.CachePrefer {
-		var cached json.RawMessage
-		if ok, readErr := p.readCache(key, "workflow-discover", &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
-	}
-	// Read-only discover is also exposed here for administrator catalog synchronization.
-	// The same parameters object is available as both request.parameters (discover templates)
-	// and input.parameters (other read workflows); purchase/discovery selection remains unchanged.
-	source := map[string]any{"input": inputValue, "request": inputValue}
 	query, err := queryParameters(operation, source)
 	if err != nil { return nil, err }
 	pathValues, err := pathParameters(operation, source)
@@ -370,32 +73,126 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
 		if err != nil { return nil, err }
 	}
 	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
-	if err != nil { return nil, err }
-	body, err := normalizeResponse(operation, response.Body, true)
-	if err != nil { return nil, fmt.Errorf("map workflow %s response: %w", operationName, err) }
-	result := json.RawMessage(body)
-	if operationName == "discover" && (cacheMode == purchase.CachePrefer || cacheMode == purchase.CacheRefresh) {
-		if err := p.writeCache(key, "workflow-discover", inputValue, result); err != nil { return nil, fmt.Errorf("save discover cache: %w", err) }
+	if err != nil {
+		if operation.Effect != "read" && errors.Is(err, providerruntime.ErrDefinitiveRejection) {
+			return nil, fmt.Errorf("%w: %v", operations.ErrProviderRejected, err)
+		}
+		return nil, err
 	}
-	return result, nil
+	body, err := normalizeResponse(operation, response.Body, operation.Effect == "read")
+	if err != nil {
+		if operation.Effect != "read" { return nil, fmt.Errorf("%w: map operation %s response: %v", providerruntime.ErrResultUnknown, operationName, err) }
+		return nil, fmt.Errorf("map operation %s response: %w", operationName, err)
+	}
+	if len(operation.ResponseEnrichments) > 0 {
+  body, err = p.enrichResponse(ctx, operation, inputValue, body)
+  if err != nil { return nil, fmt.Errorf("enrich operation %s: %w", operationName, err) }
+ }
+ return json.RawMessage(body), nil
+}
+
+// ComposedWorkflowSchema returns the input contract for a named workflow.
+func (p *Provider) ComposedWorkflowSchema(name string)(json.RawMessage,error) {
+ d,ok:=p.config.Workflows[name];if !ok{return nil,fmt.Errorf("unknown composed workflow %q",name)}
+ if d.InputSchema==nil{return json.RawMessage("null"),nil}
+ return json.Marshal(d.InputSchema)
+}
+func validateComposedInput(d workflow.Definition,input json.RawMessage) error {
+ if len(input)==0 {input=json.RawMessage("{}")}
+ var value any
+ if err:=json.Unmarshal(input,&value);err!=nil{return fmt.Errorf("decode workflow input: %w",err)}
+ return providerconfig.ValidateInput(d.InputSchema,value)
+}
+func (p *Provider) CallComposedWorkflow(ctx context.Context,name string,input json.RawMessage)(json.RawMessage,error) {
+ d,ok:=p.config.Workflows[name];if !ok{return nil,fmt.Errorf("unknown composed workflow %q",name)}
+ if err:=validateComposedInput(d,input);err!=nil{return nil,err}
+ result,err:=workflow.Execute(ctx,d,input,p,workflow.Options{});if err!=nil{return nil,err}
+ return json.Marshal(result.Output)
+}
+func (p *Provider) ValidateComposedWorkflow(name string,input json.RawMessage) error {
+ return p.validateComposed(name,input,false)
+}
+func (p *Provider) ValidateDestructiveComposedWorkflow(name string,input json.RawMessage) error {
+ return p.validateComposed(name,input,true)
+}
+func (p *Provider) validateComposed(name string,input json.RawMessage,destructive bool) error {
+ d,ok:=p.config.Workflows[name];if !ok{return fmt.Errorf("unknown composed workflow %q",name)}
+ if err:=validateComposedInput(d,input);err!=nil{return err}
+ if err:=d.Validate();err!=nil{return err}
+ writes,destructions:=0,0
+ for _,step:=range d.Steps {
+  op,ok:=p.config.Operations[step.Operation];if !ok{return fmt.Errorf("unknown operation %q",step.Operation)}
+  if op.Effect=="destructive" {destructions++;if !destructive{return fmt.Errorf("workflow %q contains destructive operation %q",name,step.Operation)}}
+  if op.Effect=="write" {writes++}
+  if op.Effect!="read" && (step.Retry!=nil || step.Poll!=nil || step.ForEach!="" || step.OnError=="continue") {return fmt.Errorf("workflow step %q cannot retry, poll, repeat or ignore a write",step.ID)}
+ }
+ if destructive && destructions==0{return fmt.Errorf("workflow %q has no destructive operation",name)}
+ if !destructive && writes==0{return fmt.Errorf("workflow %q has no write operation",name)}
+ return nil
+}
+func (p *Provider) ExecuteComposedWorkflow(ctx context.Context,name string,input json.RawMessage)(json.RawMessage,error) {
+ return p.executeComposed(ctx,name,input,false)
+}
+func (p *Provider) ExecuteDestructiveComposedWorkflow(ctx context.Context,name string,input json.RawMessage)(json.RawMessage,error) {
+ return p.executeComposed(ctx,name,input,true)
+}
+func (p *Provider) executeComposed(ctx context.Context,name string,input json.RawMessage,destructive bool)(json.RawMessage,error) {
+ if err:=p.validateComposed(name,input,destructive);err!=nil{return nil,err}
+ result,err:=workflow.Execute(ctx,p.config.Workflows[name],input,p,workflow.Options{Authorize:func(op,effect string)error{
+  if effect=="read" || effect=="write" || (destructive && effect=="destructive"){return nil}
+  return fmt.Errorf("operation %q with effect %q is not authorized",op,effect)
+ }})
+ if err!=nil{return nil,err}
+ if !result.WriteStarted{return nil,&workflow.ExecutionError{Err:errors.New("workflow completed without a write")}}
+ return json.Marshal(result.Output)
+}
+
+// CallWorkflow executes a read operation, optionally using the persistent cache.
+func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage,error) {
+ op,ok:=p.config.Operations[operationName]
+ if !ok { return nil,fmt.Errorf("provider %s does not define operation %q",p.ID(),operationName) }
+ if op.Effect!="read" { return nil,fmt.Errorf("provider.call requires a read operation: %s",operationName) }
+ values:=map[string]any{}
+ if len(input)>0 && string(input)!="null" { if err:=json.Unmarshal(input,&values); err!=nil {return nil,err} }
+ if values==nil { values=map[string]any{} }
+ mode:=operations.CacheBypass
+ if raw,ok:=values["cache"];ok {
+  encoded,err:=json.Marshal(raw); if err!=nil{return nil,err}
+  var policy operations.CachePolicy
+  if err=json.Unmarshal(encoded,&policy);err!=nil{return nil,err}
+  if policy.Mode!="" {mode=policy.Mode}
+  delete(values,"cache")
+ }
+ if mode!=operations.CachePrefer && mode!=operations.CacheRefresh && mode!=operations.CacheBypass {return nil,fmt.Errorf("unsupported cache mode %q",mode)}
+ key,err:=cacheKey("workflow-"+operationName,values);if err!=nil{return nil,err}
+ if mode==operations.CachePrefer {
+  var cached json.RawMessage
+  if ok,err:=p.readCache(key,"workflow-"+operationName,&cached);err!=nil{return nil,err}else if ok{return cached,nil}
+ }
+ encoded,err:=json.Marshal(values);if err!=nil{return nil,err}
+ result,err:=p.RunOperation(ctx,operationName,encoded);if err!=nil{return nil,err}
+ if mode!=operations.CacheBypass { if err:=p.writeCache(key,"workflow-"+operationName,values,result);err!=nil{return nil,fmt.Errorf("save workflow cache: %w",err)} }
+ return result,nil
 }
 
 // ValidateWorkflow checks a configured write operation and renders its request locally
 // without sending an HTTP request. It runs before the idempotency record is submitted.
-func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage) error {
-	if operationName == "purchase" || operationName == "renew" || operationName == "release" || operationName == "resource_get" {
-		return fmt.Errorf("operation %q uses a dedicated business tool", operationName)
-	}
+func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage) error { return p.validateEffect(operationName,input,"write") }
+func (p *Provider) ValidateDestructiveWorkflow(operationName string,input json.RawMessage) error { return p.validateEffect(operationName,input,"destructive") }
+func (p *Provider) validateEffect(operationName string,input json.RawMessage,effect string) error {
 	operation, ok := p.config.Operations[operationName]
 	if !ok { return fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
-	if operation.Effect != "write" {
-		return fmt.Errorf("generic workflow execution only allows effect write; %q has effect %q", operationName, operation.Effect)
+	if operation.Effect != effect {
+		return fmt.Errorf("generic workflow execution effect mismatch for %q: %q", operationName, operation.Effect)
 	}
 	var inputValue any = map[string]any{}
 	if len(input) > 0 && string(input) != "null" {
 		if err := json.Unmarshal(input, &inputValue); err != nil { return fmt.Errorf("decode workflow input: %w", err) }
 	}
-	source := map[string]any{"input": inputValue, "request": inputValue}
+	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
+		return fmt.Errorf("validate workflow %s input: %w", operationName, err)
+	}
+	source := map[string]any{"input": inputValue}
 	if _, err := queryParameters(operation, source); err != nil { return err }
 	if _, err := pathParameters(operation, source); err != nil { return err }
 	if _, err := headerParameters(operation, source); err != nil { return err }
@@ -408,168 +205,9 @@ func (p *Provider) ValidateWorkflow(operationName string, input json.RawMessage)
 // ExecuteWorkflow executes a configured, non-destructive write operation.
 // It deliberately does not execute "destructive" workflows; those remain behind
 // dedicated lifecycle tools with resource identity checks.
-func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage, error) {
-	if operationName == "purchase" || operationName == "renew" || operationName == "release" || operationName == "resource_get" {
-		return nil, fmt.Errorf("operation %q uses a dedicated business tool", operationName)
-	}
-	operation, ok := p.config.Operations[operationName]
-	if !ok { return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
-	if operation.Effect != "write" {
-		return nil, fmt.Errorf("generic workflow execution only allows effect write; %q has effect %q", operationName, operation.Effect)
-	}
-	var inputValue any = map[string]any{}
-	if len(input) > 0 && string(input) != "null" {
-		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode workflow input: %w", err) }
-	}
-	source := map[string]any{"input": inputValue, "request": inputValue}
-	query, err := queryParameters(operation, source)
-	if err != nil { return nil, err }
-	pathValues, err := pathParameters(operation, source)
-	if err != nil { return nil, err }
-	headers, err := headerParameters(operation, source)
-	if err != nil { return nil, err }
-	var payload any
-	if operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
-		payload, err = requestPayloadWithConfig(p.config, operation, source)
-		if err != nil { return nil, err }
-	}
-	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
-	if err != nil {
-		if errors.Is(err, providerruntime.ErrDefinitiveRejection) {
-			return nil, fmt.Errorf("%w: %v", purchase.ErrProviderRejected, err)
-		}
-		return nil, err
-	}
-	body, err := normalizeResponse(operation, response.Body, false)
-	if err != nil { return nil, fmt.Errorf("%w: map workflow %s response: %v", providerruntime.ErrResultUnknown, operationName, err) }
-	return json.RawMessage(body), nil
-}
-
-func (p *Provider) GetResource(ctx context.Context,resourceID string)(purchase.Resource,error) {
-	if _,ok:=p.config.Operations["resource_get"]; !ok { return purchase.Resource{},errors.New("provider does not define resource_get operation") }
-	operation:=p.config.Operations["resource_get"]
-	source:=map[string]any{"resource_id":resourceID}
-	query,err:=queryParameters(operation,source); if err!=nil{return purchase.Resource{},err}
-	pathValues,err:=pathParameters(operation,source); if err!=nil{return purchase.Resource{},err}
-	headers,err:=headerParameters(operation,source); if err!=nil{return purchase.Resource{},err}
-	var payload any
-	if operation.QueryParameter!="" || operation.BodyFile!="" { payload,err=requestPayloadWithConfig(p.config,operation,source); if err!=nil{return purchase.Resource{},err} }
-	response,err:=p.runtime.DoWithOptions(ctx,p.config,"resource_get",payload,providerruntime.RequestOptions{Query:query,Path:pathValues,Headers:headers})
-	if err!=nil { return purchase.Resource{},err }
-	body,err:=normalizeResponse(operation,response.Body,false); if err!=nil{return purchase.Resource{},err}
-	var resource purchase.Resource
-	if err:=json.Unmarshal(bytes.TrimSpace(body),&resource); err!=nil { return purchase.Resource{},fmt.Errorf("decode normalized resource: %w",err) }
-	if resource.ProviderID=="" { resource.ProviderID=p.ID() }
-	if len(operation.Enrichments)>0 {
-		encoded,marshalErr:=json.Marshal(resource); if marshalErr!=nil { return purchase.Resource{},marshalErr }
-		var resourceData map[string]any
-		if unmarshalErr:=json.Unmarshal(encoded,&resourceData); unmarshalErr!=nil { return purchase.Resource{},unmarshalErr }
-		source:=map[string]any{"resource_id":resourceID,"resource":resourceData}
-		for i,enrichment:=range operation.Enrichments {
-			name:=fmt.Sprintf("resource_get_enrichment_%d",i)
-			enrichmentOperation:=providerconfig.Operation{Effect:"read",Method:enrichment.Method,Path:enrichment.Path,AuthProfile:enrichment.AuthProfile,QueryMapping:enrichment.QueryMapping,ResponseCollectionPath:enrichment.ResponseCollectionPath,ResponseItemMapping:enrichment.ResponseItemMapping,MaxResponseBytes:operation.MaxResponseBytes,Timeout:operation.Timeout}
-			for key := range enrichment.QueryTemplates { enrichmentOperation.AllowedQueryParameters = append(enrichmentOperation.AllowedQueryParameters, key) }
-			if enrichmentOperation.AuthProfile=="" { enrichmentOperation.AuthProfile=operation.AuthProfile }
-			enrichmentOperation.RPCAction=enrichment.RPCAction
-			enrichmentOperation.RPCVersion=enrichment.RPCVersion
-			if enrichmentOperation.RPCAction=="" { enrichmentOperation.RPCAction=operation.RPCAction }
-			if enrichmentOperation.RPCVersion=="" { enrichmentOperation.RPCVersion=operation.RPCVersion }
-			cfg:=p.config
-			cfg.Operations=make(map[string]providerconfig.Operation,len(p.config.Operations)+1)
-			for key,value:=range p.config.Operations { cfg.Operations[key]=value }
-			cfg.Operations[name]=enrichmentOperation
-			query,queryErr:=queryParameters(enrichmentOperation,source); if queryErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d query: %w",i,queryErr) }
-			for key,template:=range enrichment.QueryTemplates { value,renderErr:=renderTemplateValue(template,source,false); if renderErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d query template %s: %w",i,key,renderErr) }; textValue,ok:=value.(string); if !ok { return purchase.Resource{},fmt.Errorf("resource enrichment %d query template %s must render to a string",i,key) }; query[key]=textValue }
-			response,responseErr:=p.runtime.DoWithOptions(ctx,cfg,name,nil,providerruntime.RequestOptions{Query:query})
-			if responseErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d: %w",i,responseErr) }
-			mapped,mapErr:=normalizeResponse(enrichmentOperation,response.Body,true); if mapErr!=nil { return purchase.Resource{},fmt.Errorf("resource enrichment %d mapping: %w",i,mapErr) }
-			var collection struct { Offers []any `json:"offers"` }
-			if decodeErr:=json.Unmarshal(mapped,&collection); decodeErr!=nil { return purchase.Resource{},decodeErr }
-			if err:=setPath(resourceData,enrichment.TargetPath,collection.Offers); err!=nil { return purchase.Resource{},err }
-			source["resource"]=resourceData
-		}
-		encoded,marshalErr=json.Marshal(resourceData); if marshalErr!=nil { return purchase.Resource{},marshalErr }
-		if decodeErr:=json.Unmarshal(encoded,&resource); decodeErr!=nil { return purchase.Resource{},decodeErr }
-	}
-	return resource,nil
-}
-
-func (p *Provider) Renew(ctx context.Context,request purchase.RenewalRequest,resource purchase.Resource)(purchase.Renewal,error) {
-	if _,ok:=p.config.Operations["renew"]; !ok { return purchase.Renewal{},errors.New("provider does not define renew operation") }
-	operation:=p.config.Operations["renew"]
-	source:=map[string]any{"request":request,"resource":resource}
-	payload,err:=requestPayloadWithConfig(p.config,operation,source)
-	if err!=nil{return purchase.Renewal{},err}
-	pathValues,err:=pathParameters(operation,source); if err!=nil{return purchase.Renewal{},err}
-	headers,err:=headerParameters(operation,source); if err!=nil{return purchase.Renewal{},err}
-	response,err:=p.runtime.DoWithOptions(ctx,p.config,"renew",payload,providerruntime.RequestOptions{Path:pathValues,Headers:headers})
-	if err!=nil { if errors.Is(err,providerruntime.ErrDefinitiveRejection) { return purchase.Renewal{},fmt.Errorf("%w: %v",purchase.ErrProviderRejected,err) }; return purchase.Renewal{},err }
-	body,err:=normalizeResponse(operation,response.Body,false); if err!=nil{return purchase.Renewal{},fmt.Errorf("%w: map renewal response: %v",providerruntime.ErrResultUnknown,err)}
-	var renewal purchase.Renewal
-	if err:=json.Unmarshal(body,&renewal); err!=nil { return purchase.Renewal{},fmt.Errorf("%w: decode normalized renewal: %v",providerruntime.ErrResultUnknown,err) }
-	if renewal.ProviderID=="" { renewal.ProviderID=p.ID() }
-	return renewal,nil
-}
-
-
-func normalizeTemplateSource(source any) (any,error) {
-	encoded,err:=json.Marshal(source)
-	if err!=nil { return nil,err }
-	decoder:=json.NewDecoder(bytes.NewReader(encoded))
-	decoder.UseNumber()
-	var decoded any
-	if err:=decoder.Decode(&decoded); err!=nil { return nil,err }
-	return decoded,nil
-}
-
-// mergeOfferEnrichment applies a configured mapping to one offer. If any mapped
-// source is absent, the enrichment is skipped for that offer rather than
-// producing a partial object (for example, a currency without an amount).
-func mergeOfferEnrichment(offer purchase.Offer,response any,request purchase.Request,enrichment providerconfig.OfferEnrichment)(purchase.Offer,bool,error) {
-	source:=map[string]any{"response":response,"offer":offer,"request":request}
-	templateSource,err:=normalizeTemplateSource(source)
-	if err!=nil { return offer,false,err }
-	mapped:=map[string]any{}
-	for target,pathTemplate:=range enrichment.ResponseMapping {
-		rendered,err:=renderTemplateValue(pathTemplate,templateSource,false)
-		if err!=nil { return offer,false,err }
-		path,ok:=rendered.(string); if !ok { return offer,false,fmt.Errorf("response mapping %s must resolve to a string path",target) }
-		value,exists:=getPath(templateSource,path)
-		if !exists { return offer,false,nil }
-		if err:=setPath(mapped,target,value); err!=nil { return offer,false,err }
-	}
-	for target,defaultValue:=range enrichment.ResponseDefaults {
-		if _,exists:=getPath(mapped,target); !exists {
-			if err:=setPath(mapped,target,defaultValue); err!=nil { return offer,false,err }
-		}
-	}
-	encoded,err:=json.Marshal(offer); if err!=nil { return offer,false,err }
-	var offerData map[string]any
-	if err:=json.Unmarshal(encoded,&offerData); err!=nil { return offer,false,err }
-	for target,value:=range mapped {
-		if err:=setPath(offerData,target,value); err!=nil { return offer,false,err }
-	}
-	encoded,err=json.Marshal(offerData); if err!=nil { return offer,false,err }
-	var merged purchase.Offer
-	if err:=json.Unmarshal(encoded,&merged); err!=nil { return offer,false,err }
-	return merged,true,nil
-}
-
-func matchesRequirements(attributes map[string]json.RawMessage,requirements map[string]json.RawMessage)(bool,error) {
-	for key,raw:=range requirements {
-		var wanted any
-		if err:=json.Unmarshal(raw,&wanted); err!=nil{return false,err}
-		gotRaw,ok:=attributes[key]
-		if !ok{return false,nil}
-		var got any
-		if err:=json.Unmarshal(gotRaw,&got); err!=nil{return false,err}
-		if reflect.DeepEqual(wanted,got){continue}
-		if values,ok:=got.([]any); ok {
-			found:=false
-			for _,value:=range values { if reflect.DeepEqual(wanted,value){found=true;break} }
-			if found {continue}
-		}
-		return false,nil
-	}
-	return true,nil
+func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage,error) { return p.executeEffect(ctx,operationName,input,"write") }
+func (p *Provider) ExecuteDestructiveWorkflow(ctx context.Context,operationName string,input json.RawMessage)(json.RawMessage,error) { return p.executeEffect(ctx,operationName,input,"destructive") }
+func (p *Provider) executeEffect(ctx context.Context, operationName string, input json.RawMessage, effect string) (json.RawMessage,error) {
+ if err:=p.validateEffect(operationName,input,effect);err!=nil{return nil,err}
+ return p.RunOperation(ctx,operationName,input)
 }

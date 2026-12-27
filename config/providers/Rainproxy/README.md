@@ -22,9 +22,9 @@ API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方说明
 - `purchase`：按池、天数和数量下单。支付从 Rainproxy 钱包余额扣除。
 
 购买参数：
-- `request.parameters.days`：必填，官方 API 支持 1、7、30 天。
-- `request.quantity`：必填，数量 1–500。
-- `offer.product_id`：由 discover 返回的 ISP pool 标识。
+- `input.parameters.days`：必填，官方 API 支持 1、7、30 天。
+- `input.quantity`：必填，数量 1–500。
+- `input.offer.product_id`：由 discover 返回的 ISP pool 标识。
 
 ## 暂未配置的操作
 

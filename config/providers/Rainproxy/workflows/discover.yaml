@@ -2,7 +2,7 @@ effect: read
 method: GET
 path: /isp/pools
 query_mapping:
-  days: request.parameters.days
+  days: input.parameters.days
 response_collection_path: isps
 response_item_mapping:
   id: pool

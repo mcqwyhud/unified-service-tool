@@ -4,20 +4,16 @@ import "encoding/json"
 
 // Stable identifiers used by the dispatch implementation.
 const (
-	ToolPurchase = "purchase"
-	ToolPurchaseGet = "purchase.get"
-	ToolResourceRenewGet = "resource.renew.get"
-	ToolResourceReleaseGet = "resource.release.get"
-	ToolProviderCall = "provider.call"
-	ToolProviderWorkflow = "provider.workflow"
-	ToolProviderWorkflowExecute = "provider.workflow.execute"
-	ToolProviderWorkflowGet = "provider.workflow.get"
-	ToolProviderSchema = "provider.schema"
-	ToolProviderExecute = "provider.execute"
-	ToolResourceGet = "resource.get"
-	ToolResourceRenew = "resource.renew"
-	ToolResourceRenewBatch = "resource.renew.batch"
-	ToolResourceRelease = "resource.release"
+ ToolProviderWorkflowSchema = "provider.workflow.schema"
+ ToolProviderWorkflowDestroy = "provider.workflow.destroy"
+ ToolProviderCall = "provider.call"
+ ToolProviderWorkflow = "provider.workflow"
+ ToolProviderWorkflowExecute = "provider.workflow.execute"
+ ToolProviderWorkflowGet = "provider.workflow.get"
+ ToolProviderSchema = "provider.schema"
+ ToolProviderExecute = "provider.execute"
+ ToolProviderDestroy = "provider.destroy"
+ ToolProviderExecuteGet = "provider.execute.get"
 )
 
 // RegisteredToolIDs derives the public tool list from the manifest so discovery

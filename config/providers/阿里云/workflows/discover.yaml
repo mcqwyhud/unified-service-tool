@@ -19,7 +19,7 @@ path: /
 rpc_action: DescribeInstanceTypes
 rpc_version: "2014-05-26"
 query_mapping:
-  RegionId: request.requirements.region
+  RegionId: input.requirements.region
 response_collection_path: InstanceTypes.InstanceType
 response_item_mapping:
   id: InstanceTypeId

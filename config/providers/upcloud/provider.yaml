@@ -3,9 +3,6 @@ schema_version: "1"
 provider:
   id: upcloud
   name: UpCloud
-  categories:
-    - compute.virtual-machine
-  max_quantity: 1
 
 api:
   base_url: https://api.upcloud.com

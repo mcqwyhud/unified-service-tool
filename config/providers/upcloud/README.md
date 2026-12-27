@@ -22,51 +22,50 @@ providers:
 
 ## 当前配置的操作
 
-- `discover`：先请求 `GET /1.3/plan` 读取套餐目录，再按 `parameters.zone` 请求 `GET /1.3/price`，将对应 zone 的 `server_plan_<套餐名称>.price` 合并到 Offer。价格币种取自账户，计价周期为小时。
+- `discover`：先请求 `GET /1.3/plan` 读取套餐目录，再按 `parameters.zone` 请求 `GET /1.3/price`，将对应 zone 的 `server_plan_<套餐名称>.price` 合并到结果中的 items。价格币种取自账户，计价周期为小时。
 - `purchase`：`POST /1.3/server`，使用独立 JSON 模板构造服务器和系统盘。
 - `resource_get`：`GET /1.3/server/{uuid}`，按 UUID 查询服务器。
 - `release`：`DELETE /1.3/server/{uuid}`，成功状态为 HTTP 204。
 - 没有 `renew.yaml`：当前不声明独立续费能力。
 
-## 采购输入示例
+## 创建操作输入示例
+
+作为 `provider.execute` 的输入（示例值须替换为账户可用值）：
 
 ```json
 {
-  "category": "compute.virtual-machine",
-  "requirements": {
-    "vcpu": 1,
-    "memory_mib": 1024
-  },
-  "parameters": {
-    "zone": "fi-hel1",
-    "title": "buyer-managed-node",
-    "login_username": "upclouduser",
-    "ssh_keys": ["ssh-ed25519 AAAA..."],
-    "template_storage_uuid": "01000000-0000-4000-8000-000020080100",
-    "storage_size": 25,
-    "storage_tier": "maxiops",
-    "storage_title": "buyer-managed-node-disk"
-  },
-  "quantity": 1,
-  "idempotency_key": "upcloud-create-001"
+  "provider_id": "upcloud",
+  "operation": "purchase",
+  "idempotency_key": "upcloud-create-001",
+  "input": {
+    "offer": {"product_id": "plan-id"},
+    "parameters": {
+      "zone": "fi-hel1",
+      "title": "node",
+      "login_username": "upclouduser",
+      "ssh_keys": ["ssh-ed25519 AAAA..."],
+      "template_storage_uuid": "template-uuid",
+      "storage_size": 25,
+      "storage_tier": "maxiops"
+    }
+  }
 }
 ```
 
 说明：
 
-- `requirements.vcpu` 和 `requirements.memory_mib` 用于从官方套餐目录筛选套餐。
 - UpCloud 官方文档说明所有套餐均可用于所有 zone，但价格可能因 zone 而异；zone 由调用方通过 `parameters.zone` 指定。
 - `template_storage_uuid` 必须是账户可访问、可用于克隆的存储模板 UUID。
 - `storage_size` 使用 API 所需的数值类型；模板会保留数字类型。
 - `ssh_keys` 是 SSH 公钥字符串数组。
 - `metadata: yes` 按官方创建示例启用 metadata 服务；本配置没有虚构 user_data 字段。
 - UpCloud 官方提供 `GET /1.3/price`，可通过 `zone` 查询参数筛选地区；返回 `prices.currency` 和按 zone 分组的资源价格。固定套餐价格以 `server_plan_<套餐名称>` 形式出现在对应 zone 的价格对象中，按小时计价。价格币种来自调用账户，而不是固定 USD。详见 [UpCloud Pricing API](https://developers.upcloud.com/api/1.3/price) 与 [官方计价说明](https://developers.upcloud.com/1.3/4-pricing/)。
-- **`parameters.zone` 是必填项**：发现流程会用它查询地区价格，不能省略或依赖默认地区。`max_price` 可按账户币种和小时周期筛选；`lowest_price` 可参与同币种、同周期的跨供应商比较。若参与比较的供应商报价币种或周期不同，统一选择器会拒绝不可比价格，不会擅自换汇。
+- `discover` 的输入需要 `parameters.zone` 以查询地区价格。跨供应商选择和价格比较由调用方负责。
 
 ## 释放注意事项
 
-UpCloud 官方 API 要求服务器处于 stopped 状态才能删除。统一云商会先查询服务器；如果它仍处于 started 状态，删除请求会被 UpCloud 拒绝（HTTP 409），本配置不会擅自把 stop 当成 release。
+UpCloud 官方 API 要求服务器处于 stopped 状态才能删除。如果服务器仍处于 started 状态，删除请求可能被 UpCloud 拒绝（HTTP 409）。调用方应先核对状态；UST 不会自动执行 stop。
 
-该 DELETE API 默认不删除附属 storage；因此释放服务器不等于删除所有磁盘/备份。需要单独核对存储和备份的保留策略。当前 Runtime 不支持静态 query 参数，本配置不擅自添加 `storages=true` 或备份删除参数。
+该 DELETE API 默认不删除附属 storage；因此释放服务器不等于删除所有磁盘/备份。需要单独核对存储和备份的保留策略。本配置不擅自添加 `storages=true` 或备份删除参数。
 
 本配置来自官方 API 文档的静态映射，已通过本项目配置加载与模板结构验证；尚未使用真实 UpCloud 账户进行端到端采购/释放。

@@ -2,9 +2,9 @@ effect: read
 method: GET
 path: /v1/catalog
 query_mapping:
-  category: request.category
-  region: request.requirements.region
-  quantity: request.quantity
+  category: input.category
+  region: input.requirements.region
+  quantity: input.quantity
 response_collection_path: data.items
 response_item_mapping:
   id: sku

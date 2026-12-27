@@ -1,10 +1,9 @@
-package purchase
+package operations
 
 import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"sync"
@@ -12,8 +11,8 @@ import (
 )
 
 var (
-	ErrPurchaseInProgress = errors.New("purchase with this idempotency key is already in progress")
-	ErrPurchaseOutcomeUnknown = errors.New("purchase outcome is unknown and must be reconciled")
+	ErrOperationInProgress = errors.New("operation with this idempotency key is already in progress")
+	ErrOperationOutcomeUnknown = errors.New("operation outcome is unknown and must be reconciled")
 	ErrIdempotencyNotFound = errors.New("idempotency record not found")
 )
 
@@ -93,7 +92,7 @@ func (s *memoryStore) MarkSubmitting(ctx context.Context, key, token string) err
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r, ok := s.records[key]
-	if !ok || r.OwnerToken != token || r.Status != "reserved" { return ErrPurchaseInProgress }
+	if !ok || r.OwnerToken != token || r.Status != "reserved" { return ErrOperationInProgress }
 	r.Status = "submitting"
 	r.UpdatedAt = time.Now().UTC()
 	s.records[key] = r
@@ -105,7 +104,7 @@ func (s *memoryStore) Complete(ctx context.Context, key, token, status string, r
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r, ok := s.records[key]
-	if !ok || r.OwnerToken != token || (r.Status != "reserved" && r.Status != "submitting") { return ErrPurchaseInProgress }
+	if !ok || r.OwnerToken != token || (r.Status != "reserved" && r.Status != "submitting") { return ErrOperationInProgress }
 	r.Status, r.ResultJSON, r.ErrorMessage = status, append([]byte(nil), result...), message
 	r.UpdatedAt = time.Now().UTC()
 	s.records[key] = r
@@ -122,27 +121,3 @@ func (s *memoryStore) Release(ctx context.Context, key, token string) error {
 
 func (s *memoryStore) Close() error { return nil }
 
-func decodeStoredResult(record IdempotencyRecord) (Result, error) {
-	if len(record.ResultJSON) > 0 {
-		var result Result
-		if err := json.Unmarshal(record.ResultJSON, &result); err != nil {
-			return Result{}, fmt.Errorf("decode persisted purchase result: %w", err)
-		}
-		return result, nil
-	}
-	if record.Status == "result_unknown" {
-		return Result{}, fmt.Errorf("%w: %s", ErrPurchaseOutcomeUnknown, record.ErrorMessage)
-	}
-	if record.ErrorMessage != "" { return Result{}, errors.New(record.ErrorMessage) }
-	return Result{}, ErrPurchaseInProgress
-}
-
-func (s *memoryStore) CompleteError(ctx context.Context, key, token, status string, cause error) error {
-	if err := s.Complete(ctx, key, token, status, nil, cause.Error()); err != nil { return err }
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	r := s.records[key]
-	r.CachedError = cause
-	s.records[key] = r
-	return nil
-}

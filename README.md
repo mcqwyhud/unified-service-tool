@@ -1,53 +1,8 @@
-# 统一服务工具（Unified Service Tool）
+# UST · Unified Service Tool
 
-一个按需执行、可嵌入 Go SDK、配置驱动的通用云服务采购工具。虚拟机、住宅 IP、代理、域名、存储等品类共用同一套采购与资源生命周期业务层。
+通过 YAML 配置 HTTP 请求、响应映射与多步骤编排的通用服务工具。供应商 API 的名称和数据结构由配置决定；采购、查询、续费、释放只是可配置的场景，不是 Go 业务模型。
 
-> Go SDK、CLI、协议无关 Tool Handler 共用同一业务服务；供应商具体能力由配置目录中的 workflow 文件决定。
-
-## 设计边界
-
-- 按需执行，不监听 HTTP 端口、不运行常驻 Worker。
-- 不实现 MCP 客户端或服务端；外部适配器调用协议无关 Tool Handler。
-- UST 不负责管理员身份认证或权限管理；能够通过 SSH 登录主机并执行 CLI 即处于本机管理员信任边界。远程适配器必须在调用 UST 前自行完成认证和授权。
-- 所有 YAML 配置统一放在 config/。
-- 一个供应商一个目录；`workflows/` 中一个 YAML 描述一次 API 操作，`business_workflows/` 中一个 YAML 编排多个操作。复杂请求体使用独立 JSON 模板。
-- API 操作文件存在表示配置了该操作；多步骤业务流程独立定义，不改变旧操作配置。
-- discover 是可选操作；不支持目录发现的供应商仍可配置购买等工作流，由上层手工维护目录。
-- 新增供应商、商品类型和只读业务流程原则上只新增 YAML/JSON 配置，不修改 Go 代码。
-- 不执行配置中的 Shell、Python、JavaScript、CEL 或其他任意代码。
-- 写请求结果未知时进入 result_unknown，不自动重放。
-- 价格是可选筛选信息，不建设财务系统；不同币种或计价周期的价格不可直接比较。
-
-## Go SDK
-
-外部 Go 项目可直接导入模块根包：
-
-```go
-import (
-    "context"
-    "encoding/json"
-
-    ust "github.com/mcqwyhud/unified-service-tool"
-)
-
-client, err := ust.New(ust.Options{
-    ConfigDir: "./config",
-    DatabasePath: "./ust-state.db",
-})
-if err != nil { /* handle error */ }
-defer client.Close()
-
-result, err := client.Purchase(ctx, ust.Request{
-    Category: "compute.virtual-machine",
-    Requirements: map[string]json.RawMessage{
-        "region": json.RawMessage([]byte("\"lax\"")),
-    },
-    Quantity: 1,
-    IdempotencyKey: "stable-request-key",
-})
-```
-
-SDK 也提供 GetResource、Renew、RenewBatch、Release、状态查询和通用 Call。SQLite 用于持久化幂等状态；多个进程应共享同一数据库文件。
+CLI、Go SDK 和协议无关的工具处理器共用同一套执行逻辑。UST 不运行 MCP 服务端；总控和 sui-mcp 可以通过 CLI 或 SDK 调用。
 
 ## 安装
 
@@ -64,130 +19,74 @@ irm https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install
 ```
 
 安装程序会通过 GitHub API 匿名获取最新正式 Release 和对应平台安装包，校验 SHA-256，并保留已有配置、凭证和运行数据；无需登录或配置 GitHub Token。
-## CLI
+
+## 使用
 
 ```sh
-ust version
-ust tools list                 # 输出完整 JSON Manifest，供 MCP/其他适配器自动发现
+ust init
+ust config show --json
 ust providers list
 ust providers validate
-ust capabilities list
-ust purchase request.json
-ust renew renewal.json
-ust tool resource.get resource.json
-ust tool resource.renew.batch renew-batch.json
-ust tool resource.release release.json
-ust tool provider.call provider-list.json
-ust tool provider.workflow account-balance.json
-ust tool provider.workflow.execute wallet-topup.json
+ust tools list
+ust tool provider.schema schema.json
+ust tool provider.call call.json
 ```
 
-工具输入为 JSON 文件，也可通过标准输入 `-` 传入。
-
-### 运行配置
-
-UST 使用安装目录/命令当前工作目录中的 `ust.yaml` 作为唯一运行配置文件；安装脚本默认在执行安装命令时的当前目录下创建 `ust/` 并安装到其中。切换到安装目录后，Linux/macOS 使用 `./ust <command>`，Windows 使用 `.\ust.exe <command>`；也可将安装目录加入 PATH 后直接使用 `ust`。程序自动读取该目录中的 `ust.yaml`，也可使用 `--config <path>` 指定其他配置文件。相对路径以配置文件所在目录为基准。
-
-```sh
-ust init                         # 初始化 ust.yaml 和 config/ 目录
-ust config show                  # 查看生效路径，不显示任何密钥
-ust config show --json
-ust config set paths.database data/state.db
-ust info --json
-ust doctor --json
-```
-
-配置示例见 [ust.example.yaml](ust.example.yaml)。`paths.provider_config_dir` 指向供应商配置目录（包含 providers/、capabilities/ 和 credentials.yaml）；`paths.database` 默认是相对配置文件目录的 `data/state.db`，因此数据库也位于 UST 安装目录中。Go SDK 可通过 `Options.ConfigPath` 使用同一配置文件，也可通过 `Options.ConfigDir` 和 `Options.DatabasePath` 显式注入路径。
-
-不再读取 `UST_CONFIG_DIR`、`UST_DB_PATH` 等 UST 专用运行环境变量。供应商 API 凭证只从供应商配置目录中的 `credentials.yaml` 读取。
-
-通用只读工作流调用示例：
+工具输入为 JSON 文件，或使用 `-` 从标准输入读取。通过 `ust tools list` 获取当前工具清单与输入 Schema。
 
 ```json
 {
-  "provider_id": "onesproxy-static",
+  "provider_id": "vultr",
   "operation": "discover",
-  "input": { "parameters": { "proxy_format": "StaticNativeISPIP", "days": 30 } }
+  "cache": { "mode": "prefer" },
+  "input": {}
 }
 ```
 
-UST 返回规范化供应商目录/采购报价，不计算 SUI 售价；没有 discover 工作流的供应商由上层手工维护目录。
+以上作为 `provider.call` 输入。缓存模式为 `prefer`（有缓存则读取）、`refresh`（重新请求并覆盖）、`bypass`（不读写缓存，默认）；缓存不设过期时间。
 
-## 配置目录
+写入使用 `provider.execute`，破坏性操作使用 `provider.destroy`。两者要求 `provider_id`、`operation`、`idempotency_key` 和可选 `input`。使用 `provider.execute.get` 查询记录。多步骤工作流使用 `provider.workflow`（只读）、`provider.workflow.execute`（写入）、`provider.workflow.destroy`（包含破坏性操作），并用 `provider.workflow.get` 查询记录。写入不会自动重试；结果未知时先核对供应商状态。
+
+## 配置
 
 ```text
 config/
-├── credentials.example.yaml
-├── credentials.yaml              # 本地凭证文件，Git 忽略
-├── capabilities/                 # 可选的通用属性 Schema
-└── providers/
-    └── <provider-id-or-localized-name>/
-        ├── provider.yaml
-        ├── workflows/                 # 单个 API 操作定义
-        │   ├── discover.yaml
-        │   ├── purchase.yaml
-        │   └── templates/*.json
-        └── business_workflows/        # 多步骤业务流程（可选）
-            ├── purchase.yaml
-            └── <workflow-name>.yaml
+  credentials.example.yaml
+  credentials.yaml             # 本地凭证，不提交
+  providers/
+    <provider>/
+      provider.yaml
+      workflows/
+        <operation>.yaml       # 单次 HTTP 操作
+        templates/*.json       # 可选请求体模板
+      composed_workflows/
+        <workflow>.yaml        # 可选组合流程
 ```
 
-以上操作文件按供应商实际支持情况选择创建，不要求全部存在。目录可使用供应商中文名；provider.id 保持稳定的小写英文标识，凭证按 provider.id 归档。
+运行配置为 `ust.yaml`，路径以该文件所在目录为基准。凭证从供应商配置目录中的 `credentials.yaml` 读取；可用 `ust providers configure <provider-id> <profile> -` 从标准输入配置。不要将凭证写入命令行历史。
 
-首次使用请复制 config/credentials.example.yaml 为 config/credentials.yaml，填写供应商密钥，并将文件权限设为仅当前用户可读写（Linux/macOS 可执行 chmod 600 config/credentials.yaml）。凭证文件为便于人工编辑的明文 YAML，已加入 .gitignore，不得提交到 Git。
+Go SDK：
 
-也可以通过 AI 客户端的 MCP 对话配置供应商：先调用 `ust_list_providers` 查看供应商 ID、认证类型和字段，再调用 `ust_configure_provider`。普通配置流程只收集认证凭据；供应商官方 API 地址已预置在各自的 `provider.yaml` 中，用户无需填写。凭据由 MCP 客户端的 elicitation 输入表单直接收集，提交后写入本地 `credentials.yaml`；密钥不会作为普通工具参数传给模型，工具结果也不会回显密钥。该操作要求总控授予 `ust:admin` 权限。需要代理或私有兼容地址时，再使用 MCP 的高级 API 地址配置工具；该地址仍必须符合 `provider.yaml` 中 `api.allowed_hosts` 主机白名单。
-
-命令行也可通过标准输入配置，不要把密钥放在命令行参数或 shell 命令历史中：
-
-```sh
-ust providers configure vultr main -
+```go
+client, err := ust.New(ust.Options{ConfigDir: "./config", DatabasePath: "./data/state.db"})
+if err != nil { return err }
+defer client.Close()
+result, err := client.Call(ctx, "provider.call", json.RawMessage(`{"provider_id":"vultr","operation":"discover","input":{}}`))
 ```
 
-随后将 JSON 对象写入标准输入并结束输入。上例仅适用于 bearer Token 类型；其他认证类型请按 `ust_list_providers` 返回的字段名传入。脚本化配置应从权限受限的文件读取输入。
-
-## 当前供应商配置
-
-| 供应商 | 已配置操作概览 | 说明 |
-|---|---|---|
-| [Vultr](config/providers/vultr/) | 发现、购买、实例列表/查询、释放 | 无独立续费 workflow |
-| [UpCloud](config/providers/upcloud/) | 发现（按 zone 补充小时价格）、购买、查询、释放 | 释放前服务器必须停止；默认保留附属存储 |
-| [阿里云 ECS](config/providers/阿里云/) | 规格发现、按量购买、查询（含磁盘/系统信息）、释放 | 异步创建；释放有供应商前置条件 |
-| [阿里云域名](config/providers/阿里云域名/) | 域名注册购买 | TaskNo 仅表示任务受理，未配置任务查询 |
-| [OnesProxy 静态住宅](config/providers/OnesProxy静态住宅/) | 发现、购买、订单资源列表、查询、续费及只读辅助查询 | 未配置释放 |
-| [OnesProxy 动态住宅](config/providers/OnesProxy动态住宅/) | 发现、购买、账户/资源查询、地区、连接及子账户只读查询 | 未配置释放和独立续费 |
-| [Rainproxy](config/providers/Rainproxy/) | 静态 Dedicated ISP IP 发现、购买 | 未配置资源查询、续费和释放 |
-| [Example](config/providers/example/) | 格式示例 | .invalid 地址，不可用于真实采购 |
-
-配置存在或 CI 校验通过不代表真实账户端到端验证。详细操作、限制和验证状态见[供应商清单](docs/SUPPORTED_PROVIDERS.md)。
+CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状态。缓存与幂等记录是不同的数据。
 
 ## 文档
 
-- [系统架构](docs/ARCHITECTURE.md)
-- [开发进度](docs/DEVELOPMENT.md)
-- [路线图](docs/ROADMAP.md)
-- [业务工具契约](docs/TOOL_CONTRACT.md)
-- [工具协议 V1](docs/TOOL_PROTOCOL_V1.md)
-- [资源生命周期](docs/RESOURCE_LIFECYCLE.md)
-- [供应商配置格式](docs/PROVIDER_FORMAT.md)
+- [配置格式](docs/PROVIDER_FORMAT.md)
+- [工具契约](docs/TOOL_CONTRACT.md)
 - [供应商清单](docs/SUPPORTED_PROVIDERS.md)
-- [OnesProxy 住宅代理接入说明](docs/ONESPROXY.md)
-- [AI 供应商配置生成规范](docs/AI_PROVIDER_BUILDER.md)
-- [AI 开发协作规范](docs/AI_DEVELOPMENT.md)
-- [安全设计](docs/SECURITY.md)
+- [架构](docs/ARCHITECTURE.md)
+- [安全边界](docs/SECURITY.md)
+- [开发验证](docs/DEVELOPMENT.md)
 
-## 开源协议
+配置通过测试不等于真实供应商账户已完成端到端验证。具体操作以供应商配置为准。
+
+## 许可
 
 Apache License 2.0，详见 LICENSE。
-
-
-## 正式版本构建与发布规则
-
-发布工作流：[release.yml](.github/workflows/release.yml)。
-
-- 工作流只监听 main 分支上的 VERSION 文件变更；普通代码提交不会触发正式发布。
-- VERSION 使用 MAJOR.MINOR.PATCH 格式（例如 1.0.4）。发布工作流为 Linux、macOS 和 Windows 的支持架构构建独立运行包。
-- 构建完成后自动创建 v版本号 Tag 和 GitHub Release，并上传对应平台的压缩包；已有 Tag 或 Release 不会被覆盖。
-- Linux/macOS 和 Windows 安装脚本默认获取 GitHub Latest Release。更新会保留现有配置、凭证和运行数据，不会从 main 分支安装开发提交。
-
-查看：[GitHub Releases](https://github.com/mcqwyhud/unified-service-tool/releases)。

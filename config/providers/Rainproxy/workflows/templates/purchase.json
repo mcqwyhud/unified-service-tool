@@ -1,5 +1,5 @@
 {
-  "pool": "{{offer.product_id}}",
-  "days": "{{request.parameters.days}}",
-  "quantity": "{{request.quantity}}"
+  "pool": "{{input.offer.product_id}}",
+  "days": "{{input.parameters.days}}",
+  "quantity": "{{input.quantity}}"
 }

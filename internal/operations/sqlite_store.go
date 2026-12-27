@@ -1,4 +1,4 @@
-package purchase
+package operations
 
 import (
 	"context"
@@ -32,6 +32,7 @@ func OpenSQLiteStore(filename string) (*SQLiteStore, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := db.PingContext(ctx); err != nil { db.Close(); return nil, fmt.Errorf("connect SQLite database: %w", err) }
+	// Keep the existing table name so previously recorded idempotency keys remain durable.
 	const schema = `CREATE TABLE IF NOT EXISTS purchases (
 		idempotency_key TEXT PRIMARY KEY,
 		request_hash TEXT NOT NULL,
@@ -42,7 +43,7 @@ func OpenSQLiteStore(filename string) (*SQLiteStore, error) {
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL
 	)`
-	if _, err := db.ExecContext(ctx, schema); err != nil { db.Close(); return nil, fmt.Errorf("initialize purchase database: %w", err) }
+	if _, err := db.ExecContext(ctx, schema); err != nil { db.Close(); return nil, fmt.Errorf("initialize operation database: %w", err) }
 	if err:=os.Chmod(absolute,0600); err!=nil { db.Close(); return nil,fmt.Errorf("secure SQLite database permissions: %w",err) }
 	return store, nil
 }
@@ -53,7 +54,7 @@ func (s *SQLiteStore) Claim(ctx context.Context, key, hash string) (IdempotencyR
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	result, err := s.db.ExecContext(ctx, `INSERT INTO purchases(idempotency_key,request_hash,status,owner_token,created_at,updated_at)
 		VALUES(?,?,'reserved',?,?,?) ON CONFLICT(idempotency_key) DO NOTHING`, key, hash, token, now, now)
-	if err != nil { return IdempotencyRecord{}, false, fmt.Errorf("claim purchase idempotency key: %w", err) }
+	if err != nil { return IdempotencyRecord{}, false, fmt.Errorf("claim operation idempotency key: %w", err) }
 	inserted, err := result.RowsAffected()
 	if err != nil { return IdempotencyRecord{}, false, err }
 	record, err := s.Get(ctx, key)
@@ -86,7 +87,7 @@ func (s *SQLiteStore) Get(ctx context.Context, key string) (IdempotencyRecord, e
 	if errors.Is(err,sql.ErrNoRows) { return IdempotencyRecord{},ErrIdempotencyNotFound }
 	if err != nil { return IdempotencyRecord{}, err }
 	r.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt)
-	if err != nil { return IdempotencyRecord{}, fmt.Errorf("parse purchase updated_at: %w",err) }
+	if err != nil { return IdempotencyRecord{}, fmt.Errorf("parse operation updated_at: %w",err) }
 	return r, nil
 }
 
@@ -96,14 +97,14 @@ func (s *SQLiteStore) MarkSubmitting(ctx context.Context, key, token string) err
 	if err != nil { return err }
 	n, err := result.RowsAffected()
 	if err != nil { return err }
-	if n != 1 { return ErrPurchaseInProgress }
+	if n != 1 { return ErrOperationInProgress }
 	return nil
 }
 
 func (s *SQLiteStore) Complete(ctx context.Context, key, token, status string, payload []byte, message string) error {
 	switch status {
 	case "accepted","provisioning","fulfilled","rejected","result_unknown":
-	default: return fmt.Errorf("invalid terminal purchase status %q", status)
+	default: return fmt.Errorf("invalid terminal operation status %q", status)
 	}
 	result, err := s.db.ExecContext(ctx, `UPDATE purchases SET status=?,result_json=?,error_message=?,updated_at=?
 		WHERE idempotency_key=? AND owner_token=? AND status IN ('reserved','submitting')`,
@@ -111,7 +112,7 @@ func (s *SQLiteStore) Complete(ctx context.Context, key, token, status string, p
 	if err != nil { return err }
 	n, err := result.RowsAffected()
 	if err != nil { return err }
-	if n != 1 { return ErrPurchaseInProgress }
+	if n != 1 { return ErrOperationInProgress }
 	return nil
 }
 

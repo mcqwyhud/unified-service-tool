@@ -2,9 +2,6 @@ schema_version: "1"
 provider:
   id: onesproxy-static
   name: OnesProxy静态住宅
-  categories:
-    - proxy.residential.static
-  max_quantity: 20
 api:
   base_url: https://thirdapi.onesproxy.com
   allowed_hosts:

@@ -118,3 +118,21 @@ func TestDefinitionRejectsDuplicateStepIDsAndUnboundedRetries(t *testing.T) {
 		if err := definition.Validate(); err == nil { t.Fatalf("expected invalid definition: %+v",definition) }
 	}
 }
+
+func TestForEachReadOnly(t *testing.T) {
+    runner := &fakeRunner{effects: map[string]string{"details":"read"}, results: map[string][]json.RawMessage{
+        "details": {json.RawMessage(`{"id":"a"}`), json.RawMessage(`{"id":"b"}`)},
+    }}
+    definition := Definition{Version:"1", Steps:[]Step{{ID:"details", Operation:"details", ForEach:"input.ids", Input:map[string]any{"id":"{{item}}"}}}, Output:"{{steps.details}}"}
+    result, err := Execute(context.Background(), definition, json.RawMessage(`{"ids":["a","b"]}`), runner, Options{})
+    if err != nil { t.Fatal(err) }
+    encoded, _ := json.Marshal(result.Output)
+    if string(encoded) != `[{"id":"a"},{"id":"b"}]` || len(runner.calls) != 2 { t.Fatalf("unexpected result %s calls %v", encoded, runner.calls) }
+}
+
+func TestForEachRejectsWrites(t *testing.T) {
+    runner := &fakeRunner{effects:map[string]string{"charge":"write"}}
+    definition := Definition{Version:"1", Steps:[]Step{{ID:"charge", Operation:"charge", ForEach:"input.ids"}}, Output:true}
+    _, err := Execute(context.Background(), definition, json.RawMessage(`{"ids":["a"]}`), runner, Options{Authorize:func(_, _ string) error { return nil }})
+    if err == nil || len(runner.calls) != 0 { t.Fatalf("expected rejection before write, err=%v calls=%v", err, runner.calls) }
+}

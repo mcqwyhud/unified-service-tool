@@ -53,12 +53,12 @@ func TestToolsListPrintsManifestWithoutRuntimeConfig(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(output), &manifest); err != nil { t.Fatalf("manifest is not valid JSON: %v", err) }
 	if manifest.SchemaVersion != 1 || len(manifest.Tools) == 0 { t.Fatalf("unexpected manifest: %+v", manifest) }
-	foundPurchase := false
+	foundExecute := false
 	for _, tool := range manifest.Tools {
-		if tool.ID == "purchase" && tool.Effect == "write" { foundPurchase = true }
+		if tool.ID == "provider.execute" && tool.Effect == "write" { foundExecute = true }
 		if tool.ID == "" || tool.Effect == "" { t.Fatalf("manifest tool is missing required fields: %+v", tool) }
 	}
-	if !foundPurchase { t.Fatal("manifest does not expose the stable purchase tool") }
+	if !foundExecute { t.Fatal("manifest does not expose the generic execute tool") }
 }
 
 func TestToolsListRejectsExtraArguments(t *testing.T) {

@@ -1,5 +1,5 @@
 {
   "proxy_type": "DynamicResidentialProxy",
   "proxy_format": "DynamicResidentialF",
-  "gigabyte": "{{request.parameters.gigabyte?}}"
+  "gigabyte": "{{input.parameters.gigabyte?}}"
 }
