@@ -88,3 +88,31 @@ func TestOnesProxyDiscoverPricesAreExplicitPurchaseCosts(t *testing.T) {
 	if got := byID["onesproxy-static"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit"]; got != "per_proxy_per_selected_term" { t.Errorf("static purchase unit = %v", got) }
 	if got := byID["onesproxy-dynamic"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit"]; got != "package" { t.Errorf("dynamic purchase unit = %v", got) }
 }
+
+
+func TestLoadDirectoryLoadsSeparateWorkflowForms(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "providers", "sample")
+	workflows := filepath.Join(dir, "workflows")
+	forms := filepath.Join(dir, "forms")
+	if err := os.MkdirAll(workflows, 0700); err != nil { t.Fatal(err) }
+	if err := os.MkdirAll(forms, 0700); err != nil { t.Fatal(err) }
+	provider := "schema_version: \"1\"\\nprovider: {id: sample, name: Sample}\\napi:\\n  base_url: https://api.sample.invalid\\n  allowed_hosts: [api.sample.invalid]\\n  timeout: 5s\\n"
+	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(filepath.Join(workflows, "purchase.yaml"), []byte("effect: write\\nmethod: POST\\npath: /purchase\\n"), 0600); err != nil { t.Fatal(err) }
+	form := "title: Purchase\\nfields:\\n  - name: parameters.country\\n    label: Country\\n    type: text\\n    required: true\\n"
+	if err := os.WriteFile(filepath.Join(forms, "purchase.yaml"), []byte(form), 0600); err != nil { t.Fatal(err) }
+	configs, err := LoadDirectory(root)
+	if err != nil { t.Fatal(err) }
+	loaded, ok := configs[0].Forms["purchase"]
+	if !ok || loaded.Title != "Purchase" || len(loaded.Fields) != 1 { t.Fatalf("unexpected form: %+v", loaded) }
+}
+
+func TestFormValidationRejectsDuplicateAndInvalidDependencies(t *testing.T) {
+	form := Form{Title:"Test", Fields:[]FormField{
+		{Name:"region", Label:"Region", Type:"select", Source:&FormSource{Type:"dependency", Operation:"regions", DependsOn:"country", ResponsePath:"data", LabelPath:"name", ValuePath:"id"}},
+	}}
+	if err := form.Validate(); err == nil { t.Fatal("expected unknown dependency field to be rejected") }
+	form.Fields = append(form.Fields, FormField{Name:"region", Label:"Duplicate", Type:"text"})
+	if err := form.Validate(); err == nil { t.Fatal("expected duplicate field to be rejected") }
+}

@@ -76,13 +76,17 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		}
 		return writeJSON(stdout, configsSummary(configs))
 	case "forms":
-		if len(commandArgs) != 4 || commandArgs[1] != "get" {
-			return errors.New("usage: ust forms get <provider-id> <operation>")
+		if len(commandArgs) < 3 || commandArgs[1] != "list" && commandArgs[1] != "get" {
+			return errors.New("usage: ust forms list <provider-id> | ust forms get <provider-id> <operation>")
+		}
+		if commandArgs[1] == "get" && len(commandArgs) != 4 || commandArgs[1] == "list" && len(commandArgs) != 3 {
+			return errors.New("usage: ust forms list <provider-id> | ust forms get <provider-id> <operation>")
 		}
 		paths, err := resolvePaths(configPath); if err != nil { return err }
 		configs, err := providerconfig.LoadDirectory(paths.ProviderConfigDir); if err != nil { return err }
 		for _, cfg := range configs {
 			if cfg.Provider.ID != commandArgs[2] { continue }
+			if commandArgs[1] == "list" { return writeJSON(stdout, cfg.Forms) }
 			form, ok := cfg.Forms[commandArgs[3]]
 			if !ok { return fmt.Errorf("provider %s has no form for workflow %q", commandArgs[2], commandArgs[3]) }
 			return writeJSON(stdout, map[string]any{"provider_id": commandArgs[2], "operation": commandArgs[3], "form": form})
