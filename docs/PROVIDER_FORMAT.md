@@ -87,3 +87,7 @@ input_schema 可选，使用 UST 支持的 JSON Schema 子集；未声明时 sch
 ## Provider-defined credential fields
 
 An auth profile may declare a `fields` array to describe its configuration form. Each field supports `name`, `label`, `type` (`string` or `secret`) and `required`. For `headers` auth profiles, `name` is the exact HTTP header key; the saved credential payload remains `headers: { <name>: <value> }`. The `ust providers list` output returns this metadata together with a dynamically calculated `configured` flag. Providers without an explicit field list retain the built-in field metadata for their existing auth type.
+
+The auth profile name and `credential_ref` are separate identifiers: `providers configure <provider-id> <profile-name> -` stores values under the profile's declared `credential_ref`, which is the key used when loading credentials. Never assume these names are equal.
+
+Credential updates are incremental. A configure request may contain only the fields being changed; omitted fields retain their saved values. This applies to header-based, Basic and other multi-field auth profiles. Required fields affect the provider's `config_status` (for example, `partial` or `not_configured`) but do not prevent saving the first field of a multi-field credential. Blank fields are omitted by the client and must not erase existing values.
