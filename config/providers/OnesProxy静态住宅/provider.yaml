@@ -2,6 +2,10 @@ schema_version: "1"
 provider:
   id: onesproxy-static
   name: OnesProxy静态住宅
+  description: "提供静态住宅代理 IP 服务。"
+  website: "https://onesproxy.com"
+  logo_url: ""
+  product_types: ["residential_ip"]
 api:
   base_url: https://thirdapi.onesproxy.com
   allowed_hosts:
