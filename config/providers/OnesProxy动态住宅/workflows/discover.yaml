@@ -17,17 +17,29 @@ response_collection_path: data.results
 response_item_mapping:
   id: en_name
   product_id: en_name
-  attributes.gigabyte: gigabyte
-  attributes.days: days
-  attributes.price_per_proxy: per_proxy_price
-  attributes.purchase_price: per_proxy_price
+  name: en_name
+  attributes.traffic_gib.value: gigabyte
+  attributes.duration_days.value: days
+  purchase_price.amount: per_proxy_price
 response_item_defaults:
+  template: residential_ip
+  type: residential_ip
   available: true
-  attributes.proxy_type: DynamicResidentialProxy
-  attributes.proxy_format: DynamicResidentialF
-  attributes.purchase_currency: USD
-  attributes.purchase_unit: package
-  attributes.price_role: supplier_purchase_cost
+  attributes.proxy_mode.label: 代理类型
+  attributes.proxy_mode.type: string
+  attributes.proxy_mode.value: dynamic
+  attributes.proxy_format.label: 代理格式
+  attributes.proxy_format.type: string
+  attributes.proxy_format.value: DynamicResidentialF
+  attributes.traffic_gib.label: 流量
+  attributes.traffic_gib.type: number
+  attributes.traffic_gib.unit: GiB
+  attributes.duration_days.label: 使用天数
+  attributes.duration_days.type: number
+  attributes.duration_days.unit: 天
+  purchase_price.currency: USD
+  purchase_price.unit: package
+  purchase_price.role: supplier_purchase_cost
 auth_profile: main
 success_status: [200]
 success_response:
