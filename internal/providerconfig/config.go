@@ -234,7 +234,7 @@ func (c Config) Validate() error {
 		for _, field := range auth.Fields {
 			if strings.TrimSpace(field.Name)=="" || strings.TrimSpace(field.Label)=="" { return fmt.Errorf("auth profile %q: field name and label are required", name) }
 			if field.Type!="string" && field.Type!="secret" { return fmt.Errorf("auth profile %q: unsupported credential field type %q", name, field.Type) }
-			if auth.Type=="custom" && !validParameterName(field.Name) { return fmt.Errorf("auth profile %q: invalid custom credential field name %q", name, field.Name) }
+			if (auth.Type=="custom" || auth.Type=="hmac") && !validParameterName(field.Name) { return fmt.Errorf("auth profile %q: invalid custom credential field name %q", name, field.Name) }
 			if seenFields[field.Name] { return fmt.Errorf("auth profile %q: duplicate credential field %q", name, field.Name) }
 			seenFields[field.Name] = true
 			if auth.Type=="headers" && !validHeaderName(field.Name) { return fmt.Errorf("auth profile %q: invalid credential header name %q", name, field.Name) }
@@ -265,7 +265,7 @@ func (c Config) Validate() error {
 			if auth.Type=="custom" && len(auth.Parameters)==0 { return fmt.Errorf("auth profile %q: custom auth requires parameters", name) }
 			if auth.Type=="hmac" {
 				sig := auth.Signature
-				if sig==nil || !declared[sig.SecretField].Required && declared[sig.SecretField].Name=="" { return fmt.Errorf("auth profile %q: hmac signature and declared secret_field are required", name) }
+				if sig==nil { return fmt.Errorf("auth profile %q: hmac signature is required", name) }
 				if field, ok := declared[sig.SecretField]; !ok || field.Type!="secret" { return fmt.Errorf("auth profile %q: hmac secret_field must reference a secret credential field", name) }
 				if sig.Algorithm!="hmac-sha1" && sig.Algorithm!="hmac-sha256" && sig.Algorithm!="hmac-sha512" { return fmt.Errorf("auth profile %q: unsupported HMAC algorithm %q", name, sig.Algorithm) }
 				if strings.TrimSpace(sig.MessageTemplate)=="" { return fmt.Errorf("auth profile %q: hmac message_template is required", name) }
