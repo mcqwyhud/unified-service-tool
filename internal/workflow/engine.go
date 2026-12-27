@@ -15,7 +15,7 @@ import (
 type Definition struct {
 	Version string `json:"version" yaml:"version"`
 	Steps   []Step         `json:"steps" yaml:"steps"`
-	Output  map[string]any `json:"output" yaml:"output"`
+	Output  any `json:"output" yaml:"output"`
 }
 
 type Step struct {
@@ -96,7 +96,7 @@ func (d Definition) Validate() error {
 	if len(d.Steps) == 0 || len(d.Steps) > 100 {
 		return errors.New("workflow must contain between 1 and 100 steps")
 	}
-	if len(d.Output) == 0 {
+	if d.Output == nil {
 		return errors.New("workflow output mapping is required")
 	}
 	seen := map[string]bool{}
