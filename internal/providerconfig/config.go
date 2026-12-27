@@ -355,7 +355,7 @@ func (c Config) Validate() error {
 			} else if op.RPCAction!="" || op.RPCVersion!="" { return fmt.Errorf("operation %s: rpc_action and rpc_version require alibaba_rpc auth",name) }
 			if auth.Type=="api_key" && auth.KeyLocation=="form" && (op.RequestFormat!="form" || op.Effect=="read") { return fmt.Errorf("operation %s: form API key requires a non-read operation with request_format form",name) }
 			if auth.Type=="api_key" && auth.KeyLocation=="header" { for header:=range op.HeaderMapping { if strings.EqualFold(header,auth.KeyName) { return fmt.Errorf("operation %s: API key header conflicts with header_mapping",name) } } }
-			if auth.Type=="api_key" && auth.KeyLocation=="query" { if _,exists:=op.QueryMapping[auth.KeyName]; exists { return fmt.Errorf("operation %s: API key query parameter conflicts with query_mapping",name) } }
+			if auth.Type=="api_key" && auth.KeyLocation=="query" { if _,exists:=op.QueryMapping[auth.KeyName]; exists { return fmt.Errorf("operation %s: API key query parameter conflicts with query_mapping",name) }; if op.Pagination != nil && (op.Pagination.RequestParameter == auth.KeyName || op.Pagination.PageSizeParameter == auth.KeyName) { return fmt.Errorf("operation %s: API key query parameter conflicts with pagination",name) } }
 		}
 		seen:=map[int]struct{}{}
 		for _,status:=range op.SuccessStatus { if status<200 || status>299 { return fmt.Errorf("operation %s: invalid success status",name) }; seen[status]=struct{}{} }
