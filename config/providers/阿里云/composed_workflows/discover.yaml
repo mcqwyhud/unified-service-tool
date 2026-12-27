@@ -17,7 +17,7 @@ input_schema:
 field_metadata:
   products[].skus[].specs.cpu:
     label: CPU 核心
-    type: number
+    type: integer
     unit: 核
     placement: sku_spec
   products[].skus[].specs.memory:
