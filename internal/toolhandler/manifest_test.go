@@ -30,7 +30,7 @@ func TestManifest(t *testing.T) {
 		manifestIDs[tool.ID] = true
 	}
 
-	service, err := purchase.NewService(fakeProvider{})
+	service, err := purchase.NewService(&fakeProvider{})
 	if err != nil { t.Fatal(err) }
 	handler, err := New(service)
 	if err != nil { t.Fatal(err) }
