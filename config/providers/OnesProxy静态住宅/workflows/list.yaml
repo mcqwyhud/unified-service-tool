@@ -24,6 +24,7 @@ response_item_mapping:
 response_item_defaults:
   category: proxy.residential.static
   renewable: true
+  _meta.order_filter_applied: true
 auth_profile: main
 success_status: [200]
 success_response:
