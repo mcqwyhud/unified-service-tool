@@ -176,3 +176,15 @@ ust providers configure vultr main -
 ## 开源协议
 
 Apache License 2.0，详见 LICENSE。
+
+
+## 正式版本构建与发布规则
+
+发布工作流：[release.yml](.github/workflows/release.yml)。
+
+- 工作流只监听 main 分支上的 VERSION 文件变更；普通代码提交不会触发正式发布。
+- VERSION 使用 MAJOR.MINOR.PATCH 格式（例如 1.0.4）。发布工作流为 Linux、macOS 和 Windows 的支持架构构建独立运行包。
+- 构建完成后自动创建 v版本号 Tag 和 GitHub Release，并上传对应平台的压缩包；已有 Tag 或 Release 不会被覆盖。
+- Linux/macOS 和 Windows 安装脚本默认获取 GitHub Latest Release。更新会保留现有配置、凭证和运行数据，不会从 main 分支安装开发提交。
+
+查看：[GitHub Releases](https://github.com/mcqwyhud/unified-service-tool/releases)。
