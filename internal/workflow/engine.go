@@ -77,6 +77,17 @@ type Result struct {
 	Output any `json:"output"`
 }
 
+// ExecutionError records whether any write operation was started before a workflow
+// failed. Callers use this to distinguish safe precondition failures from unknown outcomes.
+type ExecutionError struct {
+	StepID       string
+	WriteStarted bool
+	Err          error
+}
+
+func (e *ExecutionError) Error() string { return fmt.Sprintf("workflow step %s: %v", e.StepID, e.Err) }
+func (e *ExecutionError) Unwrap() error { return e.Err }
+
 func (d Definition) Validate() error {
 	if d.Version != "1" {
 		return fmt.Errorf("unsupported workflow version %q", d.Version)
@@ -145,10 +156,11 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 		}
 	}
 	root := map[string]any{"input": initial, "steps": map[string]any{}}
+	writeStarted := false
 
 	for _, step := range definition.Steps {
 		if err := ctx.Err(); err != nil {
-			return Result{}, err
+			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err}
 		}
 		if step.When != nil {
 			actual, ok := lookup(root, step.When.Path)
@@ -159,60 +171,63 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 		}
 		if step.WaitText != "" {
 			delay, _ := time.ParseDuration(step.WaitText)
-			if err := wait(ctx, delay); err != nil { return Result{}, err }
+			if err := wait(ctx, delay); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
 		}
 		mapped, err := render(step.Input, root)
 		if err != nil {
 			emit(options, Event{StepID: step.ID, Status: "failed", Err: err})
-			return Result{}, fmt.Errorf("workflow step %s input: %w", step.ID, err)
+			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("input: %w", err)}
 		}
 		payload, err := json.Marshal(mapped)
-		if err != nil { return Result{}, fmt.Errorf("encode workflow step %s input: %w", step.ID, err) }
-		result, effect, err := runStep(ctx, step, payload, runner, options)
+		if err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("encode input: %w", err)} }
+		result, effect, attemptedWrite, err := runStep(ctx, step, payload, runner, options)
+		writeStarted = writeStarted || attemptedWrite
 		if err != nil {
 			if step.OnError == "continue" && effect == "read" {
 				emit(options, Event{StepID: step.ID, Status: "failed_ignored", Err: err})
 				continue
 			}
 			emit(options, Event{StepID: step.ID, Status: "failed", Err: err})
-			return Result{}, fmt.Errorf("workflow step %s: %w", step.ID, err)
+			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err}
 		}
 		var decoded any
 		if err := json.Unmarshal(result, &decoded); err != nil {
-			return Result{}, fmt.Errorf("workflow step %s returned invalid JSON: %w", step.ID, err)
+			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("invalid JSON result: %w", err)}
 		}
 		root["steps"].(map[string]any)[step.ID] = decoded
 		emit(options, Event{StepID: step.ID, Status: "succeeded"})
 	}
 	finalOutput, err := render(definition.Output, root)
-	if err != nil { return Result{}, fmt.Errorf("workflow output: %w", err) }
+	if err != nil { return Result{}, &ExecutionError{WriteStarted: writeStarted, Err: fmt.Errorf("workflow output: %w", err)} }
 	return Result{Output: finalOutput}, nil
 }
 
-func runStep(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, string, error) {
+func runStep(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, string, bool, error) {
 	if step.Poll != nil {
 		result, err := poll(ctx, step, input, runner, options)
-		return result, "read", err
+		return result, "read", false, err
 	}
 	attempts := 1
 	if step.Retry != nil { attempts = step.Retry.MaxAttempts }
 	var last error
 	effect, err := runner.OperationEffect(step.Operation)
-	if err != nil { return nil, "", err }
+	if err != nil { return nil, "", false, err }
 	if effect != "read" {
-		if options.Authorize == nil { return nil, effect, fmt.Errorf("operation %q has effect %q; no write authorization was provided", step.Operation, effect) }
-		if err := options.Authorize(step.Operation, effect); err != nil { return nil, effect, err }
+		if options.Authorize == nil { return nil, effect, false, fmt.Errorf("operation %q has effect %q; no write authorization was provided", step.Operation, effect) }
+		if err := options.Authorize(step.Operation, effect); err != nil { return nil, effect, false, err }
 	}
+	attemptedWrite := false
 	for i := 0; i < attempts; i++ {
+		if effect != "read" { attemptedWrite = true }
 		result, err := runner.RunOperation(ctx, step.Operation, input)
-		if err == nil { return result, effect, nil }
+		if err == nil { return result, effect, attemptedWrite, nil }
 		last = err
 		if effect != "read" || i+1 == attempts { break }
 		delay := time.Duration(0)
 		if step.Retry != nil && step.Retry.IntervalText != "" { delay, _ = time.ParseDuration(step.Retry.IntervalText) }
-		if err := wait(ctx, delay); err != nil { return nil, effect, err }
+		if err := wait(ctx, delay); err != nil { return nil, effect, attemptedWrite, err }
 	}
-	return nil, effect, last
+	return nil, effect, attemptedWrite, last
 }
 
 func poll(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, error) {
