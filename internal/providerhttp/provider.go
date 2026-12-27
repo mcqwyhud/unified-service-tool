@@ -256,12 +256,11 @@ func (p *Provider) runPaginated(ctx context.Context, operationName string, opera
 		if requestLocation == "" { requestLocation = "query" }
 		setParameter := func(name, value string) error {
 			if requestLocation == "query" { query[name] = value; return nil }
-			encoded, err := json.Marshal(payload); if err != nil { return err }
+			encoded, err := json.Marshal(pagePayload); if err != nil { return err }
 			object := map[string]any{}
-			if payload != nil { if err := json.Unmarshal(encoded, &object); err != nil { return fmt.Errorf("body pagination requires an object request payload: %w", err) } }
+			if pagePayload != nil { if err := json.Unmarshal(encoded, &object); err != nil { return fmt.Errorf("body pagination requires an object request payload: %w", err) } }
 			object[name] = value
 			pagePayload = object
-			payload = object
 			return nil
 		}
 		if requestLocation == "body" {
