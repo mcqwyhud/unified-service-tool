@@ -588,7 +588,18 @@ func deleteObjectPath(object map[string]any, path string) {
     delete(current, parts[len(parts)-1])
 }
 
-func setObjectPath(object map[string]any, path string, value any) error {
+func setObjectPath(object map[string]any, path string, value any) {
+	parts := strings.Split(path, ".")
+	current := object
+	for _, part := range parts[:len(parts)-1] {
+		next, ok := current[part].(map[string]any)
+		if !ok { next = map[string]any{}; current[part] = next }
+		current = next
+	}
+	current[parts[len(parts)-1]] = value
+}
+
+func setJoinObjectPath(object map[string]any, path string, value any) error {
 	parts := strings.Split(path, ".")
 	current := object
 	for _, part := range parts[:len(parts)-1] {
@@ -643,10 +654,10 @@ func executeJoin(root any, policy *JoinPolicy) ([]any, error) {
 		if policy.Cardinality == "many" {
 			copied := make([]any, 0, len(matches))
 			for _, match := range matches { value, err := cloneJSONValue(match); if err != nil { return nil, err }; copied = append(copied, value) }
-			if err := setObjectPath(copyObject, policy.Target, copied); err != nil { return nil, err }
+			if err := setJoinObjectPath(copyObject, policy.Target, copied); err != nil { return nil, err }
 		} else if len(matches) == 1 {
 			value, err := cloneJSONValue(matches[0]); if err != nil { return nil, err }
-			if err := setObjectPath(copyObject, policy.Target, value); err != nil { return nil, err }
+			if err := setJoinObjectPath(copyObject, policy.Target, value); err != nil { return nil, err }
 		}
 		out = append(out, copyObject)
 	}
