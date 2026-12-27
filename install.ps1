@@ -20,9 +20,8 @@ trap {
 $ErrorActionPreference = "Stop"
 
 if ($InstallDir -eq ".") {
-    $current = (Get-Location).ProviderPath
-    if ((Split-Path -Leaf $current) -ieq "ust") { $InstallDir = $current }
-    else { $InstallDir = Join-Path $current "ust" }
+    # Always install into a child folder named "ust" under the command's current directory.
+    $InstallDir = Join-Path (Get-Location).ProviderPath "ust"
 }
 $InstallDir = [System.IO.Path]::GetFullPath($InstallDir)
 
