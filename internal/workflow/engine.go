@@ -26,6 +26,8 @@ type Step struct {
 	ForEach string `json:"for_each,omitempty" yaml:"for_each,omitempty"`
 	ForEachValues []any `json:"for_each_values,omitempty" yaml:"for_each_values,omitempty"`
 	Collect string `json:"collect,omitempty" yaml:"collect,omitempty"`
+	CollectItemFields map[string]string `json:"collect_item_fields,omitempty" yaml:"collect_item_fields,omitempty"`
+	CollectItemIDFrom []string `json:"collect_item_id_from,omitempty" yaml:"collect_item_id_from,omitempty"`
 	Input     map[string]any `json:"input,omitempty" yaml:"input,omitempty"`
 	When      *Condition     `json:"when,omitempty" yaml:"when,omitempty"`
 	Retry     *RetryPolicy   `json:"retry,omitempty" yaml:"retry,omitempty"`
@@ -128,6 +130,24 @@ func (d Definition) Validate() error {
             }
             if strings.TrimSpace(step.Collect) != step.Collect || strings.HasPrefix(step.Collect, ".") || strings.HasSuffix(step.Collect, ".") || strings.Contains(step.Collect, "..") {
                 return fmt.Errorf("step %s has an invalid collect path", step.ID)
+            }
+            if step.OnError == "continue" {
+                return fmt.Errorf("step %s cannot ignore errors while collecting a complete result", step.ID)
+            }
+        }
+        if len(step.CollectItemFields) > 0 || len(step.CollectItemIDFrom) > 0 {
+            if step.Collect == "" {
+                return fmt.Errorf("step %s collect_item_fields and collect_item_id_from require collect", step.ID)
+            }
+            for target, source := range step.CollectItemFields {
+                if !validContextPath(target) || !validContextPath(source) {
+                    return fmt.Errorf("step %s has an invalid collect_item_fields mapping", step.ID)
+                }
+            }
+            for _, source := range step.CollectItemIDFrom {
+                if !validContextPath(source) {
+                    return fmt.Errorf("step %s has an invalid collect_item_id_from path", step.ID)
+                }
             }
         }
         if step.OnError != "" && step.OnError != "fail" && step.OnError != "continue" {
@@ -242,7 +262,38 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
                     if len(collected)+len(entries) > 10000 {
                         return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: errors.New("collected result exceeds 10000 items")}
                     }
-                    collected = append(collected, entries...)
+                    for offerIndex, entry := range entries {
+                        if len(step.CollectItemFields) == 0 && len(step.CollectItemIDFrom) == 0 {
+                            collected = append(collected, entry)
+                            continue
+                        }
+                        offer, isObject := entry.(map[string]any)
+                        if !isObject {
+                            return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: errors.New("collect item enrichment requires each collected item to be an object")}
+                        }
+                        offerRoot := make(map[string]any, len(itemRoot)+2)
+                        for key, value := range itemRoot { offerRoot[key] = value }
+                        offerRoot["offer"], offerRoot["offer_index"] = offer, offerIndex
+                        for target, source := range step.CollectItemFields {
+                            value, found := lookup(offerRoot, source)
+                            if !found {
+                                return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_item_fields source %q was not found", source)}
+                            }
+                            setObjectPath(offer, target, value)
+                        }
+                        if len(step.CollectItemIDFrom) > 0 {
+                            parts := make([]string, 0, len(step.CollectItemIDFrom))
+                            for _, source := range step.CollectItemIDFrom {
+                                value, found := lookup(offerRoot, source)
+                                if !found || value == nil {
+                                    return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_item_id_from source %q was not found", source)}
+                                }
+                                parts = append(parts, fmt.Sprint(value))
+                            }
+                            offer["id"] = strings.Join(parts, ":")
+                        }
+                        collected = append(collected, offer)
+                    }
                 } else {
                     results = append(results, decoded)
                 }
@@ -401,4 +452,27 @@ func wait(ctx context.Context, duration time.Duration) error {
 	timer := time.NewTimer(duration)
 	defer timer.Stop()
 	select { case <-ctx.Done(): return ctx.Err(); case <-timer.C: return nil }
+}
+
+
+func validContextPath(value string) bool {
+	if value == "" || strings.TrimSpace(value) != value || strings.HasPrefix(value, ".") || strings.HasSuffix(value, ".") || strings.Contains(value, "..") { return false }
+	for _, r := range value {
+		if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' || r == '.') { return false }
+	}
+	return true
+}
+
+func setObjectPath(object map[string]any, path string, value any) {
+	parts := strings.Split(path, ".")
+	current := object
+	for _, part := range parts[:len(parts)-1] {
+		next, ok := current[part].(map[string]any)
+		if !ok {
+			next = map[string]any{}
+			current[part] = next
+		}
+		current = next
+	}
+	current[parts[len(parts)-1]] = value
 }
