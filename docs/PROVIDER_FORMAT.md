@@ -176,7 +176,7 @@ auth_profiles:
         name: tenant_id
 ```
 
-`parameters` 支持 `header`、`query`、`form`；每项可以设置 `prefix`、`suffix`。例如将 Authorization Header 设置为 `Bearer ` 前缀，或把多个凭证放入不同请求头。Form 注入要求该操作使用非 GET 的 `request_format: form`。凭证值保存在本地 credentials.yaml 的 `values` 对象中，字段名来自 `fields`；增量保存时保留未提交字段。不要把密钥写进 provider.yaml 或 workflow YAML。
+`parameters` 支持 `header`、`query`、`form`、`body`；每项可以设置 `prefix`、`suffix`。例如将 Authorization Header 设置为 `Bearer ` 前缀，或把多个凭证放入不同请求头。Form 注入要求该操作使用非 GET 的 `request_format: form`；JSON Body 注入要求非 GET 的 `request_format: json`。凭证值保存在本地 credentials.yaml 的 `values` 对象中，字段名来自 `fields`；增量保存时保留未提交字段。不要把密钥写进 provider.yaml 或 workflow YAML。
 
 ### HMAC：声明式签名
 
