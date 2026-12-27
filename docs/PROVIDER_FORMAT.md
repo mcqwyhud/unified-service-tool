@@ -258,6 +258,7 @@ auth_profiles:
 pagination:
   strategy: next_token
   request_location: query # 默认 query；POST JSON/Form 可使用 body
+  request_value_type: string # body 可选 integer
   request_parameter: NextToken
   next_token_path: NextToken
   page_size_parameter: MaxResults
