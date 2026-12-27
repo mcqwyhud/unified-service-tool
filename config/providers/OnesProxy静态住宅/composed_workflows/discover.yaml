@@ -1,0 +1,48 @@
+version: "1"
+input_schema:
+  type: object
+  title: 静态住宅完整目录发现
+  description: 自动遍历所有代理格式和使用期限，汇总完整地区报价目录。
+  properties: {}
+  additionalProperties: false
+steps:
+  - id: discover_all_combinations
+    operation: discover
+    for_each_values:
+      - proxy_format: StaticNativeISPIP
+        days: 30
+        bandwidth: 10
+        udp_status: 0
+      - proxy_format: StaticNativeISPIP
+        days: 90
+        bandwidth: 10
+        udp_status: 0
+      - proxy_format: StaticNativeISPIP
+        days: 180
+        bandwidth: 10
+        udp_status: 0
+      - proxy_format: StaticNativeISPIP
+        days: 360
+        bandwidth: 10
+        udp_status: 0
+      - proxy_format: StaticBroadcastISPIP
+        days: 30
+        bandwidth: 10
+        udp_status: 0
+      - proxy_format: StaticBroadcastISPIP
+        days: 90
+        bandwidth: 10
+        udp_status: 0
+      - proxy_format: StaticBroadcastISPIP
+        days: 180
+        bandwidth: 10
+        udp_status: 0
+      - proxy_format: StaticBroadcastISPIP
+        days: 360
+        bandwidth: 10
+        udp_status: 0
+    input:
+      parameters: "{{item}}"
+    collect: offers
+output:
+  offers: "{{steps.discover_all_combinations}}"
