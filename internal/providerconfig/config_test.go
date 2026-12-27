@@ -119,3 +119,17 @@ func TestResponseCollectionNameRequiresCollectionAndLoads(t *testing.T) {
 		t.Fatal("expected collection name without collection path to be rejected")
 	}
 }
+
+
+func TestResponseValueMappingsConfigValidation(t *testing.T) {
+	yaml:=strings.Replace(validYAML,
+		"    path: /v1/products\n    auth_profile: main",
+		"    path: /v1/products\n    auth_profile: main\n    response_mapping:\n      status: data.status\n    response_value_mappings:\n      status:\n        \"1\": active",1)
+	cfg,err:=Load(strings.NewReader(yaml))
+	if err!=nil { t.Fatal(err) }
+	if cfg.Operations["discover"].ResponseValueMappings["status"]["1"]!="active" {
+		t.Fatalf("response value mappings not loaded: %+v",cfg.Operations["discover"].ResponseValueMappings)
+	}
+	bad:=strings.Replace(yaml,"status:\n        \"1\": active","other:\n        \"1\": active",1)
+	if _,err:=Load(strings.NewReader(bad)); err==nil { t.Fatal("expected unmapped response value target rejection") }
+}
