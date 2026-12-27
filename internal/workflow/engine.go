@@ -21,6 +21,8 @@ type Definition struct {
 type Step struct {
 	ID        string         `json:"id" yaml:"id"`
 	Operation string         `json:"operation" yaml:"operation"`
+	// ForEach resolves an array path in the workflow context. Only read operations may be repeated.
+	ForEach string `json:"for_each,omitempty" yaml:"for_each,omitempty"`
 	Input     map[string]any `json:"input,omitempty" yaml:"input,omitempty"`
 	When      *Condition     `json:"when,omitempty" yaml:"when,omitempty"`
 	Retry     *RetryPolicy   `json:"retry,omitempty" yaml:"retry,omitempty"`
@@ -108,7 +110,10 @@ func (d Definition) Validate() error {
 		if !validName(step.Operation) {
 			return fmt.Errorf("step %s has an invalid operation name", step.ID)
 		}
-		if step.OnError != "" && step.OnError != "fail" && step.OnError != "continue" {
+		if step.ForEach != "" && (strings.TrimSpace(step.ForEach) != step.ForEach || strings.Contains(step.ForEach, "..")) {
+            return fmt.Errorf("step %s has an invalid for_each path", step.ID)
+        }
+        if step.OnError != "" && step.OnError != "fail" && step.OnError != "continue" {
 			return fmt.Errorf("step %s on_error must be fail or continue", step.ID)
 		}
 		if step.When != nil && (step.When.Path == "" || strings.TrimSpace(step.When.Path) != step.When.Path) {
@@ -174,7 +179,40 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 			delay, _ := time.ParseDuration(step.WaitText)
 			if err := wait(ctx, delay); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
 		}
-		mapped, err := render(step.Input, root)
+		if step.ForEach != "" {
+            values, ok := lookup(root, step.ForEach)
+            items, isArray := values.([]any)
+            if !ok || !isArray || len(items) > 1000 {
+                return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: errors.New("for_each requires an array of at most 1000 items")}
+            }
+            effect, err := runner.OperationEffect(step.Operation)
+            if err != nil || effect != "read" {
+                return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: errors.New("for_each requires a read-only operation")}
+            }
+            results := make([]any, 0, len(items))
+            for index, item := range items {
+                if err := ctx.Err(); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
+                itemRoot := make(map[string]any, len(root)+2)
+                for k, v := range root { itemRoot[k] = v }
+                itemRoot["item"], itemRoot["index"] = item, index
+                mapped, err := render(step.Input, itemRoot)
+                if err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("for_each input: %w", err)} }
+                payload, err := json.Marshal(mapped)
+                if err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
+                result, _, _, err := runStep(ctx, step, payload, runner, options)
+                if err != nil {
+                    if step.OnError == "continue" { results = append(results, nil); emit(options, Event{StepID: step.ID, Status: "failed_ignored", Err: err}); continue }
+                    return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err}
+                }
+                var decoded any
+                if err := json.Unmarshal(result, &decoded); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("invalid JSON result: %w", err)} }
+                results = append(results, decoded)
+            }
+            root["steps"].(map[string]any)[step.ID] = results
+            emit(options, Event{StepID: step.ID, Status: "succeeded"})
+            continue
+        }
+        mapped, err := render(step.Input, root)
 		if err != nil {
 			emit(options, Event{StepID: step.ID, Status: "failed", Err: err})
 			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("input: %w", err)}
