@@ -22,6 +22,15 @@ query_mapping:
   RegionId: input.requirements.region
 response_collection_path: InstanceTypes.InstanceType
 response_collection_name: offers
+pagination:
+  strategy: next_token
+  request_parameter: NextToken
+  next_token_path: NextToken
+  page_size_parameter: MaxResults
+  page_size: 100
+  response_collection_path: InstanceTypes.InstanceType
+  max_pages: 100
+  max_items: 10000
 response_item_mapping:
   id: InstanceTypeId
   product_id: InstanceTypeId
