@@ -42,6 +42,8 @@ func CredentialRequirements(configDir, providerID, profileName string) (string, 
 		fields = []string{"access_key_id", "access_key_secret"}
 	case "headers":
 		fields = []string{"headers"}
+	case "custom":
+		for _, field := range auth.Fields { fields = append(fields, field.Name) }
 	default:
 		return "", nil, errors.New("unsupported provider authentication type")
 	}
@@ -61,6 +63,8 @@ func mergeCredential(primary, fallback Credential) Credential {
 	for key, value := range fallback.Headers {
 		if strings.TrimSpace(primary.Headers[key]) == "" { primary.Headers[key] = value }
 	}
+	if primary.Values == nil && fallback.Values != nil { primary.Values = map[string]string{} }
+	for key, value := range fallback.Values { if strings.TrimSpace(primary.Values[key]) == "" { primary.Values[key] = value } }
 	return primary
 }
 
@@ -183,6 +187,14 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 		if value, ok := values["access_key_secret"]; ok {
 			current.AccessKeySecret, err = credentialString(value, "access_key_secret")
 		}
+	case "custom":
+		if current.Values == nil { current.Values = map[string]string{} }
+		for _, field := range authProfile.Fields {
+			if raw, ok := values[field.Name]; ok {
+				current.Values[field.Name], err = credentialString(raw, field.Name)
+				if err != nil { break }
+			}
+		}
 	case "headers":
 		if value, ok := values["headers"]; ok {
 			headers, valid := value.(map[string]any)
@@ -216,6 +228,9 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 		case "basic", "alibaba_rpc":
 			// Multi-field credentials may be saved incrementally. providers list
 			// reports partial configuration until every required field is present.
+		case "custom":
+			// Provider-defined fields may be saved incrementally; required fields
+			// are reflected in providers list until all are configured.
 		case "headers":
 			if len(current.Headers) == 0 { return nil, errors.New("at least one authentication header is required") }
 			for _, value := range current.Headers { if strings.TrimSpace(value) == "" { return nil, errors.New("authentication header values must not be empty") } }
