@@ -28,6 +28,7 @@ steps:
       specs.disk: offer.attributes.disk.value
       specs.bandwidth: offer.attributes.bandwidth.value
       specs.regions: offer.attributes.region.value
+      specs_metadata.regions: offer.attributes.region
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit
