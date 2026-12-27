@@ -272,7 +272,6 @@ func (c Config) Validate() error {
 				if sig.OutputLocation=="header" { if !validAuthParameterHeader(sig.OutputName) { return fmt.Errorf("auth profile %q: invalid HMAC output header", name) } } else if sig.OutputLocation=="query" { if !validParameterName(sig.OutputName) { return fmt.Errorf("auth profile %q: invalid HMAC output query parameter", name) } } else { return fmt.Errorf("auth profile %q: HMAC output_location must be header or query", name) }
 				if sig.Encoding!="hex" && sig.Encoding!="base64" { return fmt.Errorf("auth profile %q: HMAC encoding must be hex or base64", name) }
 			}
-		}
 		default:
 			return fmt.Errorf("auth profile %q: unsupported auth type %q",name,auth.Type)
 		}
