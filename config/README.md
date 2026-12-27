@@ -28,8 +28,9 @@ config/
 
 - provider.yaml 保存供应商身份、API 基础设置及凭证引用，不保存真实密钥。
 - credentials.yaml 集中保存 API Token、API Key、Basic 凭证、自定义 HTTP 头或阿里云 RPC AccessKey；采用可人工直接编辑的明文 YAML，不做静态加密或解密。
-- 一个 workflow YAML 描述一次 HTTP API 调用；一个 workflow 可通过 body_file 引用独立 JSON 请求体模板。
-- 文件存在即表示配置了该操作；不支持的操作不创建文件。
+- workflows/ 中一个 YAML 描述一次 HTTP API 调用；可通过 body_file 引用独立 JSON 请求体模板。
+- business_workflows/ 中一个 YAML 描述多个 API 操作的编排，支持上下文映射、条件分支、只读轮询和有界重试。
+- workflows/ 文件存在即表示配置了该 API 操作；business_workflows/ 文件定义组合流程，不改变底层 API 操作的副作用等级。
 - 不创建 products.yaml；商品、套餐和 SKU 由 discover API 实时返回。没有 discover 工作流的供应商由上层手工维护目录。
 - 新供应商原则上只需要新增配置，不需要新增供应商专属 Go 代码。
 - 模板占位符只支持安全路径引用，不执行脚本或表达式。
