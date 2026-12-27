@@ -3,6 +3,20 @@ param(
     [string]$InstallDir = "."
 )
 
+trap {
+    $installerError = $_
+    Write-Host ""
+    Write-Host "UST installer failed." -ForegroundColor Red
+    if ($null -ne $installerError.InvocationInfo) {
+        Write-Host ("File: " + $installerError.InvocationInfo.ScriptName)
+        Write-Host ("Line: " + $installerError.InvocationInfo.ScriptLineNumber)
+        Write-Host ("Code: " + $installerError.InvocationInfo.Line)
+    }
+    Write-Host ("Error: " + $installerError.Exception.Message)
+    Write-Host ("Category: " + $installerError.CategoryInfo)
+    break
+}
+
 $ErrorActionPreference = "Stop"
 
 if ($InstallDir -eq ".") {
