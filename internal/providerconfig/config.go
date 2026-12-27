@@ -328,6 +328,13 @@ func (c Config) Validate() error {
 			if !validFieldPath(p.ResponseCollectionPath) || !validParameterName(p.RequestParameter) { return fmt.Errorf("operation %s: pagination requires a valid collection path and request_parameter", name) }
 			if p.RequestLocation != "" && p.RequestLocation != "query" && p.RequestLocation != "body" { return fmt.Errorf("operation %s: pagination request_location must be query or body", name) }
 			if p.RequestLocation == "body" && (op.Method != "POST" || (op.RequestFormat != "json" && op.RequestFormat != "form")) { return fmt.Errorf("operation %s: body pagination requires POST with json or form request_format", name) }
+			if p.RequestLocation == "body" {
+				for _, target := range []string{p.RequestParameter, p.PageSizeParameter} {
+					if target == "" { continue }
+					if _, exists := op.RequestMapping[target]; exists { return fmt.Errorf("operation %s: body pagination parameter %q conflicts with request_mapping", name, target) }
+					if _, exists := op.OptionalRequestMapping[target]; exists { return fmt.Errorf("operation %s: body pagination parameter %q conflicts with optional_request_mapping", name, target) }
+				}
+			}
 			if _, exists := op.QueryMapping[p.RequestParameter]; exists { return fmt.Errorf("operation %s: pagination request_parameter conflicts with query_mapping", name) }
 			if p.PageSizeParameter != "" && (!validParameterName(p.PageSizeParameter) || p.PageSizeParameter == p.RequestParameter) { return fmt.Errorf("operation %s: invalid pagination page_size_parameter", name) }
 			if p.PageSizeParameter != "" { if _, exists := op.QueryMapping[p.PageSizeParameter]; exists { return fmt.Errorf("operation %s: pagination page_size_parameter conflicts with query_mapping", name) } }
