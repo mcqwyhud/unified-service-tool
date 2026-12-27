@@ -228,6 +228,7 @@ func configsSummary(configs []providerconfig.Config) []providerSummary {
         profiles := make([]providerProfile, 0, len(cfg.AuthProfiles))
         missing, present := 0, 0
         for name, auth := range cfg.AuthProfiles {
+            fields := []providerField{}
             add := func(key, label, fieldType string, required bool, value string) {
                 configured := strings.TrimSpace(value) != ""
                 fields = append(fields, providerField{Name:key, Label:label, Type:fieldType, Required:required, Configured:configured})
