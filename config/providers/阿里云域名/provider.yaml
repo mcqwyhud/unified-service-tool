@@ -3,6 +3,10 @@ schema_version: "1"
 provider:
   id: aliyun-domain
   name: 阿里云域名
+  description: "提供域名注册及管理服务。"
+  website: "https://www.aliyun.com"
+  logo_url: ""
+  product_types: ["domain"]
 
 api:
   base_url: https://domain.aliyuncs.com
