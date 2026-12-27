@@ -319,6 +319,9 @@ func (c Config) Validate() error {
 			if step.OnError == "continue" && operation.Effect != "read" {
 				return fmt.Errorf("business workflow %s step %s: on_error continue is only allowed for read operations", name, step.ID)
 			}
+			if (step.Retry != nil || step.Poll != nil) && operation.Effect != "read" {
+				return fmt.Errorf("business workflow %s step %s: retry and poll are only allowed for read operations", name, step.ID)
+			}
 			if name == "purchase" && operation.Effect != "read" {
 				if step.Operation != "purchase" || operation.Effect != "write" {
 					return fmt.Errorf("purchase workflow step %s: only the purchase write operation is allowed", step.ID)
