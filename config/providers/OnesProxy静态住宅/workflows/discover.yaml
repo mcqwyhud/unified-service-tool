@@ -51,18 +51,34 @@ response_collection_path: data.results
 response_item_mapping:
   id: country_code
   product_id: country_code
-  attributes.country_code: country_code
-  attributes.country_name: country_name
-  attributes.price: per_proxy_price
-  attributes.purchase_price: per_proxy_price
-  attributes.set_up_fee: set_up_fee
-  attributes.is_allowed_direct: is_allowed_direct
+  name: country_name
+  attributes.country_code.value: country_code
+  attributes.country_name.value: country_name
+  attributes.proxy_format.value: proxy_format
+  attributes.setup_fee.value: set_up_fee
+  attributes.is_allowed_direct.value: is_allowed_direct
+  purchase_price.amount: per_proxy_price
 response_item_defaults:
+  template: residential_ip
+  type: residential_ip
   available: true
-  attributes.proxy_type: StaticResidentialProxy
-  attributes.purchase_currency: USD
-  attributes.purchase_unit: per_proxy_per_selected_term
-  attributes.price_role: supplier_purchase_cost
+  attributes.proxy_mode.label: 代理类型
+  attributes.proxy_mode.type: string
+  attributes.proxy_mode.value: static
+  attributes.country_code.label: 国家代码
+  attributes.country_code.type: string
+  attributes.country_name.label: 国家
+  attributes.country_name.type: string
+  attributes.proxy_format.label: 代理格式
+  attributes.proxy_format.type: string
+  attributes.setup_fee.label: 安装费
+  attributes.setup_fee.type: number
+  attributes.setup_fee.unit: USD
+  attributes.is_allowed_direct.label: 是否允许直连
+  attributes.is_allowed_direct.type: boolean
+  purchase_price.currency: USD
+  purchase_price.unit: per_proxy_per_selected_term
+  purchase_price.role: supplier_purchase_cost
 auth_profile: main
 success_status: [200]
 success_response:
