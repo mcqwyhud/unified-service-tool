@@ -232,3 +232,29 @@ func TestRuntimeAcquiresAndCachesOAuth2ClientCredentialsToken(t *testing.T) {
 	}
 	if tokenCalls!=1 { t.Fatalf("expected cached OAuth2 token to be reused, token endpoint called %d times",tokenCalls) }
 }
+
+
+func TestRuntimeInjectsCustomAuthIntoJSONBody(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if err:=json.NewDecoder(r.Body).Decode(&body);err!=nil { t.Errorf("decode request body: %v",err) }
+		if body["name"]!="demo" || body["tenant_id"]!="tenant-7" { t.Errorf("custom auth body injection did not preserve request fields: %#v",body) }
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+	cfg := testConfig(server.URL)
+	cfg.AuthProfiles = map[string]providerconfig.Auth{
+		"custom": {
+			Type:"custom",CredentialRef:"main",
+			Fields:[]providerconfig.CredentialField{{Name:"tenant",Label:"Tenant",Type:"string",Required:true}},
+			Parameters:[]providerconfig.AuthParameter{{Field:"tenant",Location:"body",Name:"tenant_id"}},
+			Values:map[string]string{"tenant":"tenant-7"},
+		},
+	}
+	op := cfg.Operations["discover"]
+	op.Method = "POST"
+	op.RequestFormat = "json"
+	op.AuthProfile = "custom"
+	cfg.Operations["discover"] = op
+	if _,err:=New(nil).Do(context.Background(),cfg,"discover",map[string]any{"name":"demo"});err!=nil { t.Fatal(err) }
+}
