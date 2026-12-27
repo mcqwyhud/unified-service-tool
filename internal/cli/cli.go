@@ -50,9 +50,23 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	case "doctor":
 		return runDoctor(configPath, commandArgs[1:], stdout)
 	case "providers":
-		if len(commandArgs) < 2 { return errors.New("usage: ust providers list|validate|configure <provider-id> <profile> -") }
+		if len(commandArgs) < 2 { return errors.New("usage: ust providers list|validate|configure|labels|set-labels") }
 		paths, err := resolvePaths(configPath); if err != nil { return err }
-		if commandArgs[1] == "configure" {
+		if commandArgs[1] == "labels" {
+            if len(commandArgs) != 4 { return errors.New("usage: ust providers labels <provider-id> <profile>") }
+            labels, err := providerconfig.CredentialLabels(paths.ProviderConfigDir, commandArgs[2], commandArgs[3])
+            if err != nil { return err }
+            return writeJSON(stdout, labels)
+        }
+        if commandArgs[1] == "set-labels" {
+            if len(commandArgs) != 5 || commandArgs[4] != "-" { return errors.New("usage: ust providers set-labels <provider-id> <profile> -") }
+            input, err := readInput(stdin, "-"); if err != nil { return errors.New("field labels input is invalid") }
+            var labels map[string]string
+            if err := json.Unmarshal(input, &labels); err != nil || labels == nil { return errors.New("field labels must be a JSON object") }
+            if err := providerconfig.SaveCredentialLabels(paths.ProviderConfigDir, commandArgs[2], commandArgs[3], labels); err != nil { return err }
+            return writeJSON(stdout, map[string]any{"saved":true})
+        }
+        if commandArgs[1] == "configure" {
 			if len(commandArgs) != 5 || commandArgs[4] != "-" {
 				return errors.New("usage: ust providers configure <provider-id> <profile> -")
 			}
@@ -65,7 +79,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			if err != nil { return err }
 			return writeJSON(stdout, map[string]any{"provider_id":commandArgs[2], "profile":commandArgs[3], "saved_fields":saved, "config_status":"saved"})
 		}
-		if commandArgs[1] != "list" && commandArgs[1] != "validate" { return errors.New("usage: ust providers list|validate|configure <provider-id> <profile> -") }
+		if commandArgs[1] != "list" && commandArgs[1] != "validate" { return errors.New("usage: ust providers list|validate|configure|labels|set-labels") }
 		if commandArgs[1] == "validate" && len(commandArgs) != 2 { return errors.New("usage: ust providers validate") }
 		if commandArgs[1] == "list" && len(commandArgs) != 2 { return errors.New("usage: ust providers list") }
 		configs, err := providerconfig.LoadDirectory(paths.ProviderConfigDir); if err != nil { return err }
@@ -291,7 +305,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w,"  ust [--config <path>] info [--json]")
 	fmt.Fprintln(w,"  ust [--config <path>] doctor [--json]")
 	fmt.Fprintln(w,"  ust [--config <path>] tools list")
-	fmt.Fprintln(w,"  ust [--config <path>] providers list|validate|configure <provider-id> <profile> -")
+	fmt.Fprintln(w,"  ust [--config <path>] providers list|validate|configure|labels|set-labels")
 	fmt.Fprintln(w,"  ust [--config <path>] tool <tool-id> <input.json|->")
 	fmt.Fprintln(w,"")
 	fmt.Fprintln(w,"默认配置文件: ./ust.yaml（相对于命令当前工作目录）")
