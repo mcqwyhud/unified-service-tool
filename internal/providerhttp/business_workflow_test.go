@@ -80,7 +80,7 @@ func TestComposedWorkflowRejectsMultipleWritesAndDestructiveOperations(t *testin
 	}
 	provider, err := New(cfg,providerruntime.New(nil))
 	if err != nil { t.Fatal(err) }
-	if err := provider.ValidateComposedWorkflow("two_writes",json.RawMessage(`{}`)); err == nil { t.Fatal("expected multiple writes to be rejected") }
+	if err := provider.ValidateComposedWorkflow("two_writes",json.RawMessage(`{}`)); err != nil { t.Fatalf("multiple writes should be allowed: %v",err) }
 	if err := provider.ValidateComposedWorkflow("destructive",json.RawMessage(`{}`)); err == nil { t.Fatal("expected destructive operation to be rejected") }
 }
 

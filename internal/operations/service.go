@@ -172,7 +172,7 @@ func (s *Service) ExecuteComposedWorkflow(ctx context.Context, providerID, workf
 	result, err := executor.ExecuteComposedWorkflow(ctx, workflowName, input)
 	if err != nil {
 		var executionErr *workflow.ExecutionError
-		if errors.Is(err, ErrProviderRejected) {
+		if errors.Is(err, ErrProviderRejected) && !workflowWriteStarted(err) {
 			wrapped := fmt.Errorf("provider %s composed workflow %s rejected: %w", providerID, workflowName, err)
 			_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "rejected", nil, wrapped.Error())
 			return nil, wrapped
@@ -290,4 +290,9 @@ func (s *Service) GetWorkflow(ctx context.Context, providerID, operation, key st
  r,err:=s.store.Get(ctx,"workflow:"+providerID+":"+operation+":"+key)
  if err!=nil { return ComposedWorkflowStatus{},err }
  return ComposedWorkflowStatus{ProviderID:providerID,Workflow:operation,IdempotencyKey:key,Status:r.Status,Result:append(json.RawMessage(nil),r.ResultJSON...),UpdatedAt:r.UpdatedAt},nil
+}
+
+func workflowWriteStarted(err error) bool {
+ var e *workflow.ExecutionError
+ return errors.As(err,&e) && e.WriteStarted
 }

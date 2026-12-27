@@ -102,7 +102,7 @@
     },
     {
       "id": "provider.workflow",
-      "description": "执行供应商配置的多步骤只读业务工作流。",
+      "description": "执行供应商配置的多步骤只读工作流。",
       "effect": "read",
       "inputSchema": {
         "type": "object",
@@ -129,7 +129,7 @@
     },
     {
       "id": "provider.workflow.execute",
-      "description": "幂等执行供应商配置的多步骤业务工作流；仅允许一个非破坏性写操作，其余步骤只读。",
+      "description": "幂等执行供应商配置的多步骤工作流；允许多个非破坏性写操作，不自动重试写入。",
       "effect": "write",
       "inputSchema": {
         "type": "object",

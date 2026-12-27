@@ -275,21 +275,21 @@ func (c Config) Validate() error {
 		for _,status:=range op.DefinitiveFailureStatus { if status<400 || status>499 { return fmt.Errorf("operation %s: definitive failure status must be 4xx",name) }; if _,ok:=seen[status]; ok { return fmt.Errorf("operation %s: status appears in multiple classes",name) }; seen[status]=struct{}{} }
 	}
 	for name, definition := range c.Workflows {
-		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid business workflow name %q", name) }
-		if err := definition.Validate(); err != nil { return fmt.Errorf("business workflow %s: %w", name, err) }
+		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid composed workflow name %q", name) }
+		if err := definition.Validate(); err != nil { return fmt.Errorf("composed workflow %s: %w", name, err) }
 		for _, step := range definition.Steps {
 			operation, exists := c.Operations[step.Operation]
 			if !exists {
-				return fmt.Errorf("business workflow %s references unknown operation %q", name, step.Operation)
+				return fmt.Errorf("composed workflow %s references unknown operation %q", name, step.Operation)
 			}
 			if step.ForEach != "" && operation.Effect != "read" {
 				return fmt.Errorf("workflow %s step %s: for_each is only allowed for read operations", name, step.ID)
 			}
 			if step.OnError == "continue" && operation.Effect != "read" {
-				return fmt.Errorf("business workflow %s step %s: on_error continue is only allowed for read operations", name, step.ID)
+				return fmt.Errorf("composed workflow %s step %s: on_error continue is only allowed for read operations", name, step.ID)
 			}
 			if (step.Retry != nil || step.Poll != nil) && operation.Effect != "read" {
-				return fmt.Errorf("business workflow %s step %s: retry and poll are only allowed for read operations", name, step.ID)
+				return fmt.Errorf("composed workflow %s step %s: retry and poll are only allowed for read operations", name, step.ID)
 			}
 		}
 

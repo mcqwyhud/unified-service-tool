@@ -104,7 +104,7 @@ func (p *Provider) CallComposedWorkflow(ctx context.Context, name string, input 
 	return encoded, nil
 }
 
-// ValidateComposedWorkflow checks that a generic write workflow has exactly one
+// ValidateComposedWorkflow checks that a generic write workflow has at least one
 // non-destructive write step. Operation names have no special meaning.
 func (p *Provider) ValidateComposedWorkflow(name string, input json.RawMessage) error {
 	definition, ok := p.config.Workflows[name]
@@ -121,11 +121,11 @@ func (p *Provider) ValidateComposedWorkflow(name string, input json.RawMessage) 
 			if step.Retry != nil || step.Poll != nil { return fmt.Errorf("composed workflow step %s cannot retry or poll a write operation", step.ID) }
 		}
 	}
-	if writeSteps != 1 { return fmt.Errorf("composed workflow %s must contain exactly one write operation", name) }
+	if writeSteps < 1 { return fmt.Errorf("composed workflow %s must contain a write operation", name) }
 	return nil
 }
 
-// ExecuteComposedWorkflow runs one generic non-destructive write under
+// ExecuteComposedWorkflow runs generic non-destructive writes under
 // durable idempotency in the application service.
 func (p *Provider) ExecuteComposedWorkflow(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
 	if err := p.ValidateComposedWorkflow(name, input); err != nil { return nil, err }
@@ -204,40 +204,7 @@ func (p *Provider) validateEffect(operationName string,input json.RawMessage,eff
 // dedicated lifecycle tools with resource identity checks.
 func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, input json.RawMessage) (json.RawMessage,error) { return p.executeEffect(ctx,operationName,input,"write") }
 func (p *Provider) ExecuteDestructiveWorkflow(ctx context.Context,operationName string,input json.RawMessage)(json.RawMessage,error) { return p.executeEffect(ctx,operationName,input,"destructive") }
-func (p *Provider) executeEffect(ctx context.Context,operationName string,input json.RawMessage,effect string)(json.RawMessage,error) {
-	operation, ok := p.config.Operations[operationName]
-	if !ok { return nil, fmt.Errorf("provider %s does not define workflow %q", p.ID(), operationName) }
-	if operation.Effect != effect {
-		return nil, fmt.Errorf("generic workflow execution effect mismatch for %q: %q", operationName, operation.Effect)
-	}
-	var inputValue any = map[string]any{}
-	if len(input) > 0 && string(input) != "null" {
-		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode workflow input: %w", err) }
-	}
-	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
-		return nil, fmt.Errorf("validate workflow %s input: %w", operationName, err)
-	}
-	source := map[string]any{"input": inputValue}
-	query, err := queryParameters(operation, source)
-	if err != nil { return nil, err }
-	pathValues, err := pathParameters(operation, source)
-	if err != nil { return nil, err }
-	headers, err := headerParameters(operation, source)
-	if err != nil { return nil, err }
-	var payload any
-	if operation.BodyFile != "" || len(operation.RequestMapping) > 0 || len(operation.OptionalRequestMapping) > 0 {
-		payload, err = requestPayloadWithConfig(p.config, operation, source)
-		if err != nil { return nil, err }
-	}
-	response, err := p.runtime.DoWithOptions(ctx, p.config, operationName, payload, providerruntime.RequestOptions{Query: query, Path: pathValues, Headers: headers})
-	if err != nil {
-		if errors.Is(err, providerruntime.ErrDefinitiveRejection) {
-			return nil, fmt.Errorf("%w: %v", operations.ErrProviderRejected, err)
-		}
-		return nil, err
-	}
-	body, err := normalizeResponse(operation, response.Body, false)
-	if err != nil { return nil, fmt.Errorf("%w: map workflow %s response: %v", providerruntime.ErrResultUnknown, operationName, err) }
-	return json.RawMessage(body), nil
+func (p *Provider) executeEffect(ctx context.Context, operationName string, input json.RawMessage, effect string) (json.RawMessage,error) {
+ if err:=p.validateEffect(operationName,input,effect);err!=nil{return nil,err}
+ return p.RunOperation(ctx,operationName,input)
 }
-
