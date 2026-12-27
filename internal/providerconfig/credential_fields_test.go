@@ -56,5 +56,13 @@ func TestProviderDefinedCredentialFields(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(missingDir, "provider.yaml"), []byte(credentialFieldsProviderYAML), 0600); err != nil { t.Fatal(err) }
 	if _, err := SaveCredentials(missingRoot, "onesproxy-static", "main", map[string]any{
 		"headers": map[string]any{"Userid": "user-2"},
-	}); err == nil { t.Fatal("expected missing required header to be rejected") }
+	}); err != nil { t.Fatalf("partial required headers should be saved incrementally: %v", err) }
+	configs, err := LoadDirectory(missingRoot)
+	if err != nil { t.Fatalf("load partial provider config: %v", err) }
+	if got := configs[0].AuthProfiles["main"].Headers["Userid"]; got != "user-2" {
+		t.Fatalf("partial Userid was not loaded: %q", got)
+	}
+	if got := configs[0].AuthProfiles["main"].Headers["Token"]; got != "" {
+		t.Fatalf("missing Token should remain unconfigured, got %q", got)
+	}
 }
