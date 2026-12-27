@@ -120,6 +120,10 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	case "headers":
 		if len(auth.Headers) == 0 { return Response{}, errors.New("credential file is missing custom authentication headers") }
 		for name, value := range auth.Headers { if !validAuthHeader(name) || value == "" || strings.ContainsAny(value, "\r\n") { return Response{}, errors.New("custom authentication headers contain invalid names or values") } }
+	case "custom":
+		if len(auth.Parameters) == 0 { return Response{}, errors.New("custom authentication parameters are not configured") }
+	case "hmac":
+		if auth.Signature == nil || strings.TrimSpace(auth.Values[auth.Signature.SecretField]) == "" { return Response{}, errors.New("credential file is missing the HMAC secret") }
 	default:
 		return Response{}, errors.New("unsupported authentication profile")
 	}
