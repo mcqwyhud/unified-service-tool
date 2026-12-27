@@ -97,14 +97,24 @@ try {
     New-Item -ItemType Directory -Path $destinationConfig -Force | Out-Null
     Copy-Item -LiteralPath $binary -Destination (Join-Path $InstallDir "ust.exe") -Force
 
+    $sourceConfigRoot = [System.IO.Path]::GetFullPath($sourceConfig).TrimEnd([char[]]@('\', '/')) + [System.IO.Path]::DirectorySeparatorChar
     Get-ChildItem -LiteralPath $sourceConfig -File -Recurse | ForEach-Object {
-        $relativePath = $_.FullName -replace ('^' + [regex]::Escape($sourceConfig) + '[\\/]?'), ''
+        $sourceFile = [System.IO.Path]::GetFullPath($_.FullName)
+        if (!$sourceFile.StartsWith($sourceConfigRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "Configuration file is outside the package config directory: $sourceFile"
+        }
+        $relativePath = $sourceFile.Substring($sourceConfigRoot.Length)
+        if ([string]::IsNullOrWhiteSpace($relativePath)) {
+            throw "Unable to calculate relative configuration path for: $sourceFile"
+        }
         $destination = Join-Path $destinationConfig $relativePath
         $destinationDirectory = Split-Path -Parent $destination
+        if ([string]::IsNullOrWhiteSpace($destinationDirectory)) {
+            throw "Unable to determine destination directory for: $destination"
+        }
         New-Item -ItemType Directory -Path $destinationDirectory -Force | Out-Null
         if (!(Test-Path -LiteralPath $destination)) { Copy-Item -LiteralPath $_.FullName -Destination $destination }
     }
-
     $runtimeConfig = Join-Path $InstallDir "ust.yaml"
     if (!(Test-Path -LiteralPath $runtimeConfig -PathType Leaf)) {
         Push-Location $InstallDir
