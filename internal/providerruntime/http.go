@@ -3,14 +3,23 @@ package providerruntime
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha1"
+	"crypto/sha256"
+	"crypto/sha512"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"hash"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+	"text/template"
 	"time"
 
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
@@ -119,6 +128,7 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 	if !sameHostAllowed(target, cfg.API.AllowedHosts) { return Response{}, errors.New("request target host is not allowed") }
 
 	var body io.Reader
+	var encoded []byte
 	contentType := ""
 	if payload != nil || auth.Type == "api_key" && auth.KeyLocation == "form" || auth.Type == "alibaba_rpc" || len(customForm) > 0 {
 		if auth.Type == "api_key" && auth.KeyLocation == "form" || len(customForm) > 0 {
@@ -132,7 +142,9 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 			for name, value := range customForm { object[name] = value }
 			payload = object
 		}
-		encoded, mime, err := EncodeBody(op.RequestFormat, payload, op.XMLRoot)
+		var mime string
+		var err error
+		encoded, mime, err = EncodeBody(op.RequestFormat, payload, op.XMLRoot)
 		if err != nil { return Response{}, fmt.Errorf("encode provider request: %w", err) }
 		if len(encoded) > maxRequestBytes { return Response{}, errors.New("provider request body exceeded 2 MiB limit") }
 		if len(encoded) > 0 { body = bytes.NewReader(encoded); contentType = mime }
@@ -143,6 +155,17 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 			signed, signErr := signAlibabaRPC(target, op.Method, raw, op.RPCAction, op.RPCVersion, auth.AccessKeyID, auth.AccessKeySecret)
 			if signErr != nil { return Response{}, fmt.Errorf("sign Alibaba RPC request: %w", signErr) }
 			if op.Method == http.MethodGet { body = nil } else { body = bytes.NewReader(signed); contentType = "application/x-www-form-urlencoded" }
+		}
+	}
+	hmacHeaders := map[string]string{}
+	if auth.Type == "hmac" {
+		signature, signErr := signConfiguredHMAC(auth.Signature, op.Method, target, values, encoded, auth.Values)
+		if signErr != nil { return Response{}, fmt.Errorf("sign provider request: %w", signErr) }
+		if auth.Signature.OutputLocation == "query" {
+			values.Set(auth.Signature.OutputName, auth.Signature.Prefix+signature)
+			target.RawQuery = values.Encode()
+		} else {
+			hmacHeaders[auth.Signature.OutputName] = auth.Signature.Prefix+signature
 		}
 	}
 
@@ -173,6 +196,9 @@ func (r *Runtime) DoWithOptions(ctx context.Context, cfg providerconfig.Config, 
 		for name, value := range auth.Headers { req.Header.Set(name, value) }
 	case "custom":
 		for name, value := range customHeaders { req.Header.Set(name, value) }
+	case "hmac":
+		for name, value := range customHeaders { req.Header.Set(name, value) }
+		for name, value := range hmacHeaders { req.Header.Set(name, value) }
 	}
 
 	client := *r.client
@@ -304,4 +330,43 @@ func safeHeaders(source http.Header) http.Header {
 func contains(values []int, wanted int) bool {
 	for _, value := range values { if value == wanted { return true } }
 	return false
+}
+
+
+func signConfiguredHMAC(config *providerconfig.AuthSignature, method string, target *url.URL, query url.Values, body []byte, credentials map[string]string) (string, error) {
+	if config == nil { return "", errors.New("HMAC signature configuration is missing") }
+	secret := credentials[config.SecretField]
+	if secret == "" { return "", errors.New("HMAC secret credential is missing") }
+	var nonceBytes [16]byte
+	if _, err := rand.Read(nonceBytes[:]); err != nil { return "", errors.New("could not generate HMAC nonce") }
+	now := time.Now().UTC()
+	data := map[string]any{
+		"method": strings.ToUpper(method),
+		"path": target.EscapedPath(),
+		"query": query.Encode(),
+		"body": string(body),
+		"timestamp": now.Format(time.RFC3339),
+		"unix_timestamp": fmt.Sprint(now.Unix()),
+		"nonce": hex.EncodeToString(nonceBytes[:]),
+		"credentials": credentials,
+	}
+	tmpl, err := template.New("provider-hmac").Option("missingkey=error").Parse(config.MessageTemplate)
+	if err != nil { return "", fmt.Errorf("invalid HMAC message_template: %w", err) }
+	var message bytes.Buffer
+	if err := tmpl.Execute(&message, data); err != nil { return "", fmt.Errorf("render HMAC message_template: %w", err) }
+	var hash func() hash.Hash
+	switch config.Algorithm {
+	case "hmac-sha1": hash = sha1.New
+	case "hmac-sha256": hash = sha256.New
+	case "hmac-sha512": hash = sha512.New
+	default: return "", fmt.Errorf("unsupported HMAC algorithm %q", config.Algorithm)
+	}
+	mac := hmac.New(hash, []byte(secret))
+	_, _ = mac.Write(message.Bytes())
+	sum := mac.Sum(nil)
+	switch config.Encoding {
+	case "hex": return hex.EncodeToString(sum), nil
+	case "base64": return base64.StdEncoding.EncodeToString(sum), nil
+	default: return "", fmt.Errorf("unsupported HMAC encoding %q", config.Encoding)
+	}
 }
