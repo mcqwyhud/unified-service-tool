@@ -15,7 +15,7 @@
 
 ## 使用原则
 
-- 标准目录优先使用 `products` 数组：一个商品可包含多个 `skus`，每个 SKU 表示一个可独立报价或采购的规格组合；旧供应商仍可使用 `offers` 数组。
+- 所有供应商 discover 的最终目录统一使用 `products` 数组：一个商品可包含多个 `skus`，每个 SKU 表示一个可独立报价或采购的规格组合。`offers` 只允许作为供应商原始响应的内部收集变量名，不得作为 UST 对外最终目录结构。
 - 商品 `id` 与 SKU `id` 均由供应商 YAML 的稳定维度映射/组合生成；不得依赖查询顺序或临时序号。
 - UST Runtime 提供通用分组和 SKU 收敛能力，但不内置任何商品模板、字段名或业务规则。
 - 模板是目录数据的字段约定，不是 UST 运行时加载或执行的模板引擎。
@@ -26,12 +26,12 @@
 
 | 供应商 | 模板 | 当前目录覆盖 |
 |---|---|---|
-| Vultr | vps | CPU、内存、磁盘、流量、地区和月采购成本 |
-| UpCloud | vps | CPU、内存、存储、地区和小时采购成本 |
-| 阿里云 ECS | vps | CPU、内存、实例族；当前 discover 响应未提供采购价格 |
-| OnesProxy 动态住宅 | residential_ip | 流量、使用天数、代理类型和采购成本 |
-| OnesProxy 静态住宅 | residential_ip | 国家、代理格式、安装费和采购成本 |
-| Rainproxy | residential_ip | 资源池、ISP、国家、ASN、城市和可用天数；当前 discover 响应未提供采购价格 |
+| Vultr | vps | `products`：CPU、内存、磁盘、流量、地区和月采购成本；单个套餐映射为商品及 SKU |
+| UpCloud | vps | `products`：CPU、内存、存储、地区和小时采购成本；SKU 标识包含套餐和地区 |
+| 阿里云 ECS | vps | `products`：CPU、内存、实例族；当前 discover 响应未提供采购价格 |
+| OnesProxy 动态住宅 | residential_ip | `products`：按套餐聚合，流量、使用天数和采购成本进入 SKU |
+| OnesProxy 静态住宅 | residential_ip | `products`：按地区聚合，代理格式、期限、带宽、UDP 组合成为 SKU |
+| Rainproxy | residential_ip | `products`：按资源池聚合，1/7/30 天作为 SKU；当前 discover 响应未提供采购价格 |
 | example | generic | 示例动态属性，不代表真实供应商能力 |
 
 域名模板目前仅定义规范；当前上述供应商 discover workflow 中没有域名目录映射。

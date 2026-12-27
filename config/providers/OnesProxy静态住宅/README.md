@@ -34,7 +34,7 @@
 - 因此，转换为总控 SKU 时必须保留 region_code；如果没有独立 ISO 国家代码，countryCode 保持待补充，SKU 不得自动启用。
 - `per_proxy_price` 是单 IP 价格，官方说明在启用 UDP 时该价格已包含 UDP 费用；不要再次叠加 UDP 价格。
 - 价格接口支持 30、90、180、360 天；带宽和业务标签是可选筛选条件；UDP 默认关闭。
-- `discover` 通过 UST 组合工作流自动执行两种代理格式与四种期限的 8 种组合，所有组合的 `offers` 被平铺合并；每条 offer 都补充 `attributes.proxy_format` 和 `attributes.term_days`，并使用“代理格式:天数:地区标识”生成唯一 `id`，避免不同期限或格式的同一地区互相覆盖。
+- `discover` 通过 UST 组合工作流自动执行两种代理格式与四种期限的 8 种组合，所有组合的原始 `offers` 仅在组合工作流内部平铺收集，最终统一输出 `products`；每条 offer 都补充 `attributes.proxy_format` 和 `attributes.term_days`，并使用“代理格式:天数:地区标识”生成唯一 `id`，避免不同期限或格式的同一地区互相覆盖。
 - 新购请求使用 `buy_data: [{country_code, count}]`，其中 country_code 使用供应商 discover 返回的地区标识；`auto_extend` 为 1 或 -1。
 - list 响应中的资源字段包括 proxy_id、host、port、username、password、protocols、proxy_status、country_code 和 expired_at_unix。
 

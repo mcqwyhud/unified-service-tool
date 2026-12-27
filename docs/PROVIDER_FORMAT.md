@@ -31,7 +31,7 @@ response_enrichments 可配置只读 HTTP 查询。查询参数可引用 input �
 
 ## 供应商统一目录映射
 
-供应商 discover workflow 可以使用 response_item_mapping 将原始字段映射到统一目录字段，并通过 response_item_defaults 补充稳定的 label、type、unit、template 等静态元数据。需要额外请求才能获得的报价或地区信息，可使用 response_enrichments。旧式目录可通过 `response_collection_name: offers` 输出 `offers`。需要商品/SKU 结构时，组合工作流可输出 `products`，每个商品包含 `id`、`name`、`template`、`type`、`attributes` 和 `skus`；采购成本应按报价粒度放在 SKU，而不是错误地放在商品共享属性。
+供应商 discover workflow 可以使用 response_item_mapping 将原始字段映射到统一目录字段，并通过 response_item_defaults 补充稳定的 label、type、unit、template 等静态元数据。需要额外请求才能获得的报价或地区信息，可使用 response_enrichments。`response_collection_name: offers` 仅用于组合工作流内部收集供应商原始报价，不代表 UST 对外目录协议。所有 discover 操作的最终输出统一为 `products`，组合工作流必须将收集结果包装为 `products`，每个商品包含 `id`、`name`、`template`、`type`、`attributes` 和 `skus`；采购成本应按报价粒度放在 SKU，而不是错误地放在商品共享属性。
 
 目录字段规范、四种资源模板以及当前供应商映射情况见 [供应商统一目录模板](CATALOG_TEMPLATES.md)。模板目前是可由 YAML 维护的字段约定，不是 Runtime 内置的业务模型。Runtime 提供通用组合能力，支持按 `collect_group_by` 分组、按 `collect_group_id_from` 生成商品 ID、按 `collect_variant_id_from` 生成 SKU ID、通过 `collect_variant_fields` 将报价和规格写入 SKU，并可用 `collect_group_exclude_fields` 从商品共享属性中移除报价字段。所有路径、聚合键、输出字段和模板均由 YAML 声明。
 
