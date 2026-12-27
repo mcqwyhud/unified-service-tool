@@ -252,3 +252,43 @@ func TestForEachCollectGroupsProductsAndMergesVariants(t *testing.T) {
     expected := `{"products":[{"attributes":{},"id":"us","name":"United States","skus":[{"id":"native:30","purchase_price":{"value":2},"specs":{"days":30,"format":"native"}},{"id":"broadcast:90","purchase_price":{"value":3},"specs":{"days":90,"format":"broadcast"}}]},{"attributes":{},"id":"ca","name":"Canada","skus":[{"id":"broadcast:90","purchase_price":{"value":4},"specs":{"days":90,"format":"broadcast"}}]}]}`
     if string(encoded) != expected { t.Fatalf("unexpected grouped output: %s", encoded) }
 }
+
+
+func TestJoinOneToManyUsesCompositeKeysAndPreservesLeftRows(t *testing.T) {
+	runner := &fakeRunner{effects: map[string]string{}}
+	definition := Definition{Version: "1", Steps: []Step{{
+		ID: "joined",
+		Join: &JoinPolicy{
+			Left: "input.isps", Right: "input.prices",
+			LeftKeys: []string{"pool_id", "days"}, RightKeys: []string{"pool", "term"},
+			Type: "left", Cardinality: "many", Target: "price_options",
+		},
+	}}, Output: "{{steps.joined}}"}
+	input := json.RawMessage(`{"isps":[{"pool_id":"a","days":30},{"pool_id":"b","days":30}],"prices":[{"pool":"a","term":30,"amount":2},{"pool":"a","term":30,"amount":3}]}`)
+	result, err := Execute(context.Background(), definition, input, runner, Options{})
+	if err != nil { t.Fatal(err) }
+	encoded, _ := json.Marshal(result.Output)
+	expected := `[{"days":30,"pool_id":"a","price_options":[{"amount":2,"pool":"a","term":30},{"amount":3,"pool":"a","term":30}]},{"days":30,"pool_id":"b","price_options":[]}]`
+	if string(encoded) != expected { t.Fatalf("unexpected join result: %s", encoded) }
+}
+
+func TestJoinInnerAndOneToOneRejectsAmbiguousMatches(t *testing.T) {
+	root := map[string]any{"steps": map[string]any{
+		"left": []any{map[string]any{"id": "a"}, map[string]any{"id": "b"}},
+		"right": []any{map[string]any{"ref": "a", "value": 1}, map[string]any{"ref": "a", "value": 2}},
+	}}
+	policy := &JoinPolicy{Left:"steps.left", Right:"steps.right", LeftKeys:[]string{"id"}, RightKeys:[]string{"ref"}, Type:"inner", Cardinality:"one", Target:"detail"}
+	if _, err := executeJoin(root, policy); err == nil { t.Fatal("expected one-to-one join to reject duplicate matches") }
+	policy.Cardinality = "many"
+	joined, err := executeJoin(root, policy)
+	if err != nil { t.Fatal(err) }
+	if len(joined) != 1 { t.Fatalf("inner join should drop unmatched rows, got %d", len(joined)) }
+}
+
+func TestJoinValidationRejectsInvalidKeyConfiguration(t *testing.T) {
+	definition := Definition{Version:"1", Steps:[]Step{{ID:"join", Join:&JoinPolicy{
+		Left:"steps.left", Right:"steps.right", LeftKeys:[]string{"id"}, RightKeys:[]string{"ref","other"},
+		Type:"left", Cardinality:"many", Target:"matched",
+	}}}, Output:map[string]any{"items":"{{steps.join}}"}}
+	if err := definition.Validate(); err == nil { t.Fatal("expected mismatched key lists to be rejected") }
+}
