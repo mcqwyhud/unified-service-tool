@@ -94,6 +94,23 @@
           "idempotency_key": {
             "type": "string",
             "minLength": 1
+          },
+          "cache": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "prefer",
+                  "refresh",
+                  "bypass"
+                ]
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -356,6 +373,23 @@
           "input": {
             "type": "object",
             "additionalProperties": true
+          },
+          "cache": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "prefer",
+                  "refresh",
+                  "bypass"
+                ]
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

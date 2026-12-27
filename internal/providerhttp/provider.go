@@ -55,15 +55,15 @@ func (p *Provider) Discover(ctx context.Context,request purchase.Request)([]purc
 	cacheRequest.Cache = purchase.CachePolicy{}
 	key, keyErr := cacheKey("purchase-discover", cacheRequest)
 	if keyErr != nil { return nil, keyErr }
-	if mode == purchase.CachePrefer {
-		var cached []purchase.Offer
-		if ok, readErr := p.readCache(key, &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
-	}
 	if p.config.Provider.MaxQuantity>0 && request.Quantity>p.config.Provider.MaxQuantity { return nil,fmt.Errorf("provider %s supports at most %d item(s) per purchase",p.ID(),p.config.Provider.MaxQuantity) }
 	if len(p.config.Provider.Categories)>0 {
 		allowed:=false
 		for _,category:=range p.config.Provider.Categories { if category==request.Category { allowed=true; break } }
 		if !allowed { return nil,nil }
+	}
+	if mode == purchase.CachePrefer {
+		var cached []purchase.Offer
+		if ok, readErr := p.readCache(key, &cached); readErr != nil { return nil, readErr } else if ok { return cached, nil }
 	}
 	if _,ok:=p.config.Operations["discover"]; !ok { return nil,errors.New("provider does not define discover operation") }
 	operation:=p.config.Operations["discover"]

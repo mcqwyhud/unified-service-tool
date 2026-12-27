@@ -25,7 +25,9 @@ type discoverCacheEnvelope struct {
 func cacheKey(operation string, input any) (string, error) {
 	encoded, err := json.Marshal(input)
 	if err != nil { return "", err }
-	sum := sha256.Sum256(encoded)
+	hashInput, err := json.Marshal(struct { Operation string `json:"operation"`; Input json.RawMessage `json:"input"` }{Operation:operation, Input:encoded})
+	if err != nil { return "", err }
+	sum := sha256.Sum256(hashInput)
 	return hex.EncodeToString(sum[:]), nil
 }
 
@@ -44,7 +46,7 @@ func (p *Provider) readCache(key string, target any) (bool, error) {
 	if err != nil { return false, err }
 	var envelope discoverCacheEnvelope
 	if err := json.Unmarshal(data, &envelope); err != nil { return false, nil }
-	if envelope.SchemaVersion != discoverCacheSchemaVersion || envelope.ProviderID != p.ID() || len(envelope.Data) == 0 || !json.Valid(envelope.Data) { return false, nil }
+	if envelope.SchemaVersion != discoverCacheSchemaVersion || envelope.ProviderID != p.ID() || envelope.CacheKey != key || len(envelope.Data) == 0 || !json.Valid(envelope.Data) { return false, nil }
 	if err := json.Unmarshal(envelope.Data, target); err != nil { return false, nil }
 	return true, nil
 }
