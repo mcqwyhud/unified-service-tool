@@ -489,6 +489,34 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "id": "provider.workflow.get",
+      "description": "查询供应商多步骤业务工作流的持久化执行状态和已保存结果。",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workflow": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "provider_id",
+          "workflow",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }
