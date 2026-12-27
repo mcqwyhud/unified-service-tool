@@ -86,6 +86,41 @@ field_labels:
 - UST 保留顶层 `_display` 字段用于展示元数据。采购和销毁工作流必须继续从原始字段读取参数，不得将 `_display` 作为供应商请求数据。
 - 标签只在配置了 `field_labels` 的 workflow 中生成，不触发额外供应商请求。
 
+## 通用字段元数据、标准化与展示值
+
+workflow 可通过 `field_metadata` 为标准化后的结构化字段声明展示和归一化语义。该能力与旧版 `field_labels` 并存：`field_labels` 只生成兼容的 `_display` 展示树；`field_metadata` 将元数据附加到字段对象，不替换字段的原始 `value`。
+
+```yaml
+field_metadata:
+  offers[].attributes.region:
+    label: 地区
+    type: string
+    placement: sku_spec
+    normalization: region
+    values:
+      us-east-1:
+        label: 美国东部
+        standard_value: US-EAST
+      Tokyo:
+        label: 日本东京
+        standard_value: JP-13
+  offers[].attributes.bandwidth:
+    label: 带宽
+    type: number
+    unit: Mbps
+    placement: sku_spec
+```
+
+- 路径支持点分隔和 `[]` 数组遍历；目标字段必须是包含 `value` 的结构化对象（例如 `attributes.region: {label, type, value}`）。
+- `label` 是字段中文名称；`type` 支持 string、number、integer、boolean、array、object；`unit` 是可选单位。
+- `placement` 可设为 `product_attribute`、`sku_spec` 或 `resource_attribute`，明确字段语义归属。该声明不会自动改变商品/SKU 聚合；实际字段移动仍由 workflow 的 collect 映射决定。
+- `normalization` 可声明 enum、region 或 boolean；具体归一化由 YAML 的 `values` 映射定义，不会猜测未知地区。
+- 每个 `values` 项可配置 `label` 和 `standard_value`。命中时写入 `display_value`、`standard_value`；原始 `value` 保持不变。数组值对应生成 `display_values` 和 `standard_values`，保持原顺序。
+- 未命中的值不报错、不丢弃，原始值仍可展示；不配置映射时也不会伪造标准值。
+- 元数据在响应映射和补充查询完成后应用。字段缺失或不是结构化字段时跳过，不会阻断目录发现。
+- SKU 规格值仍放在 `skus[].specs`；字段展示元数据可通过 `collect_variant_fields` 同步映射到 `skus[].specs_metadata`，例如 `specs_metadata.region: offer.attributes.region`。总控可按 specs key 读取对应 label/type/unit/display_value/standard_value。
+- `placement` 是字段语义声明，不代表某字段必须存在多个取值。单值维度同样可以是 SKU 规格。
+
 ## 跨响应数组关联
 
 组合工作流可使用纯数据 Join 步骤关联前序步骤产生的两个数组，不触发 HTTP 请求，也不要求指定供应商业务类型：
