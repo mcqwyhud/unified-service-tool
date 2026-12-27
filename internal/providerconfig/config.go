@@ -257,7 +257,6 @@ func (c Config) Validate() error {
 		for target:=range op.ResponseItemDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_item_defaults path",name) } }
 		for target,source:=range op.ResponseResourceMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid response_resource_mapping path",name) } }
 		for target:=range op.ResponseResourceDefaults { if !validFieldPath(target) { return fmt.Errorf("operation %s: invalid response_resource_defaults path",name) } }
-		if len(op.OfferEnrichments)>0 && name!="discover" { return fmt.Errorf("operation %s: offer_enrichments are only allowed for discover",name) }
 		for i,enrichment:=range op.OfferEnrichments {
 			prefix:=fmt.Sprintf("operation %s offer_enrichment %d",name,i)
 			if enrichment.Method!="GET" && enrichment.Method!="POST" { return fmt.Errorf("%s: method must be GET or POST",prefix) }
@@ -272,7 +271,6 @@ func (c Config) Validate() error {
 				if !validFieldPath(target) || !(strings.HasPrefix(target,"attributes.") || strings.HasPrefix(target,"price.")) { return fmt.Errorf("%s: response_defaults targets must be under attributes or price",prefix) }
 			}
 		}
-		if len(op.Enrichments)>0 && name!="resource_get" { return fmt.Errorf("operation %s: enrichments are only allowed for resource_get",name) }
 		for i,enrichment:=range op.Enrichments {
 			prefix:=fmt.Sprintf("operation %s enrichment %d",name,i)
 			if enrichment.Method!="GET" && enrichment.Method!="POST" { return fmt.Errorf("%s: method must be GET or POST",prefix) }
