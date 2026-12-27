@@ -84,6 +84,9 @@ func (d Definition) Validate() error {
 	if len(d.Steps) == 0 || len(d.Steps) > 100 {
 		return errors.New("workflow must contain between 1 and 100 steps")
 	}
+	if len(d.Output) == 0 {
+		return errors.New("workflow output mapping is required")
+	}
 	seen := map[string]bool{}
 	for i, step := range d.Steps {
 		if !validName(step.ID) || seen[step.ID] {
@@ -111,22 +114,18 @@ func (d Definition) Validate() error {
 			}
 		}
 		if step.WaitText != "" {
-			if _, err := time.ParseDuration(step.WaitText); err != nil {
-				return fmt.Errorf("step %s wait: %w", step.ID, err)
-			}
+			delay, err := time.ParseDuration(step.WaitText)
+			if err != nil || delay < 0 { return fmt.Errorf("step %s wait must be a non-negative duration", step.ID) }
 		}
 		if step.Retry != nil && step.Retry.IntervalText != "" {
-			if _, err := time.ParseDuration(step.Retry.IntervalText); err != nil {
-				return fmt.Errorf("step %s retry.interval: %w", step.ID, err)
-			}
+			delay, err := time.ParseDuration(step.Retry.IntervalText)
+			if err != nil || delay < 0 { return fmt.Errorf("step %s retry.interval must be a non-negative duration", step.ID) }
 		}
 		if step.Poll != nil {
-			if _, err := time.ParseDuration(step.Poll.IntervalText); err != nil {
-				return fmt.Errorf("step %s poll.interval: %w", step.ID, err)
-			}
-			if _, err := time.ParseDuration(step.Poll.TimeoutText); err != nil {
-				return fmt.Errorf("step %s poll.timeout: %w", step.ID, err)
-			}
+			interval, intervalErr := time.ParseDuration(step.Poll.IntervalText)
+			timeout, timeoutErr := time.ParseDuration(step.Poll.TimeoutText)
+			if intervalErr != nil || interval < 0 { return fmt.Errorf("step %s poll.interval must be a non-negative duration", step.ID) }
+			if timeoutErr != nil || timeout <= 0 { return fmt.Errorf("step %s poll.timeout must be positive", step.ID) }
 		}
 	}
 	return nil
