@@ -10,7 +10,7 @@ response_mapping:
   attributes.password: data.result.password
   attributes.host: data.result.ip
   attributes.port: data.result.port
-  attributes.protocol: data.result.protocols
+  attributes.protocols: data.result.protocols
   attributes.country_code: data.result.country_code
   attributes.country_name: data.result.country_name
   attributes.expires_at_unix: data.result.expired_at_unix
