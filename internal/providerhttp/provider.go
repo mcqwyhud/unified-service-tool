@@ -424,6 +424,9 @@ func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, in
 	if len(input) > 0 && string(input) != "null" {
 		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode workflow input: %w", err) }
 	}
+	if err := providerconfig.ValidateInput(operation.InputSchema, inputValue); err != nil {
+		return nil, fmt.Errorf("validate workflow %s input: %w", operationName, err)
+	}
 	source := map[string]any{"input": inputValue, "request": inputValue}
 	query, err := queryParameters(operation, source)
 	if err != nil { return nil, err }
