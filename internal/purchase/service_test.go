@@ -210,3 +210,55 @@ func TestRenewalFulfilledRequiresNewExpiry(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	if result.Renewal.Status!=OrderResultUnknown { t.Fatalf("expected unknown without confirmed expiry, got %s",result.Renewal.Status) }
 }
+
+
+type fakeLifecycleWorkflowProvider struct {
+	fakeProvider
+	resource Resource
+	workflowCalls int
+}
+func (p *fakeLifecycleWorkflowProvider) GetResource(_ context.Context, resourceID string) (Resource,error) {
+	return p.resource,nil
+}
+func (p *fakeLifecycleWorkflowProvider) Renew(_ context.Context, _ RenewalRequest, resource Resource) (Renewal,error) {
+	return Renewal{ID:"renew-1",ProviderID:p.id,Status:OrderAccepted,Resource:resource},nil
+}
+func (p *fakeLifecycleWorkflowProvider) ValidateWorkflow(_ string,_ json.RawMessage) error { return nil }
+func (p *fakeLifecycleWorkflowProvider) ExecuteWorkflow(_ context.Context,_ string,_ json.RawMessage) (json.RawMessage,error) {
+	p.workflowCalls++
+	return json.RawMessage(`{"provider_order_id":"provider-order-1"}`),nil
+}
+
+func TestRenewBatchRequiresNormalizedResourceStatus(t *testing.T) {
+	provider:=&fakeLifecycleWorkflowProvider{
+		fakeProvider:fakeProvider{id:"fake"},
+		resource:Resource{ID:"resource-1",ProviderID:"fake",Renewable:true},
+	}
+	service,err:=NewService(provider)
+	if err!=nil { t.Fatal(err) }
+	_,err=service.RenewBatch(context.Background(),BatchRenewalRequest{
+		ProviderID:"fake",ResourceIDs:[]string{"resource-1"},
+		Period:RenewalPeriod{Unit:"day",Count:30},IdempotencyKey:"renew-missing-status",
+	})
+	if err==nil || !strings.Contains(err.Error(),"normalized lifecycle status") {
+		t.Fatalf("expected missing lifecycle status to be rejected, got %v",err)
+	}
+	if provider.workflowCalls!=0 { t.Fatal("batch renewal workflow ran without a normalized resource status") }
+}
+
+func TestRenewBatchAcceptsNormalizedActiveResourceStatus(t *testing.T) {
+	provider:=&fakeLifecycleWorkflowProvider{
+		fakeProvider:fakeProvider{id:"fake"},
+		resource:Resource{ID:"resource-1",ProviderID:"fake",Status:"active",Renewable:true},
+	}
+	service,err:=NewService(provider)
+	if err!=nil { t.Fatal(err) }
+	result,err:=service.RenewBatch(context.Background(),BatchRenewalRequest{
+		ProviderID:"fake",ResourceIDs:[]string{"resource-1"},
+		Period:RenewalPeriod{Unit:"day",Count:30},IdempotencyKey:"renew-active-status",
+	})
+	if err!=nil { t.Fatal(err) }
+	if result.ProviderOrderID!="provider-order-1" || provider.workflowCalls!=1 {
+		t.Fatalf("unexpected batch renewal result: %+v, calls=%d",result,provider.workflowCalls)
+	}
+}
