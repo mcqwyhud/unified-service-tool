@@ -94,6 +94,8 @@ response_value_mappings:
 
 `business_workflows/*.yaml` 将已定义的 API 操作组合成业务流程。工作流名称由文件名决定，不预设 purchase、recharge、withdraw 等固定业务枚举；底层操作名称也由供应商配置决定。
 
+兼容策略：所有供应商的采购入口都会经过通用编排引擎。若供应商没有配置 `business_workflows/purchase.yaml`，UST 会自动生成一个只包含 `purchase` 原子操作的单步骤流程，继续使用原有请求模板、响应映射和采购幂等逻辑；无需批量迁移现有供应商配置。只有需要采购后的补充查询或多步骤流程时，才需要增加该 YAML。
+
 示例（只读账户汇总）：
 
 ```yaml

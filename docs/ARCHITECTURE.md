@@ -46,7 +46,7 @@ config/
 
 - provider.yaml：供应商身份、API 基础设置和凭证引用；真实凭证由 config/credentials.yaml 提供。
 - 商品目录不静态配置；discover 工作流实时获取供应商当前商品与套餐。
-- workflows/ 每个 YAML 描述一个原子 HTTP 操作；business_workflows/ 描述由多个原子操作组成的通用流程。
+- workflows/ 每个 YAML 描述一个原子 HTTP 操作；business_workflows/ 描述由多个原子操作组成的通用流程。所有供应商采购统一经过编排引擎；未配置 purchase 业务流程时自动生成单步骤兼容流程。
 - body_file 指向独立 JSON 请求体模板。
 - 文件存在即声明能力；没有对应文件即不支持该操作。`config/capabilities/` 是可选的通用属性 Schema，不是商品目录。
 - `provider.call` 按名称执行任意配置的只读 API 操作；`provider.workflow` 执行只读多步骤流程；`provider.workflow.execute` 以持久化幂等键执行恰好一个非破坏性写操作组成的多步骤业务流程。

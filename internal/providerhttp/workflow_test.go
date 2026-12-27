@@ -84,3 +84,35 @@ func TestPurchaseWorkflowKeepsAcceptedOrderWhenOptionalReadFails(t *testing.T) {
 	encoded, _ := json.Marshal(order)
 	if !json.Valid(encoded) { t.Fatal("purchase workflow returned invalid order JSON") }
 }
+
+func TestPurchaseWithoutConfiguredPipelineUsesGenericEngine(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.URL.Path != "/purchase" || r.Method != http.MethodPost { http.NotFound(w,r); return }
+		w.Header().Set("Content-Type","application/json")
+		_, _ = w.Write([]byte(`{"data":{"id":"legacy-order","state":"accepted"}}`))
+	}))
+	defer server.Close()
+	cfg := providerconfig.Config{
+		SchemaVersion:"1",
+		Provider:providerconfig.Provider{ID:"legacy-demo",Name:"Legacy Demo"},
+		API:providerconfig.API{BaseURL:server.URL,AllowedHosts:[]string{"127.0.0.1"},Timeout:providerconfig.Duration(5_000_000_000)},
+		Operations:map[string]providerconfig.Operation{
+			"purchase":{
+				Effect:"write",Method:"POST",Path:"/purchase",
+				RequestMapping:map[string]string{"product":"offer.product_id","quantity":"request.quantity"},
+				ResponseMapping:map[string]string{"id":"data.id","status":"data.state"},
+				SuccessStatus:[]int{200},
+				DefinitiveFailureStatus:[]int{400,422},
+			},
+		},
+	}
+	provider, err := New(cfg,providerruntime.New(server.Client()))
+	if err != nil { t.Fatal(err) }
+	order, err := provider.Purchase(context.Background(),purchase.Request{Category:"test",Quantity:1},purchase.Offer{ProductID:"sku-legacy"})
+	if err != nil { t.Fatal(err) }
+	if order.ID != "legacy-order" || order.Status != purchase.OrderAccepted { t.Fatalf("unexpected order: %+v",order) }
+	if calls != 1 { t.Fatalf("expected one purchase request, got %d",calls) }
+}
+

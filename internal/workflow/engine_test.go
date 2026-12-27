@@ -112,8 +112,8 @@ func TestExecuteRetriesReadAndHonorsCondition(t *testing.T) {
 
 func TestDefinitionRejectsDuplicateStepIDsAndUnboundedRetries(t *testing.T) {
 	for _, definition := range []Definition{
-		{Version:"1",Steps:[]Step{{ID:"same",Operation:"read"},{ID:"same",Operation:"read"}}},
-		{Version:"1",Steps:[]Step{{ID:"read",Operation:"read",Retry:&RetryPolicy{MaxAttempts:99}}}},
+		{Version:"1",Steps:[]Step{{ID:"same",Operation:"read"},{ID:"same",Operation:"read"}},Output:map[string]any{"ok":true}},
+		{Version:"1",Steps:[]Step{{ID:"read",Operation:"read",Retry:&RetryPolicy{MaxAttempts:99}}},Output:map[string]any{"ok":true}},
 	} {
 		if err := definition.Validate(); err == nil { t.Fatalf("expected invalid definition: %+v",definition) }
 	}
