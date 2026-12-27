@@ -73,6 +73,8 @@ type Auth struct {
 	AccessKeyID string `yaml:"-" json:"-"`
 	AccessKeySecret string `yaml:"-" json:"-"`
 	Headers map[string]string `yaml:"-" json:"-"`
+	Values map[string]string `yaml:"-" json:"-"`
+	Parameters []AuthParameter `yaml:"parameters,omitempty"`
 }
 
 type CredentialField struct {
@@ -80,6 +82,15 @@ type CredentialField struct {
 	Label string `yaml:"label"`
 	Type string `yaml:"type"`
 	Required bool `yaml:"required"`
+}
+
+// AuthParameter maps one provider-defined credential field into an HTTP request.
+type AuthParameter struct {
+	Field string `yaml:"field"`
+	Location string `yaml:"location"`
+	Name string `yaml:"name"`
+	Prefix string `yaml:"prefix,omitempty"`
+	Suffix string `yaml:"suffix,omitempty"`
 }
 
 type Credential struct {
@@ -90,6 +101,7 @@ type Credential struct {
 	AccessKeyID string `yaml:"access_key_id,omitempty"`
 	AccessKeySecret string `yaml:"access_key_secret,omitempty"`
 	Headers map[string]string `yaml:"headers,omitempty"`
+	Values map[string]string `yaml:"values,omitempty"`
 }
 
 type CredentialsFile struct {
@@ -209,6 +221,7 @@ func (c Config) Validate() error {
 		for _, field := range auth.Fields {
 			if strings.TrimSpace(field.Name)=="" || strings.TrimSpace(field.Label)=="" { return fmt.Errorf("auth profile %q: field name and label are required", name) }
 			if field.Type!="string" && field.Type!="secret" { return fmt.Errorf("auth profile %q: unsupported credential field type %q", name, field.Type) }
+			if auth.Type=="custom" && !validParameterName(field.Name) { return fmt.Errorf("auth profile %q: invalid custom credential field name %q", name, field.Name) }
 			if seenFields[field.Name] { return fmt.Errorf("auth profile %q: duplicate credential field %q", name, field.Name) }
 			seenFields[field.Name] = true
 			if auth.Type=="headers" && !validHeaderName(field.Name) { return fmt.Errorf("auth profile %q: invalid credential header name %q", name, field.Name) }
@@ -223,6 +236,19 @@ func (c Config) Validate() error {
 		case "basic":
 		case "alibaba_rpc":
 		case "headers":
+		case "custom":
+			if len(auth.Fields)==0 || len(auth.Parameters)==0 { return fmt.Errorf("auth profile %q: custom auth requires fields and parameters", name) }
+			declared := map[string]bool{}
+			for _, field := range auth.Fields { declared[field.Name] = true }
+			for i, parameter := range auth.Parameters {
+				if !declared[parameter.Field] { return fmt.Errorf("auth profile %q: parameter %d references undeclared field %q", name, i, parameter.Field) }
+				switch parameter.Location {
+				case "header": if !validAuthParameterHeader(parameter.Name) { return fmt.Errorf("auth profile %q: invalid auth header name %q", name, parameter.Name) }
+				case "query", "form": if !validParameterName(parameter.Name) { return fmt.Errorf("auth profile %q: invalid auth parameter name %q", name, parameter.Name) }
+				default: return fmt.Errorf("auth profile %q: parameter %d location must be header, query, or form", name, i)
+				}
+				if strings.ContainsAny(parameter.Prefix+parameter.Suffix, "\r\n\x00") { return fmt.Errorf("auth profile %q: parameter %d contains invalid control characters", name, i) }
+			}
 		default:
 			return fmt.Errorf("auth profile %q: unsupported auth type %q",name,auth.Type)
 		}
@@ -321,6 +347,7 @@ func (c Config) Validate() error {
 		if op.ResponseCollectionName!="" && !validFieldPath(op.ResponseCollectionName) { return fmt.Errorf("operation %s: invalid response_collection_name",name) }
 		if op.AuthProfile!="" {
 			auth:=c.AuthProfiles[op.AuthProfile]
+			for _, parameter := range auth.Parameters { if parameter.Location=="form" && (op.RequestFormat!="form" || op.Method=="GET") { return fmt.Errorf("operation %s: custom form authentication requires a non-GET form request", name) } }
 			if auth.Type=="alibaba_rpc" {
 				if op.RPCAction=="" || op.RPCVersion=="" { return fmt.Errorf("operation %s: alibaba_rpc requires rpc_action and rpc_version",name) }
 				if op.Method!="GET" && op.RequestFormat!="form" { return fmt.Errorf("operation %s: alibaba_rpc write operations require request_format form",name) }
@@ -421,6 +448,11 @@ func validPathParameterName(value string) bool {
 func validParameterName(value string) bool {
 	if strings.TrimSpace(value)=="" || strings.ContainsAny(value,"&=?#\r\n") { return false }
 	return true
+}
+
+func validAuthParameterHeader(value string) bool {
+	if strings.EqualFold(value, "Authorization") { return true }
+	return validHeaderName(value)
 }
 
 func validHeaderName(value string) bool {
