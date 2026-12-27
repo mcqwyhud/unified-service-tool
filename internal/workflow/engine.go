@@ -24,6 +24,8 @@ type Step struct {
 	Operation string         `json:"operation" yaml:"operation"`
 	// ForEach resolves an array path in the workflow context. Only read operations may be repeated.
 	ForEach string `json:"for_each,omitempty" yaml:"for_each,omitempty"`
+	ForEachValues []any `json:"for_each_values,omitempty" yaml:"for_each_values,omitempty"`
+	Collect string `json:"collect,omitempty" yaml:"collect,omitempty"`
 	Input     map[string]any `json:"input,omitempty" yaml:"input,omitempty"`
 	When      *Condition     `json:"when,omitempty" yaml:"when,omitempty"`
 	Retry     *RetryPolicy   `json:"retry,omitempty" yaml:"retry,omitempty"`
@@ -114,6 +116,20 @@ func (d Definition) Validate() error {
 		if step.ForEach != "" && (strings.TrimSpace(step.ForEach) != step.ForEach || strings.Contains(step.ForEach, "..")) {
             return fmt.Errorf("step %s has an invalid for_each path", step.ID)
         }
+        if step.ForEach != "" && step.ForEachValues != nil {
+            return fmt.Errorf("step %s must use either for_each or for_each_values, not both", step.ID)
+        }
+        if len(step.ForEachValues) > 1000 {
+            return fmt.Errorf("step %s for_each_values exceeds 1000 items", step.ID)
+        }
+        if step.Collect != "" {
+            if step.ForEach == "" && step.ForEachValues == nil {
+                return fmt.Errorf("step %s collect requires for_each or for_each_values", step.ID)
+            }
+            if strings.TrimSpace(step.Collect) != step.Collect || strings.HasPrefix(step.Collect, ".") || strings.HasSuffix(step.Collect, ".") || strings.Contains(step.Collect, "..") {
+                return fmt.Errorf("step %s has an invalid collect path", step.ID)
+            }
+        }
         if step.OnError != "" && step.OnError != "fail" && step.OnError != "continue" {
 			return fmt.Errorf("step %s on_error must be fail or continue", step.ID)
 		}
@@ -180,10 +196,19 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 			delay, _ := time.ParseDuration(step.WaitText)
 			if err := wait(ctx, delay); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
 		}
-		if step.ForEach != "" {
-            values, ok := lookup(root, step.ForEach)
-            items, isArray := values.([]any)
-            if !ok || !isArray || len(items) > 1000 {
+		if step.ForEach != "" || step.ForEachValues != nil {
+            var items []any
+            if step.ForEachValues != nil {
+                items = step.ForEachValues
+            } else {
+                values, ok := lookup(root, step.ForEach)
+                var isArray bool
+                items, isArray = values.([]any)
+                if !ok || !isArray {
+                    return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: errors.New("for_each requires an array of at most 1000 items")}
+                }
+            }
+            if len(items) > 1000 {
                 return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: errors.New("for_each requires an array of at most 1000 items")}
             }
             effect, err := runner.OperationEffect(step.Operation)
@@ -191,6 +216,7 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
                 return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: errors.New("for_each requires a read-only operation")}
             }
             results := make([]any, 0, len(items))
+            collected := make([]any, 0)
             for index, item := range items {
                 if err := ctx.Err(); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
                 itemRoot := make(map[string]any, len(root)+2)
@@ -207,9 +233,25 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
                 }
                 var decoded any
                 if err := json.Unmarshal(result, &decoded); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("invalid JSON result: %w", err)} }
-                results = append(results, decoded)
+                if step.Collect != "" {
+                    collection, found := lookup(decoded, step.Collect)
+                    entries, isArray := collection.([]any)
+                    if !found || !isArray {
+                        return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect path %q must resolve to an array", step.Collect)}
+                    }
+                    if len(collected)+len(entries) > 10000 {
+                        return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: errors.New("collected result exceeds 10000 items")}
+                    }
+                    collected = append(collected, entries...)
+                } else {
+                    results = append(results, decoded)
+                }
             }
-            root["steps"].(map[string]any)[step.ID] = results
+            if step.Collect != "" {
+                root["steps"].(map[string]any)[step.ID] = collected
+            } else {
+                root["steps"].(map[string]any)[step.ID] = results
+            }
             emit(options, Event{StepID: step.ID, Status: "succeeded"})
             continue
         }
