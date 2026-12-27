@@ -57,7 +57,7 @@ Linux / macOS（需要 curl 和 Python 3）：
 curl --retry 3 --retry-delay 2 -fsSL "https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.sh?ref=main" | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["content"]).decode(),end="")' | sh
 ```
 
-Windows（CMD 和 PowerShell 使用同一条命令；需要 curl.exe 和 Windows PowerShell 5.1 或更新版本）：
+Windows（CMD 和 PowerShell 使用同一条命令；需要 Windows 自带的 certutil 和 Windows PowerShell 5.1 或更新版本）：
 
 ```cmd
 cmd.exe /c "certutil -urlcache -split -f https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.cmd ust-install.cmd && call ust-install.cmd"
