@@ -14,13 +14,14 @@ path: /v1/openApi/openApiDynamicGetVersionPrice
 request_format: json
 body_file: workflows/templates/discover.json
 response_collection_path: data.results
+response_collection_name: offers
 response_item_mapping:
   id: en_name
   product_id: en_name
   name: en_name
   attributes.traffic_gib.value: gigabyte
   attributes.duration_days.value: days
-  purchase_price.amount: per_proxy_price
+  attributes.purchase_price.value: per_proxy_price
 response_item_defaults:
   template: residential_ip
   type: residential_ip
@@ -37,9 +38,14 @@ response_item_defaults:
   attributes.duration_days.label: 使用天数
   attributes.duration_days.type: number
   attributes.duration_days.unit: 天
-  purchase_price.currency: USD
-  purchase_price.unit: package
-  purchase_price.role: supplier_purchase_cost
+  attributes.purchase_price.label: 采购价格
+  attributes.purchase_price.type: number
+  attributes.purchase_currency.label: 币种
+  attributes.purchase_currency.type: string
+  attributes.purchase_currency.value: USD
+  attributes.purchase_unit.label: 计价单位
+  attributes.purchase_unit.type: string
+  attributes.purchase_unit.value: package
 auth_profile: main
 success_status: [200]
 success_response:
