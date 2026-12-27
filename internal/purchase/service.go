@@ -237,7 +237,7 @@ func (s *Service) Renew(ctx context.Context, req RenewalRequest) (RenewalResult,
 	if err!=nil { _=s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,"unable to persist renewal result"); return RenewalResult{},fmt.Errorf("%w: unable to persist renewal result",ErrPurchaseOutcomeUnknown) }
 	resultStatus:=string(renewal.Status)
 	switch resultStatus { case "accepted","provisioning","fulfilled","rejected","result_unknown": default: resultStatus="result_unknown" }
-	if err:=s.store.Complete(context.Background(),storeKey,record.OwnerToken,status,payload,""); err!=nil { return RenewalResult{},fmt.Errorf("%w: persist renewal result: %v",ErrPurchaseOutcomeUnknown,err) }
+	if err:=s.store.Complete(context.Background(),storeKey,record.OwnerToken,resultStatus,payload,""); err!=nil { return RenewalResult{},fmt.Errorf("%w: persist renewal result: %v",ErrPurchaseOutcomeUnknown,err) }
 	return result,nil
 }
 
