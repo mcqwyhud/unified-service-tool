@@ -38,7 +38,7 @@ mkdir -p "$INSTALL_DIR/config"
 install -m 0755 "$TMP/ust" "$INSTALL_DIR/ust"
 cp -Rn "$TMP/config/." "$INSTALL_DIR/config/"
 if [ ! -f "$INSTALL_DIR/ust.yaml" ]; then (cd "$INSTALL_DIR" && "$INSTALL_DIR/ust" init); fi
-printf 'Installed ust to %s/ust\n' "$INSTALL_DIR"
+printf 'Installed ust to %s\n' "$INSTALL_DIR"
 printf 'Configuration file: %s/ust.yaml\n' "$INSTALL_DIR"
 printf 'SQLite database default: %s/data/state.db\n' "$INSTALL_DIR"
 printf 'Run %s/ust <command>, or pass --config with an explicit path.\n' "$INSTALL_DIR"
