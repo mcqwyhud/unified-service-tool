@@ -81,3 +81,22 @@ func TestWorkflowNamesDoNotImplyBusinessRules(t *testing.T) {
 	}
 	if err := cfg.Validate(); err != nil { t.Fatalf("workflow name must not impose business rules: %v", err) }
 }
+
+
+func TestComposedWorkflowAllowsProviderNeutralJoinStep(t *testing.T) {
+	cfg := Config{
+		SchemaVersion:"1",
+		Provider:Provider{ID:"demo",Name:"Demo"},
+		API:API{BaseURL:"https://api.example.test",AllowedHosts:[]string{"api.example.test"},Timeout:Duration(10_000_000_000)},
+		Operations:map[string]Operation{
+			"catalog":{Effect:"read",Method:"GET",Path:"/catalog"},
+			"prices":{Effect:"read",Method:"GET",Path:"/prices"},
+		},
+		Workflows:map[string]workflow.Definition{"discover":{Version:"1",Steps:[]workflow.Step{
+			{ID:"catalog",Operation:"catalog"},
+			{ID:"prices",Operation:"prices"},
+			{ID:"join",Join:&workflow.JoinPolicy{Left:"steps.catalog.items",Right:"steps.prices.items",LeftKeys:[]string{"id"},RightKeys:[]string{"catalog_id"},Type:"left",Cardinality:"many",Target:"prices"}},
+		},Output:map[string]any{"products":"{{steps.join}}"}}},
+	}
+	if err:=cfg.Validate();err!=nil {t.Fatalf("pure join step should validate: %v",err)}
+}
