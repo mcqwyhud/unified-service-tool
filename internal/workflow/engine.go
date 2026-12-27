@@ -25,8 +25,8 @@ type Step struct {
 	When      *Condition     `json:"when,omitempty" yaml:"when,omitempty"`
 	Retry     *RetryPolicy   `json:"retry,omitempty" yaml:"retry,omitempty"`
 	Poll      *PollPolicy    `json:"poll,omitempty" yaml:"poll,omitempty"`
-	Wait      time.Duration  `json:"-" yaml:"-"`
 	WaitText  string         `json:"wait,omitempty" yaml:"wait,omitempty"`
+	OnError   string         `json:"on_error,omitempty" yaml:"on_error,omitempty"`
 }
 
 type Condition struct {
@@ -92,6 +92,9 @@ func (d Definition) Validate() error {
 		seen[step.ID] = true
 		if !validName(step.Operation) {
 			return fmt.Errorf("step %s has an invalid operation name", step.ID)
+		}
+		if step.OnError != "" && step.OnError != "fail" && step.OnError != "continue" {
+			return fmt.Errorf("step %s on_error must be fail or continue", step.ID)
 		}
 		if step.When != nil && (step.When.Path == "" || strings.TrimSpace(step.When.Path) != step.When.Path) {
 			return fmt.Errorf("step %s has an invalid condition path", step.ID)
@@ -166,8 +169,12 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 		}
 		payload, err := json.Marshal(mapped)
 		if err != nil { return Result{}, fmt.Errorf("encode workflow step %s input: %w", step.ID, err) }
-		result, err := runStep(ctx, step, payload, runner, options)
+		result, effect, err := runStep(ctx, step, payload, runner, options)
 		if err != nil {
+			if step.OnError == "continue" && effect == "read" {
+				emit(options, Event{StepID: step.ID, Status: "failed_ignored", Err: err})
+				continue
+			}
 			emit(options, Event{StepID: step.ID, Status: "failed", Err: err})
 			return Result{}, fmt.Errorf("workflow step %s: %w", step.ID, err)
 		}
@@ -183,29 +190,30 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 	return Result{Output: finalOutput}, nil
 }
 
-func runStep(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, error) {
+func runStep(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, string, error) {
 	if step.Poll != nil {
-		return poll(ctx, step, input, runner, options)
+		result, err := poll(ctx, step, input, runner, options)
+		return result, "read", err
 	}
 	attempts := 1
 	if step.Retry != nil { attempts = step.Retry.MaxAttempts }
 	var last error
 	effect, err := runner.OperationEffect(step.Operation)
-	if err != nil { return nil, err }
+	if err != nil { return nil, "", err }
 	if effect != "read" {
-		if options.Authorize == nil { return nil, fmt.Errorf("operation %q has effect %q; no write authorization was provided", step.Operation, effect) }
-		if err := options.Authorize(step.Operation, effect); err != nil { return nil, err }
+		if options.Authorize == nil { return nil, effect, fmt.Errorf("operation %q has effect %q; no write authorization was provided", step.Operation, effect) }
+		if err := options.Authorize(step.Operation, effect); err != nil { return nil, effect, err }
 	}
 	for i := 0; i < attempts; i++ {
 		result, err := runner.RunOperation(ctx, step.Operation, input)
-		if err == nil { return result, nil }
+		if err == nil { return result, effect, nil }
 		last = err
 		if effect != "read" || i+1 == attempts { break }
 		delay := time.Duration(0)
 		if step.Retry != nil && step.Retry.IntervalText != "" { delay, _ = time.ParseDuration(step.Retry.IntervalText) }
-		if err := wait(ctx, delay); err != nil { return nil, err }
+		if err := wait(ctx, delay); err != nil { return nil, effect, err }
 	}
-	return nil, last
+	return nil, effect, last
 }
 
 func poll(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, error) {
