@@ -86,5 +86,5 @@ func TestOnesProxyDiscoverPricesAreExplicitPurchaseCosts(t *testing.T) {
 		if op.ResponseItemDefaults["attributes.price_role.value"] != "supplier_purchase_cost" { t.Errorf("%s price role is not marked as supplier purchase cost", id) }
 	}
 	if got := byID["onesproxy-static"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit.value"]; got != "per_proxy_per_selected_term" { t.Errorf("static purchase unit = %v", got) }
-	if got := byID["onesproxy-dynamic"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit"]; got != "package" { t.Errorf("dynamic purchase unit = %v", got) }
+	if got := byID["onesproxy-dynamic"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit.value"]; got != "package" { t.Errorf("dynamic purchase unit = %v", got) }
 }
