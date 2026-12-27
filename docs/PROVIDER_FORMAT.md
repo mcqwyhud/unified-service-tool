@@ -85,7 +85,7 @@ field_labels:
 - `for_each: input.items`：遍历工作流输入或前序步骤中的数组。
 - `for_each_values: [...] `：直接在供应商 YAML 中声明固定参数组合，最多 1000 项；不能与 `for_each` 同时使用。
 
-遍历步骤的 `input` 可引用 `{{item}}`、`{{item.field}}` 和 `{{index}}`。可选 `collect: offers` 从每次调用的响应中提取指定数组并平铺合并，最多 10000 条；缺少该数组或类型不符时整个工作流失败，避免静默生成不完整目录。未配置 collect 时保留原行为，将每次完整响应收集为数组。可选 `collect_item_fields` 将当前循环上下文中的值补充到每个 offer（目标为点分隔对象路径，来源可引用 `item.*`、`offer.*`、`index`）；`collect_item_id_from` 可按多个上下文路径生成组合唯一 `id`，以避免不同参数组合的同一地区互相覆盖。
+遍历步骤的 `input` 可引用 `{{item}}`、`{{item.field}}` 和 `{{index}}`。可选 `collect: offers` 从每次调用的响应中提取指定数组并平铺合并，最多 10000 条；缺少该数组或类型不符时整个工作流失败，避免静默生成不完整目录。未配置 collect 时保留原行为，将每次完整响应收集为数组。若组合工作流与单次操作使用相同名称，`provider.schema` 和 `provider.call` 优先使用组合工作流；调用方仍只需使用原来的操作名称和工具入口。可选 `collect_item_fields` 将当前循环上下文中的值补充到每个 offer（目标为点分隔对象路径，来源可引用 `item.*`、`offer.*`、`index`）；`collect_item_id_from` 可按多个上下文路径生成组合唯一 `id`，以避免不同参数组合的同一地区互相覆盖。
 
 input_schema 可选，使用 UST 支持的 JSON Schema 子集；未声明时 schema 工具返回 null。定义及输入在执行前验证。配置的具体字段和类型由供应商维护者声明，不由工具自动推断。
 
