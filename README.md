@@ -57,6 +57,18 @@ Linux / macOS（需要 curl 和 Python 3）：
 curl --retry 3 --retry-delay 2 -fsSL "https://api.github.com/repos/mcqwyhud/unified-service-tool/contents/install.sh?ref=main" | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["content"]).decode(),end="")' | sh
 ```
 
+Windows CMD（需要 curl.exe 和 Windows PowerShell 5.1 或更新版本）：
+
+```cmd
+curl.exe --retry 3 --retry-delay 2 -fsSL "https://raw.githubusercontent.com/mcqwyhud/unified-service-tool/main/install.cmd" -o "%TEMP%\\ust-install.cmd" && call "%TEMP%\\ust-install.cmd"
+```
+
+也可以先下载 `install.cmd`，再在 CMD 中运行它。脚本会下载并调用同仓库的 `install.ps1`，安装逻辑、Release 获取和 SHA-256 校验均由 PowerShell 脚本统一完成。可向脚本传递 PowerShell 安装参数，例如：
+
+```cmd
+call install.cmd -Version 1.0.7 -InstallDir "D:\\Tools\\ust"
+```
+
 Windows PowerShell：
 
 ```powershell
@@ -65,7 +77,7 @@ $installer = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($script
 Invoke-Expression $installer
 ```
 
-安装脚本通过 GitHub API 匿名获取公开 Release 信息和安装包，无需登录或配置 GitHub Token。
+安装脚本通过 GitHub API 匿名获取公开 Release 信息和安装包，无需登录或配置 GitHub Token。Windows CMD 入口只是启动器，不另行实现下载或安装逻辑。
 
 ## CLI
 
