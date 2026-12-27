@@ -115,17 +115,17 @@ func (d Definition) Validate() error {
 		}
 		if step.WaitText != "" {
 			delay, err := time.ParseDuration(step.WaitText)
-			if err != nil || delay < 0 { return fmt.Errorf("step %s wait must be a non-negative duration", step.ID) }
+			if err != nil || delay < 0 || delay > 10*time.Minute { return fmt.Errorf("step %s wait must be between 0 and 10m", step.ID) }
 		}
 		if step.Retry != nil && step.Retry.IntervalText != "" {
 			delay, err := time.ParseDuration(step.Retry.IntervalText)
-			if err != nil || delay < 0 { return fmt.Errorf("step %s retry.interval must be a non-negative duration", step.ID) }
+			if err != nil || delay < 0 || delay > 2*time.Minute { return fmt.Errorf("step %s retry.interval must be between 0 and 2m", step.ID) }
 		}
 		if step.Poll != nil {
 			interval, intervalErr := time.ParseDuration(step.Poll.IntervalText)
 			timeout, timeoutErr := time.ParseDuration(step.Poll.TimeoutText)
-			if intervalErr != nil || interval < 0 { return fmt.Errorf("step %s poll.interval must be a non-negative duration", step.ID) }
-			if timeoutErr != nil || timeout <= 0 { return fmt.Errorf("step %s poll.timeout must be positive", step.ID) }
+			if intervalErr != nil || interval < 0 || interval > 2*time.Minute { return fmt.Errorf("step %s poll.interval must be between 0 and 2m", step.ID) }
+			if timeoutErr != nil || timeout <= 0 || timeout > 10*time.Minute { return fmt.Errorf("step %s poll.timeout must be between 0 and 10m", step.ID) }
 		}
 	}
 	return nil
