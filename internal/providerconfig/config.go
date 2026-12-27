@@ -307,7 +307,7 @@ func (c Config) Validate() error {
 			if !exists {
 				return fmt.Errorf("composed workflow %s references unknown operation %q", name, step.Operation)
 			}
-			if step.ForEach != "" && operation.Effect != "read" {
+			if (step.ForEach != "" || step.ForEachValues != nil) && operation.Effect != "read" {
 				return fmt.Errorf("workflow %s step %s: for_each is only allowed for read operations", name, step.ID)
 			}
 			if step.OnError == "continue" && operation.Effect != "read" {
