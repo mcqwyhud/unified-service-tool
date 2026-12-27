@@ -97,6 +97,8 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
   body, err = p.enrichResponse(ctx, operation, inputValue, body)
   if err != nil { return nil, fmt.Errorf("enrich operation %s: %w", operationName, err) }
  }
+ body, err = applyFieldMetadataJSON(body, operation.FieldMetadata)
+ if err != nil { return nil, fmt.Errorf("apply operation %s field metadata: %w", operationName, err) }
  return json.RawMessage(body), nil
 }
 
