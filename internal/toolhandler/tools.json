@@ -430,6 +430,93 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "id": "provider.workflow",
+      "description": "执行供应商配置的多步骤只读业务工作流。",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workflow": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "provider_id",
+          "workflow"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "provider.workflow.execute",
+      "description": "幂等执行供应商配置的多步骤业务工作流；仅允许一个非破坏性写操作，其余步骤只读。",
+      "effect": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workflow": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "provider_id",
+          "workflow",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "provider.workflow.get",
+      "description": "查询供应商多步骤业务工作流的持久化执行状态和已保存结果。",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workflow": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "provider_id",
+          "workflow",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

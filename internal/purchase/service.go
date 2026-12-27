@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/mcqwyhud/unified-service-tool/internal/workflow"
 )
 
 var (
@@ -102,6 +104,12 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 	release=false
 	order,err:=provider.Purchase(ctx,req,selected)
 	if err!=nil {
+		var workflowErr *workflow.ExecutionError
+		if errors.As(err, &workflowErr) && !workflowErr.WriteStarted {
+			wrapped := fmt.Errorf("provider %s purchase workflow failed before purchase submission: %w", provider.ID(), err)
+			_ = s.store.Complete(context.Background(), req.IdempotencyKey, record.OwnerToken, "rejected", nil, wrapped.Error())
+			return Result{}, wrapped
+		}
 		if errors.Is(err,ErrProviderRejected) {
 			wrapped:=fmt.Errorf("provider %s rejected purchase: %w",provider.ID(),err)
 			_ = s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,"rejected",nil,wrapped.Error())
@@ -298,6 +306,131 @@ func (s *Service) CallWorkflow(ctx context.Context, providerID, operationName st
 		return caller.CallWorkflow(ctx, operationName, input)
 	}
 	return nil, fmt.Errorf("provider %q is not configured", providerID)
+}
+
+// CallBusinessWorkflow executes a provider-declared multi-step workflow through the
+// generic read-only entry point. Write workflows are rejected by the engine unless a
+// dedicated business service supplies an authorization policy.
+func (s *Service) CallBusinessWorkflow(ctx context.Context, providerID, workflowName string, input json.RawMessage) (json.RawMessage, error) {
+	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(workflowName) == "" {
+		return nil, errors.New("provider_id and workflow are required")
+	}
+	for _, candidate := range s.providers {
+		if candidate.ID() != providerID { continue }
+		caller, ok := candidate.(BusinessWorkflowCaller)
+		if !ok { return nil, fmt.Errorf("provider %q does not support business workflows", providerID) }
+		return caller.CallBusinessWorkflow(ctx, workflowName, input)
+	}
+	return nil, fmt.Errorf("provider %q is not configured", providerID)
+}
+
+type BusinessWorkflowStatus struct {
+	ProviderID string          `json:"provider_id"`
+	Workflow string             `json:"workflow"`
+	IdempotencyKey string      `json:"idempotency_key"`
+	Status string               `json:"status"`
+	Result json.RawMessage     `json:"result,omitempty"`
+	UpdatedAt time.Time         `json:"updated_at"`
+}
+
+// GetBusinessWorkflow returns the durable status of a generic business workflow
+// without exposing its internal error text or credentials.
+func (s *Service) GetBusinessWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string) (BusinessWorkflowStatus, error) {
+	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(workflowName) == "" || strings.TrimSpace(idempotencyKey) == "" {
+		return BusinessWorkflowStatus{}, errors.New("provider_id, workflow, and idempotency_key are required")
+	}
+	storeKey := "business-workflow:" + providerID + ":" + workflowName + ":" + idempotencyKey
+	record, err := s.store.Get(ctx, storeKey)
+	if err != nil { return BusinessWorkflowStatus{}, err }
+	return BusinessWorkflowStatus{
+		ProviderID: providerID,
+		Workflow: workflowName,
+		IdempotencyKey: idempotencyKey,
+		Status: record.Status,
+		Result: append(json.RawMessage(nil), record.ResultJSON...),
+		UpdatedAt: record.UpdatedAt,
+	}, nil
+}
+
+// ExecuteBusinessWorkflow executes a provider-declared multi-step business workflow
+// with a durable idempotency record. The provider validates that exactly one
+// non-destructive write operation is present; all other steps are read-only.
+func (s *Service) ExecuteBusinessWorkflow(ctx context.Context, providerID, workflowName, idempotencyKey string, input json.RawMessage) (json.RawMessage, error) {
+	if strings.TrimSpace(providerID) == "" || strings.TrimSpace(workflowName) == "" || strings.TrimSpace(idempotencyKey) == "" {
+		return nil, errors.New("provider_id, workflow, and idempotency_key are required")
+	}
+	if len(input) == 0 { input = json.RawMessage("{}") }
+	if !json.Valid(input) { return nil, errors.New("business workflow input must be valid JSON") }
+	var executor BusinessWorkflowExecutor
+	for _, candidate := range s.providers {
+		if candidate.ID() == providerID {
+			var ok bool
+			executor, ok = candidate.(BusinessWorkflowExecutor)
+			if !ok { return nil, fmt.Errorf("provider %q does not support executable business workflows", providerID) }
+			break
+		}
+	}
+	if executor == nil { return nil, fmt.Errorf("provider %q is not configured", providerID) }
+	if err := executor.ValidateBusinessWorkflow(workflowName, input); err != nil { return nil, err }
+
+	request := struct {
+		ProviderID string          `json:"provider_id"`
+		Workflow string             `json:"workflow"`
+		Input json.RawMessage      `json:"input"`
+	}{providerID, workflowName, input}
+	encoded, err := json.Marshal(request)
+	if err != nil { return nil, fmt.Errorf("encode business workflow request: %w", err) }
+	sum := sha256.Sum256(encoded)
+	hash := hex.EncodeToString(sum[:])
+	storeKey := "business-workflow:" + providerID + ":" + workflowName + ":" + idempotencyKey
+	record, claimed, err := s.store.Claim(ctx, storeKey, hash)
+	if err != nil { return nil, err }
+	if !claimed {
+		switch record.Status {
+		case "reserved", "submitting":
+			return nil, ErrPurchaseInProgress
+		case "result_unknown":
+			return nil, fmt.Errorf("%w: %s", ErrPurchaseOutcomeUnknown, record.ErrorMessage)
+		case "rejected":
+			if record.ErrorMessage != "" { return nil, errors.New(record.ErrorMessage) }
+			return nil, ErrProviderRejected
+		default:
+			if len(record.ResultJSON) == 0 { return nil, ErrPurchaseOutcomeUnknown }
+			return append(json.RawMessage(nil), record.ResultJSON...), nil
+		}
+	}
+	release := true
+	defer func() { if release { _ = s.store.Release(context.Background(), storeKey, record.OwnerToken) } }()
+	if err := ctx.Err(); err != nil { return nil, err }
+	if err := s.store.MarkSubmitting(ctx, storeKey, record.OwnerToken); err != nil { return nil, err }
+	release = false
+
+	result, err := executor.ExecuteBusinessWorkflow(ctx, workflowName, input)
+	if err != nil {
+		var executionErr *workflow.ExecutionError
+		if errors.Is(err, ErrProviderRejected) {
+			wrapped := fmt.Errorf("provider %s business workflow %s rejected: %w", providerID, workflowName, err)
+			_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "rejected", nil, wrapped.Error())
+			return nil, wrapped
+		}
+		if errors.As(err, &executionErr) && !executionErr.WriteStarted {
+			wrapped := fmt.Errorf("provider %s business workflow %s failed before its write step: %w", providerID, workflowName, err)
+			_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "rejected", nil, wrapped.Error())
+			return nil, wrapped
+		}
+		wrapped := fmt.Errorf("%w: provider %s business workflow %s: %w", ErrPurchaseOutcomeUnknown, providerID, workflowName, err)
+		_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "result_unknown", nil, wrapped.Error())
+		return nil, wrapped
+	}
+	if !json.Valid(result) {
+		message := "provider business workflow returned invalid JSON"
+		_ = s.store.Complete(context.Background(), storeKey, record.OwnerToken, "result_unknown", nil, message)
+		return nil, fmt.Errorf("%w: %s", ErrPurchaseOutcomeUnknown, message)
+	}
+	if err := s.store.Complete(context.Background(), storeKey, record.OwnerToken, "fulfilled", result, ""); err != nil {
+		return nil, fmt.Errorf("%w: persist business workflow result: %v", ErrPurchaseOutcomeUnknown, err)
+	}
+	return result, nil
 }
 
 // ExecuteWorkflow runs a provider-declared write workflow with durable idempotency.

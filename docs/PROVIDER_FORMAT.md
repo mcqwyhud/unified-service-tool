@@ -57,9 +57,9 @@ providers:
 
 API Key 使用 api_key 类型及 api_key 字段；Basic 使用 username 和 password 字段；阿里云 RPC 使用 access_key_id 和 access_key_secret 字段。
 
-## 操作工作流
+## API 操作定义
 
-每个工作流只描述一次 HTTP API 调用，不是 DAG 或多步骤编排：
+`workflows/*.yaml` 每个文件只描述一次 HTTP API 调用。它是编排引擎调用的原子操作，不是多步骤业务流程：
 
 ```yaml
 effect: write
@@ -89,6 +89,52 @@ response_value_mappings:
 ```
 
 
+
+## 多步骤业务工作流
+
+`business_workflows/*.yaml` 将已定义的 API 操作组合成业务流程。工作流名称由文件名决定，不预设 purchase、recharge、withdraw 等固定业务枚举；底层操作名称也由供应商配置决定。
+
+示例（只读账户汇总）：
+
+```yaml
+version: "1"
+steps:
+  - id: account
+    operation: account_get
+    input:
+      account_id: "{{input.account_id}}"
+  - id: balance
+    operation: balance_get
+    input:
+      account_id: "{{steps.account.id}}"
+  - id: usage
+    operation: usage_get
+    input:
+      account_id: "{{steps.account.id}}"
+    when:
+      path: steps.account.status
+      equals: active
+    on_error: continue
+output:
+  account: "{{steps.account}}"
+  balance: "{{steps.balance}}"
+```
+
+引擎提供以下通用原语：
+
+- **顺序步骤**：按 YAML 声明顺序执行，每个步骤引用一个已配置 API 操作。
+- **上下文映射**：`input.*` 读取业务入口输入；`steps.<step-id>.*` 读取前序步骤结果。完整占位符保留 JSON 原生类型，不执行表达式或代码。
+- **条件分支**：`when.path` 与 `when.equals` 匹配时才执行该步骤；不匹配时跳过。
+- **等待与轮询**：`wait` 支持可取消等待；`poll` 对只读操作按固定间隔查询，必须设置超时和最大次数。
+- **重试**：`retry.max_attempts` 最多 5 次，只对 read 操作重试。写操作不会自动重放。
+- **可选只读步骤**：`on_error: continue` 仅允许用于 read 操作。适用于采购成功后补充查询失败不能改变采购结果的场景。
+- **结果映射**：`output` 显式声明最终对外返回字段；内部上下文及未映射字段不自动返回。
+
+步骤数最多 100；轮询最多 120 次。轮询操作必须是 read。流程引用的操作必须存在于同一供应商的 `workflows/` 目录。所有请求仍经过原有 HTTPS、主机白名单、超时、响应大小、认证和响应映射校验。
+
+普通 `provider.workflow` 入口只执行全只读流程。采购流程若配置在 `business_workflows/purchase.yaml`，只会由采购专用 Service 在采购幂等记录已建立后调用；该入口仅授权流程中的 `purchase` 写操作和只读步骤，拒绝其他写操作及 destructive 操作。采购后的辅助读取建议设置 `on_error: continue`，避免读取失败导致已提交采购被误判为失败。释放仍必须走专用资源身份校验入口。
+
+未来增加充值、提现等资金业务时，可以复用同一编排引擎和操作定义，但资金写步骤必须由对应业务入口完成参数、权限、额度/风控和幂等校验后授权；不能通过普通只读工作流入口执行，也不能把任意 YAML 写操作开放为资金操作。
 
 ### 请求体模板
 

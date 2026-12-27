@@ -14,26 +14,28 @@ config/
   providers/
     <provider-id-or-localized-name>/
       provider.yaml
-      workflows/
-        discover.yaml           # 按需创建
-        purchase.yaml           # 按需创建
-        resource_get.yaml       # 按需创建
-        renew.yaml              # 按需创建
-        release.yaml            # 按需创建
-        <read-operation>.yaml   # 其他只读工作流，如 list/balance
+      workflows/                   # 单个 API 操作定义
+        discover.yaml
+        purchase.yaml
+        resource_get.yaml
+        <operation>.yaml
         templates/*.json
+      business_workflows/           # 多步骤业务流程
+        purchase.yaml
+        <workflow-name>.yaml
 ```
 
 ## 配置规则
 
 - provider.yaml 保存供应商身份、API 基础设置及凭证引用，不保存真实密钥。
 - credentials.yaml 集中保存 API Token、API Key、Basic 凭证、自定义 HTTP 头或阿里云 RPC AccessKey；采用可人工直接编辑的明文 YAML，不做静态加密或解密。
-- 一个 workflow YAML 描述一次 HTTP API 调用；一个 workflow 可通过 body_file 引用独立 JSON 请求体模板。
-- 文件存在即表示配置了该操作；不支持的操作不创建文件。
+- workflows/ 中一个 YAML 描述一次 HTTP API 调用；可通过 body_file 引用独立 JSON 请求体模板。
+- business_workflows/ 中一个 YAML 描述多个 API 操作的编排，支持上下文映射、条件分支、只读轮询和有界重试。
+- workflows/ 文件存在即表示配置了该 API 操作；business_workflows/ 文件定义组合流程，不改变底层 API 操作的副作用等级。
 - 不创建 products.yaml；商品、套餐和 SKU 由 discover API 实时返回。没有 discover 工作流的供应商由上层手工维护目录。
 - 新供应商原则上只需要新增配置，不需要新增供应商专属 Go 代码。
 - 模板占位符只支持安全路径引用，不执行脚本或表达式。
-- provider.call 仅执行 effect: read 工作流；provider.execute 仅执行受限 effect: write 工作流。采购、续费、释放和资源查询等专用操作不能借通用入口绕过生命周期校验。
+- provider.call 执行单个 effect: read API 操作；provider.workflow 执行只读多步骤流程；provider.workflow.execute 通过幂等记录执行恰好一个 effect: write 的多步骤业务流程，provider.workflow.get 查询执行状态；拒绝 destructive 及采购/续费/释放等专用操作。采购流程只通过采购专用入口执行，释放仍走资源身份校验入口。
 
 ## 当前供应商配置目录
 

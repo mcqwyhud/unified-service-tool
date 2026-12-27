@@ -10,10 +10,10 @@
 - 不实现 MCP 客户端或服务端；外部适配器调用协议无关 Tool Handler。
 - UST 不负责管理员身份认证或权限管理；能够通过 SSH 登录主机并执行 CLI 即处于本机管理员信任边界。远程适配器必须在调用 UST 前自行完成认证和授权。
 - 所有 YAML 配置统一放在 config/。
-- 一个供应商一个目录，一个 API 操作一个 workflow YAML；复杂请求体使用独立 JSON 模板。
-- workflow 文件存在表示配置了该操作；没有文件就不支持该操作。
+- 一个供应商一个目录；`workflows/` 中一个 YAML 描述一次 API 操作，`business_workflows/` 中一个 YAML 编排多个操作。复杂请求体使用独立 JSON 模板。
+- API 操作文件存在表示配置了该操作；多步骤业务流程独立定义，不改变旧操作配置。
 - discover 是可选操作；不支持目录发现的供应商仍可配置购买等工作流，由上层手工维护目录。
-- 新增供应商原则上只新增 YAML/JSON 配置，不修改 Go 代码。
+- 新增供应商、商品类型和只读业务流程原则上只新增 YAML/JSON 配置，不修改 Go 代码。
 - 不执行配置中的 Shell、Python、JavaScript、CEL 或其他任意代码。
 - 写请求结果未知时进入 result_unknown，不自动重放。
 - 价格是可选筛选信息，不建设财务系统；不同币种或计价周期的价格不可直接比较。
@@ -78,6 +78,8 @@ ust tool resource.get resource.json
 ust tool resource.renew.batch renew-batch.json
 ust tool resource.release release.json
 ust tool provider.call provider-list.json
+ust tool provider.workflow account-balance.json
+ust tool provider.workflow.execute wallet-topup.json
 ```
 
 工具输入为 JSON 文件，也可通过标准输入 `-` 传入。
@@ -121,13 +123,13 @@ config/
 └── providers/
     └── <provider-id-or-localized-name>/
         ├── provider.yaml
-        └── workflows/
-            ├── discover.yaml
+        ├── workflows/                 # 单个 API 操作定义
+        │   ├── discover.yaml
+        │   ├── purchase.yaml
+        │   └── templates/*.json
+        └── business_workflows/        # 多步骤业务流程（可选）
             ├── purchase.yaml
-            ├── resource_get.yaml
-            ├── renew.yaml
-            ├── release.yaml
-            └── templates/*.json
+            └── <workflow-name>.yaml
 ```
 
 以上操作文件按供应商实际支持情况选择创建，不要求全部存在。目录可使用供应商中文名；provider.id 保持稳定的小写英文标识，凭证按 provider.id 归档。

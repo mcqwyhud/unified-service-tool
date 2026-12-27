@@ -1,0 +1,323 @@
+package workflow
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Definition describes a provider-neutral workflow. It contains no business-specific
+// operation names; those are supplied by provider configuration.
+type Definition struct {
+	Version string `json:"version" yaml:"version"`
+	Steps   []Step         `json:"steps" yaml:"steps"`
+	Output  map[string]any `json:"output" yaml:"output"`
+}
+
+type Step struct {
+	ID        string         `json:"id" yaml:"id"`
+	Operation string         `json:"operation" yaml:"operation"`
+	Input     map[string]any `json:"input,omitempty" yaml:"input,omitempty"`
+	When      *Condition     `json:"when,omitempty" yaml:"when,omitempty"`
+	Retry     *RetryPolicy   `json:"retry,omitempty" yaml:"retry,omitempty"`
+	Poll      *PollPolicy    `json:"poll,omitempty" yaml:"poll,omitempty"`
+	WaitText  string         `json:"wait,omitempty" yaml:"wait,omitempty"`
+	OnError   string         `json:"on_error,omitempty" yaml:"on_error,omitempty"`
+}
+
+type Condition struct {
+	Path  string `json:"path" yaml:"path"`
+	Equals any   `json:"equals" yaml:"equals"`
+}
+
+type RetryPolicy struct {
+	MaxAttempts int           `json:"max_attempts" yaml:"max_attempts"`
+	Interval    time.Duration `json:"-" yaml:"-"`
+	IntervalText string       `json:"interval" yaml:"interval"`
+}
+
+type PollPolicy struct {
+	Interval     time.Duration `json:"-" yaml:"-"`
+	IntervalText string        `json:"interval" yaml:"interval"`
+	Timeout      time.Duration `json:"-" yaml:"-"`
+	TimeoutText  string        `json:"timeout" yaml:"timeout"`
+	Until        Condition     `json:"until" yaml:"until"`
+	MaxAttempts  int           `json:"max_attempts,omitempty" yaml:"max_attempts,omitempty"`
+}
+
+// OperationRunner executes exactly one configured provider operation and returns
+// its declared effect. The engine never infers an operation's side effects.
+type OperationRunner interface {
+	OperationEffect(string) (string, error)
+	RunOperation(context.Context, string, json.RawMessage) (json.RawMessage, error)
+}
+
+// Authorize is supplied by the calling business service. It must reject writes
+// unless the caller is a trusted business entry point that performed its checks.
+type Authorize func(operation, effect string) error
+
+type Event struct {
+	StepID string
+	Status string
+	Err    error
+}
+
+type Observer func(Event)
+
+type Options struct {
+	Authorize Authorize
+	Observe   Observer
+}
+
+type Result struct {
+	Output       any  `json:"output"`
+	WriteStarted bool `json:"write_started"`
+}
+
+// ExecutionError records whether any write operation was started before a workflow
+// failed. Callers use this to distinguish safe precondition failures from unknown outcomes.
+type ExecutionError struct {
+	StepID       string
+	WriteStarted bool
+	Err          error
+}
+
+func (e *ExecutionError) Error() string { return fmt.Sprintf("workflow step %s: %v", e.StepID, e.Err) }
+func (e *ExecutionError) Unwrap() error { return e.Err }
+
+func (d Definition) Validate() error {
+	if d.Version != "1" {
+		return fmt.Errorf("unsupported workflow version %q", d.Version)
+	}
+	if len(d.Steps) == 0 || len(d.Steps) > 100 {
+		return errors.New("workflow must contain between 1 and 100 steps")
+	}
+	if len(d.Output) == 0 {
+		return errors.New("workflow output mapping is required")
+	}
+	seen := map[string]bool{}
+	for i, step := range d.Steps {
+		if !validName(step.ID) || seen[step.ID] {
+			return fmt.Errorf("step %d has an invalid or duplicate id %q", i, step.ID)
+		}
+		seen[step.ID] = true
+		if !validName(step.Operation) {
+			return fmt.Errorf("step %s has an invalid operation name", step.ID)
+		}
+		if step.OnError != "" && step.OnError != "fail" && step.OnError != "continue" {
+			return fmt.Errorf("step %s on_error must be fail or continue", step.ID)
+		}
+		if step.When != nil && (step.When.Path == "" || strings.TrimSpace(step.When.Path) != step.When.Path) {
+			return fmt.Errorf("step %s has an invalid condition path", step.ID)
+		}
+		if step.Retry != nil && (step.Retry.MaxAttempts < 1 || step.Retry.MaxAttempts > 5) {
+			return fmt.Errorf("step %s retry.max_attempts must be between 1 and 5", step.ID)
+		}
+		if step.Poll != nil {
+			if step.Poll.Until.Path == "" || step.Poll.MaxAttempts < 1 || step.Poll.MaxAttempts > 120 {
+				return fmt.Errorf("step %s poll requires until.path and max_attempts between 1 and 120", step.ID)
+			}
+			if step.Retry != nil {
+				return fmt.Errorf("step %s cannot combine retry and poll", step.ID)
+			}
+		}
+		if step.WaitText != "" {
+			delay, err := time.ParseDuration(step.WaitText)
+			if err != nil || delay < 0 || delay > 10*time.Minute { return fmt.Errorf("step %s wait must be between 0 and 10m", step.ID) }
+		}
+		if step.Retry != nil && step.Retry.IntervalText != "" {
+			delay, err := time.ParseDuration(step.Retry.IntervalText)
+			if err != nil || delay < 0 || delay > 2*time.Minute { return fmt.Errorf("step %s retry.interval must be between 0 and 2m", step.ID) }
+		}
+		if step.Poll != nil {
+			interval, intervalErr := time.ParseDuration(step.Poll.IntervalText)
+			timeout, timeoutErr := time.ParseDuration(step.Poll.TimeoutText)
+			if intervalErr != nil || interval < 0 || interval > 2*time.Minute { return fmt.Errorf("step %s poll.interval must be between 0 and 2m", step.ID) }
+			if timeoutErr != nil || timeout <= 0 || timeout > 10*time.Minute { return fmt.Errorf("step %s poll.timeout must be between 0 and 10m", step.ID) }
+		}
+	}
+	return nil
+}
+
+func Execute(ctx context.Context, definition Definition, input json.RawMessage, runner OperationRunner, options Options) (Result, error) {
+	if runner == nil {
+		return Result{}, errors.New("workflow operation runner is required")
+	}
+	if err := definition.Validate(); err != nil {
+		return Result{}, err
+	}
+	var initial any = map[string]any{}
+	if len(input) > 0 {
+		if err := json.Unmarshal(input, &initial); err != nil {
+			return Result{}, fmt.Errorf("decode workflow input: %w", err)
+		}
+	}
+	root := map[string]any{"input": initial, "steps": map[string]any{}}
+	writeStarted := false
+
+	for _, step := range definition.Steps {
+		if err := ctx.Err(); err != nil {
+			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err}
+		}
+		if step.When != nil {
+			actual, ok := lookup(root, step.When.Path)
+			if !ok || !equalJSON(actual, step.When.Equals) {
+				emit(options, Event{StepID: step.ID, Status: "skipped"})
+				continue
+			}
+		}
+		if step.WaitText != "" {
+			delay, _ := time.ParseDuration(step.WaitText)
+			if err := wait(ctx, delay); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
+		}
+		mapped, err := render(step.Input, root)
+		if err != nil {
+			emit(options, Event{StepID: step.ID, Status: "failed", Err: err})
+			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("input: %w", err)}
+		}
+		payload, err := json.Marshal(mapped)
+		if err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("encode input: %w", err)} }
+		result, effect, attemptedWrite, err := runStep(ctx, step, payload, runner, options)
+		writeStarted = writeStarted || attemptedWrite
+		if err != nil {
+			if step.OnError == "continue" && effect == "read" {
+				emit(options, Event{StepID: step.ID, Status: "failed_ignored", Err: err})
+				continue
+			}
+			emit(options, Event{StepID: step.ID, Status: "failed", Err: err})
+			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err}
+		}
+		var decoded any
+		if err := json.Unmarshal(result, &decoded); err != nil {
+			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("invalid JSON result: %w", err)}
+		}
+		root["steps"].(map[string]any)[step.ID] = decoded
+		emit(options, Event{StepID: step.ID, Status: "succeeded"})
+	}
+	finalOutput, err := render(definition.Output, root)
+	if err != nil { return Result{}, &ExecutionError{WriteStarted: writeStarted, Err: fmt.Errorf("workflow output: %w", err)} }
+	return Result{Output: finalOutput, WriteStarted: writeStarted}, nil
+}
+
+func runStep(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, string, bool, error) {
+	if step.Poll != nil {
+		result, err := poll(ctx, step, input, runner, options)
+		return result, "read", false, err
+	}
+	attempts := 1
+	if step.Retry != nil { attempts = step.Retry.MaxAttempts }
+	var last error
+	effect, err := runner.OperationEffect(step.Operation)
+	if err != nil { return nil, "", false, err }
+	if effect != "read" {
+		if options.Authorize == nil { return nil, effect, false, fmt.Errorf("operation %q has effect %q; no write authorization was provided", step.Operation, effect) }
+		if err := options.Authorize(step.Operation, effect); err != nil { return nil, effect, false, err }
+	}
+	attemptedWrite := false
+	for i := 0; i < attempts; i++ {
+		if effect != "read" { attemptedWrite = true }
+		result, err := runner.RunOperation(ctx, step.Operation, input)
+		if err == nil { return result, effect, attemptedWrite, nil }
+		last = err
+		if effect != "read" || i+1 == attempts { break }
+		delay := time.Duration(0)
+		if step.Retry != nil && step.Retry.IntervalText != "" { delay, _ = time.ParseDuration(step.Retry.IntervalText) }
+		if err := wait(ctx, delay); err != nil { return nil, effect, attemptedWrite, err }
+	}
+	return nil, effect, attemptedWrite, last
+}
+
+func poll(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, error) {
+	policy := step.Poll
+	interval, _ := time.ParseDuration(policy.IntervalText)
+	timeout, _ := time.ParseDuration(policy.TimeoutText)
+	if timeout <= 0 || interval < 0 { return nil, errors.New("poll timeout must be positive and interval non-negative") }
+	pollCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	effect, err := runner.OperationEffect(step.Operation)
+	if err != nil { return nil, err }
+	if effect != "read" { return nil, fmt.Errorf("poll operation %q must be read-only", step.Operation) }
+	if options.Authorize != nil {
+		if err := options.Authorize(step.Operation, effect); err != nil { return nil, err }
+	}
+	for attempt := 0; attempt < policy.MaxAttempts; attempt++ {
+		result, err := runner.RunOperation(pollCtx, step.Operation, input)
+		if err != nil { return nil, err }
+		var decoded any
+		if err := json.Unmarshal(result, &decoded); err != nil { return nil, err }
+		if actual, ok := lookup(decoded, policy.Until.Path); ok && equalJSON(actual, policy.Until.Equals) {
+			return result, nil
+		}
+		if attempt+1 < policy.MaxAttempts {
+			if err := wait(pollCtx, interval); err != nil { return nil, err }
+		}
+	}
+	if err := pollCtx.Err(); err != nil { return nil, err }
+	return nil, errors.New("poll reached max_attempts before the condition was met")
+}
+
+func render(value any, root map[string]any) (any, error) {
+	switch v := value.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for k, item := range v {
+			rendered, err := render(item, root); if err != nil { return nil, err }; out[k] = rendered
+		}
+		return out, nil
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v { rendered, err := render(item, root); if err != nil { return nil, err }; out[i] = rendered }
+		return out, nil
+	case string:
+		if strings.HasPrefix(v, "{{") && strings.HasSuffix(v, "}}") && strings.Count(v, "{{") == 1 && strings.Count(v, "}}") == 1 {
+			path := strings.TrimSpace(v[2:len(v)-2])
+			result, ok := lookup(root, path); if !ok { return nil, fmt.Errorf("template path %q was not found", path) }; return result, nil
+		}
+		return v, nil
+	default:
+		return value, nil
+	}
+}
+
+func lookup(root any, path string) (any, bool) {
+	current := root
+	for _, part := range strings.Split(path, ".") {
+		switch node := current.(type) {
+		case map[string]any:
+			value, ok := node[part]; if !ok { return nil, false }; current = value
+		case []any:
+			index, err := strconv.Atoi(part); if err != nil || index < 0 || index >= len(node) { return nil, false }; current = node[index]
+		default:
+			return nil, false
+		}
+	}
+	return current, true
+}
+
+func equalJSON(a, b any) bool {
+	aa, errA := json.Marshal(a); bb, errB := json.Marshal(b)
+	return errA == nil && errB == nil && string(aa) == string(bb)
+}
+
+func validName(value string) bool {
+	if value == "" || len(value) > 63 { return false }
+	for i, r := range value {
+		if !((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || (i > 0 && (r == '_' || r == '-'))) { return false }
+	}
+	return true
+}
+
+func emit(options Options, event Event) {
+	if options.Observe != nil { options.Observe(event) }
+}
+
+func wait(ctx context.Context, duration time.Duration) error {
+	if duration <= 0 { return ctx.Err() }
+	timer := time.NewTimer(duration)
+	defer timer.Stop()
+	select { case <-ctx.Done(): return ctx.Err(); case <-timer.C: return nil }
+}
