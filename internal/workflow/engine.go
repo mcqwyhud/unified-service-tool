@@ -588,18 +588,25 @@ func deleteObjectPath(object map[string]any, path string) {
     delete(current, parts[len(parts)-1])
 }
 
-func setObjectPath(object map[string]any, path string, value any) {
+func setObjectPath(object map[string]any, path string, value any) error {
 	parts := strings.Split(path, ".")
 	current := object
 	for _, part := range parts[:len(parts)-1] {
-		next, ok := current[part].(map[string]any)
-		if !ok {
-			next = map[string]any{}
-			current[part] = next
+		raw, exists := current[part]
+		if exists {
+			next, ok := raw.(map[string]any)
+			if !ok { return fmt.Errorf("join target path %q conflicts with existing non-object field %q", path, part) }
+			current = next
+			continue
 		}
+		next := map[string]any{}
+		current[part] = next
 		current = next
 	}
-	current[parts[len(parts)-1]] = value
+	last := parts[len(parts)-1]
+	if _, exists := current[last]; exists { return fmt.Errorf("join target path %q already exists", path) }
+	current[last] = value
+	return nil
 }
 
 
@@ -632,13 +639,14 @@ func executeJoin(root any, policy *JoinPolicy) ([]any, error) {
 		copyValue, err := cloneJSONValue(object)
 		if err != nil { return nil, fmt.Errorf("copy join left item %d: %w", i, err) }
 		copyObject := copyValue.(map[string]any)
+		if _, exists := lookup(copyObject, policy.Target); exists { return nil, fmt.Errorf("join target path %q already exists on left item %d", policy.Target, i) }
 		if policy.Cardinality == "many" {
 			copied := make([]any, 0, len(matches))
 			for _, match := range matches { value, err := cloneJSONValue(match); if err != nil { return nil, err }; copied = append(copied, value) }
-			setObjectPath(copyObject, policy.Target, copied)
+			if err := setObjectPath(copyObject, policy.Target, copied); err != nil { return nil, err }
 		} else if len(matches) == 1 {
 			value, err := cloneJSONValue(matches[0]); if err != nil { return nil, err }
-			setObjectPath(copyObject, policy.Target, value)
+			if err := setObjectPath(copyObject, policy.Target, value); err != nil { return nil, err }
 		}
 		out = append(out, copyObject)
 	}
