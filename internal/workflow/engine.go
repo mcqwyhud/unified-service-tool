@@ -41,6 +41,18 @@ type Step struct {
 	Poll      *PollPolicy    `json:"poll,omitempty" yaml:"poll,omitempty"`
 	WaitText  string         `json:"wait,omitempty" yaml:"wait,omitempty"`
 	OnError   string         `json:"on_error,omitempty" yaml:"on_error,omitempty"`
+	Join      *JoinPolicy    `json:"join,omitempty" yaml:"join,omitempty"`
+}
+
+// JoinPolicy performs a provider-neutral in-memory join between two arrays in workflow context.
+type JoinPolicy struct {
+	Left        string   `json:"left" yaml:"left"`
+	Right       string   `json:"right" yaml:"right"`
+	LeftKeys    []string `json:"left_keys" yaml:"left_keys"`
+	RightKeys   []string `json:"right_keys" yaml:"right_keys"`
+	Type        string   `json:"type" yaml:"type"`
+	Cardinality string   `json:"cardinality" yaml:"cardinality"`
+	Target      string   `json:"target" yaml:"target"`
 }
 
 type Condition struct {
@@ -119,8 +131,20 @@ func (d Definition) Validate() error {
 			return fmt.Errorf("step %d has an invalid or duplicate id %q", i, step.ID)
 		}
 		seen[step.ID] = true
-		if !validName(step.Operation) {
+		if step.Join == nil && !validName(step.Operation) {
 			return fmt.Errorf("step %s has an invalid operation name", step.ID)
+		}
+		if step.Join != nil {
+			if step.Operation != "" || step.ForEach != "" || step.ForEachValues != nil || step.Collect != "" || step.Retry != nil || step.Poll != nil || step.WaitText != "" || step.OnError != "" {
+				return fmt.Errorf("step %s join cannot be combined with an operation, iteration, collection, retry, poll, wait, or on_error", step.ID)
+			}
+			j := step.Join
+			if !validContextPath(j.Left) || !validContextPath(j.Right) || !validContextPath(j.Target) || len(j.LeftKeys) == 0 || len(j.LeftKeys) != len(j.RightKeys) {
+				return fmt.Errorf("step %s join requires valid left/right/target paths and matching non-empty key lists", step.ID)
+			}
+			if j.Type != "left" && j.Type != "inner" { return fmt.Errorf("step %s join.type must be left or inner", step.ID) }
+			if j.Cardinality != "one" && j.Cardinality != "many" { return fmt.Errorf("step %s join.cardinality must be one or many", step.ID) }
+			for _, p := range append(append([]string{}, j.LeftKeys...), j.RightKeys...) { if !validContextPath(p) { return fmt.Errorf("step %s join has an invalid key path", step.ID) } }
 		}
 		if step.ForEach != "" && (strings.TrimSpace(step.ForEach) != step.ForEach || strings.Contains(step.ForEach, "..")) {
             return fmt.Errorf("step %s has an invalid for_each path", step.ID)
@@ -229,6 +253,13 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 	for _, step := range definition.Steps {
 		if err := ctx.Err(); err != nil {
 			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err}
+		}
+		if step.Join != nil {
+			joined, err := executeJoin(root, step.Join)
+			if err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
+			root["steps"].(map[string]any)[step.ID] = joined
+			emit(options, Event{StepID: step.ID, Status: "succeeded"})
+			continue
 		}
 		if step.When != nil {
 			actual, ok := lookup(root, step.When.Path)
@@ -569,4 +600,66 @@ func setObjectPath(object map[string]any, path string, value any) {
 		current = next
 	}
 	current[parts[len(parts)-1]] = value
+}
+
+
+func executeJoin(root any, policy *JoinPolicy) ([]any, error) {
+	leftValue, ok := lookup(root, policy.Left)
+	if !ok { return nil, fmt.Errorf("join left path %q was not found", policy.Left) }
+	rightValue, ok := lookup(root, policy.Right)
+	if !ok { return nil, fmt.Errorf("join right path %q was not found", policy.Right) }
+	left, ok := leftValue.([]any)
+	if !ok { return nil, fmt.Errorf("join left path %q must be an array", policy.Left) }
+	right, ok := rightValue.([]any)
+	if !ok { return nil, fmt.Errorf("join right path %q must be an array", policy.Right) }
+	index := make(map[string][]any, len(right))
+	for i, item := range right {
+		object, ok := item.(map[string]any)
+		if !ok { return nil, fmt.Errorf("join right item %d must be an object", i) }
+		key, err := joinCompositeKey(object, policy.RightKeys)
+		if err != nil { return nil, fmt.Errorf("join right item %d: %w", i, err) }
+		index[key] = append(index[key], item)
+	}
+	out := make([]any, 0, len(left))
+	for i, item := range left {
+		object, ok := item.(map[string]any)
+		if !ok { return nil, fmt.Errorf("join left item %d must be an object", i) }
+		key, err := joinCompositeKey(object, policy.LeftKeys)
+		if err != nil { return nil, fmt.Errorf("join left item %d: %w", i, err) }
+		matches := index[key]
+		if policy.Cardinality == "one" && len(matches) > 1 { return nil, fmt.Errorf("join expected at most one right match for left item %d but found %d", i, len(matches)) }
+		if len(matches) == 0 && policy.Type == "inner" { continue }
+		copyValue, err := cloneJSONValue(object)
+		if err != nil { return nil, fmt.Errorf("copy join left item %d: %w", i, err) }
+		copyObject := copyValue.(map[string]any)
+		if policy.Cardinality == "many" {
+			copied := make([]any, 0, len(matches))
+			for _, match := range matches { value, err := cloneJSONValue(match); if err != nil { return nil, err }; copied = append(copied, value) }
+			setObjectPath(copyObject, policy.Target, copied)
+		} else if len(matches) == 1 {
+			value, err := cloneJSONValue(matches[0]); if err != nil { return nil, err }
+			setObjectPath(copyObject, policy.Target, value)
+		}
+		out = append(out, copyObject)
+	}
+	return out, nil
+}
+
+func joinCompositeKey(object map[string]any, paths []string) (string, error) {
+	parts := make([]string, 0, len(paths))
+	for _, path := range paths {
+		value, ok := lookup(object, path)
+		if !ok || value == nil { return "", fmt.Errorf("join key path %q is missing or null", path) }
+		switch value.(type) { case map[string]any, []any: return "", fmt.Errorf("join key path %q must be a scalar", path) }
+		encoded, err := json.Marshal(value); if err != nil { return "", err }
+		parts = append(parts, string(encoded))
+	}
+	return strings.Join(parts, "\x1f"), nil
+}
+
+func cloneJSONValue(value any) (any, error) {
+	encoded, err := json.Marshal(value); if err != nil { return nil, err }
+	var cloned any
+	if err := json.Unmarshal(encoded, &cloned); err != nil { return nil, err }
+	return cloned, nil
 }
