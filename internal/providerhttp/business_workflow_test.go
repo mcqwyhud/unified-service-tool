@@ -56,6 +56,8 @@ func TestBusinessWorkflowExecutesOneWriteIdempotently(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if string(first) != string(second) { t.Fatalf("idempotent replay changed result: first=%s second=%s",first,second) }
 	if writeCalls != 1 { t.Fatalf("expected exactly one provider write, got %d",writeCalls) }
+	status, statusErr := service.GetBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","wallet-topup-001")
+	if statusErr != nil || status.Status != "fulfilled" { t.Fatalf("unexpected persisted workflow status: %+v err=%v",status,statusErr) }
 	_, err = service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","wallet-topup-001",json.RawMessage(`{"amount":"99.00"}`))
 	if !errors.Is(err,purchase.ErrIdempotencyConflict) { t.Fatalf("expected idempotency conflict, got %v",err) }
 	if writeCalls != 1 { t.Fatalf("conflicting request caused another write: %d",writeCalls) }
@@ -102,6 +104,8 @@ func TestBusinessWorkflowDoesNotReplayUnknownWriteOutcome(t *testing.T) {
 	_, secondErr := service.ExecuteBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","unknown-write-001",input)
 	if !errors.Is(secondErr,purchase.ErrPurchaseOutcomeUnknown) { t.Fatalf("replay must retain unknown outcome, got %v",secondErr) }
 	if writeCalls != 1 { t.Fatalf("unknown write was replayed %d times",writeCalls) }
+	status, statusErr := service.GetBusinessWorkflow(context.Background(),"wallet-demo","wallet_topup","unknown-write-001")
+	if statusErr != nil || status.Status != "result_unknown" { t.Fatalf("unknown outcome was not persisted: %+v err=%v",status,statusErr) }
 }
 
 func TestBusinessWorkflowPreconditionFailureDoesNotSubmitWrite(t *testing.T) {
