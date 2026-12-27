@@ -39,7 +39,6 @@ pagination:
   response_collection_path: data.items
   max_pages: 100
   max_items: 10000
-  max_total_response_bytes: 67108864
   max_total_response_bytes: 33554432
 ```
 
