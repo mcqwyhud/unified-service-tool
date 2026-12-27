@@ -254,19 +254,19 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 		if err := ctx.Err(); err != nil {
 			return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err}
 		}
-		if step.Join != nil {
-			joined, err := executeJoin(root, step.Join)
-			if err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
-			root["steps"].(map[string]any)[step.ID] = joined
-			emit(options, Event{StepID: step.ID, Status: "succeeded"})
-			continue
-		}
 		if step.When != nil {
 			actual, ok := lookup(root, step.When.Path)
 			if !ok || !equalJSON(actual, step.When.Equals) {
 				emit(options, Event{StepID: step.ID, Status: "skipped"})
 				continue
 			}
+		}
+		if step.Join != nil {
+			joined, err := executeJoin(root, step.Join)
+			if err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
+			root["steps"].(map[string]any)[step.ID] = joined
+			emit(options, Event{StepID: step.ID, Status: "succeeded"})
+			continue
 		}
 		if step.WaitText != "" {
 			delay, _ := time.ParseDuration(step.WaitText)
