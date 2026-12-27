@@ -137,7 +137,7 @@ func (s *Service) Purchase(ctx context.Context, req Request) (Result, error) {
 		status="result_unknown"
 		order.Status=OrderResultUnknown
 	}
-	if err:=s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,status,payload,""); err!=nil {
+	if err:=s.store.Complete(context.Background(),req.IdempotencyKey,record.OwnerToken,resultStatus,payload,""); err!=nil {
 		return Result{},fmt.Errorf("%w: persist purchase result: %v",ErrPurchaseOutcomeUnknown,err)
 	}
 	return result,nil
@@ -235,8 +235,8 @@ func (s *Service) Renew(ctx context.Context, req RenewalRequest) (RenewalResult,
 	result:=RenewalResult{RenewalID:req.IdempotencyKey,Renewal:renewal}
 	payload,err:=json.Marshal(result)
 	if err!=nil { _=s.store.Complete(context.Background(),storeKey,record.OwnerToken,"result_unknown",nil,"unable to persist renewal result"); return RenewalResult{},fmt.Errorf("%w: unable to persist renewal result",ErrPurchaseOutcomeUnknown) }
-	status:=string(renewal.Status)
-	switch status { case "accepted","provisioning","fulfilled","rejected","result_unknown": default: status="result_unknown" }
+	resultStatus:=string(renewal.Status)
+	switch resultStatus { case "accepted","provisioning","fulfilled","rejected","result_unknown": default: resultStatus="result_unknown" }
 	if err:=s.store.Complete(context.Background(),storeKey,record.OwnerToken,status,payload,""); err!=nil { return RenewalResult{},fmt.Errorf("%w: persist renewal result: %v",ErrPurchaseOutcomeUnknown,err) }
 	return result,nil
 }
