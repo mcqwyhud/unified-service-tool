@@ -169,11 +169,9 @@ func SaveCredentials(configDir, providerID, profileName string, values map[strin
 		case "headers":
 			if len(current.Headers) == 0 { return nil, errors.New("at least one authentication header is required") }
 			for _, value := range current.Headers { if strings.TrimSpace(value) == "" { return nil, errors.New("authentication header values must not be empty") } }
-			providerConfig, loadErr := loadProviderConfig(configDir, providerID)
-			if loadErr != nil { return nil, errors.New("provider configuration could not be loaded") }
-			for _, field := range providerConfig.AuthProfiles[profileName].Fields {
-				if field.Required && strings.TrimSpace(current.Headers[field.Name]) == "" { return nil, fmt.Errorf("%s is required", field.Label) }
-			}
+			// Required fields are reported by providers list as missing until configured.
+			// Saving credentials is intentionally incremental: a caller may fill one
+			// header at a time, while all previously saved headers remain merged above.
 		}
 		credentials.Providers[providerID][profileName] = current
 	}
