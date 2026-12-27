@@ -21,6 +21,7 @@ rpc_version: "2014-05-26"
 query_mapping:
   RegionId: input.requirements.region
 response_collection_path: InstanceTypes.InstanceType
+response_collection_name: offers
 response_item_mapping:
   id: InstanceTypeId
   product_id: InstanceTypeId
