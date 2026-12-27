@@ -259,7 +259,13 @@ func (p *Provider) runPaginated(ctx context.Context, operationName string, opera
 			encoded, err := json.Marshal(pagePayload); if err != nil { return err }
 			object := map[string]any{}
 			if pagePayload != nil { if err := json.Unmarshal(encoded, &object); err != nil { return fmt.Errorf("body pagination requires an object request payload: %w", err) } }
-			object[name] = value
+			if requestLocation == "body" && policy.RequestValueType == "integer" {
+				integer, parseErr := strconv.Atoi(value)
+				if parseErr != nil { return fmt.Errorf("pagination request value %q is not an integer", value) }
+				object[name] = integer
+			} else {
+				object[name] = value
+			}
 			pagePayload = object
 			return nil
 		}
