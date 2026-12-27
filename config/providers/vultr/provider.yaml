@@ -3,6 +3,10 @@ schema_version: "1"
 provider:
   id: vultr
   name: Vultr
+  description: "全球云计算服务商，提供云服务器、裸金属和网络服务。"
+  website: "https://www.vultr.com"
+  logo_url: ""
+  product_types: ["vps"]
 
 api:
   base_url: https://api.vultr.com/v2
