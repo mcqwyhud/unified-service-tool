@@ -22,7 +22,7 @@
 ## 约束
 
 - 注册、续费和转入价格是不同业务报价，不得合并成一个含义不明的价格。
-- 顶层 purchase_price 只表示该目录项目对应采购动作的供应商成本；各类附加报价可放在对应标准 attribute 中。
+- 供应商采购成本统一放在 `attributes.purchase_price`，币种和计价单位分别放在 `attributes.purchase_currency`、`attributes.purchase_unit`；三者均使用 `{label, type, value}` 字段对象。注册、续费、转入报价仍分别放在 `attributes.registration_price`、`attributes.renewal_price`、`attributes.transfer_price`，不得混为一个价格。
 - 域名是否可注册必须来自供应商明确的查询结果，不能把 API 请求成功当作域名可注册。
 - 注册年限、隐私保护、DNSSEC 等采购选项由对应采购 workflow 定义。
 - 当前没有域名供应商 discover 映射，接入时再按真实 API 响应完善字段映射。
