@@ -115,6 +115,15 @@ api:
 auth_profiles:
   main: {type: bearer, credential_ref: main}
 `,
+		"unconfigured-provider": `schema_version: "1"
+provider: {id: unconfigured-provider, name: Unconfigured Provider}
+api:
+  base_url: https://api.unconfigured.invalid
+  allowed_hosts: [api.unconfigured.invalid]
+  timeout: 30s
+auth_profiles:
+  main: {type: bearer, credential_ref: main}
+`,
 	}
 	for directory, config := range providers {
 		dir := filepath.Join(root, "providers", directory)
@@ -159,7 +168,7 @@ providers:
 
 	configs, err := LoadDirectory(root)
 	if err != nil { t.Fatalf("load provider directory: %v", err) }
-	if len(configs) != 2 {
+	if len(configs) != 3 {
 		t.Fatalf("unconfigured/partially configured providers disappeared: got %d providers", len(configs))
 	}
 }
