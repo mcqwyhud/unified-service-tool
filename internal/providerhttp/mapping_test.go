@@ -98,3 +98,18 @@ func TestDeclarativeResponseCollectionUsesConfiguredOutputName(t *testing.T) {
 	if _, ok := result["resources"]; !ok { t.Fatalf("configured collection name missing: %s", got) }
 	if _, ok := result["offers"]; ok { t.Fatalf("hard-coded offers key should not be present: %s", got) }
 }
+
+func TestResponseValueMappingsNormalizeNumericStatus(t *testing.T) {
+	op:=providerconfig.Operation{
+		ResponseMapping:map[string]string{"id":"data.id","status":"data.status"},
+		ResponseValueMappings:map[string]map[string]string{"status":{"1":"active","0":"inactive"}},
+	}
+	got,err:=normalizeResponse(op,[]byte(`{"data":{"id":"proxy-1","status":1}}`),false)
+	if err!=nil { t.Fatal(err) }
+	var resource struct { ID string `json:"id"`; Status string `json:"status"` }
+	if err:=json.Unmarshal(got,&resource); err!=nil { t.Fatal(err) }
+	if resource.ID!="proxy-1" || resource.Status!="active" { t.Fatalf("unexpected normalized resource: %s",got) }
+	unknown,err:=normalizeResponse(op,[]byte(`{"data":{"id":"proxy-1","status":9}}`),false)
+	if err!=nil { t.Fatal(err) }
+	if err:=json.Unmarshal(unknown,&resource); err==nil { t.Fatal("unknown numeric status must not silently normalize to an active state") }
+}
