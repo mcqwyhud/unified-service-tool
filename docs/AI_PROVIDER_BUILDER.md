@@ -57,7 +57,7 @@
 1. 先确认供应商响应中的真实字段和语义，再设计 response_mapping、response_item_mapping 和 defaults。
 2. 根据契约定义输出根节点和对象层级。它可以是 products、articles、shipments、transactions 或任意明确约定的结构。
 3. 对集合数据，确认唯一标识、分页和去重规则；稳定 ID 不得依赖查询顺序或临时序号。
-4. 严格遵循当前三种业务契约：VPS 使用 `products → skus → specs`，住宅 IP 统一使用 `catalog → data → sparse_index_rows`，域名使用 `domains` / `tld_offers`。住宅 IP 的动态、静态和 ISP 资源都必须输出同一种稀疏索引结构；维度可以因供应商而异，但只保存真实合法组合，绝不生成笛卡尔积。地区代码保留供应商原始值，中文名称只用于展示。
+4. 严格遵循当前三种业务契约：VPS 使用 `products → skus → specs`，住宅 IP 统一使用 `catalog → data → sparse_index_rows`，域名使用 `domains` / `tld_offers`。住宅 IP 的动态、静态和 ISP 资源都必须输出同一种稀疏索引结构；维度可以因供应商而异，但只保存真实合法组合，绝不生成笛卡尔积。地区代码保留供应商原始值，中文名称只用于展示。稀疏编码中全体记录均缺失的可选字段直接省略；部分记录缺失时用 `defaults: {field: null}` 和 `overrides` 明确表示，不能填 0。
 5. 多个 API 返回互相关联的数组时，优先使用纯数据 Join；需要循环请求时使用 for_each；需要聚合时使用 collect 能力。
 6. 采购成本、币种和计价单位按所选契约放在真实报价粒度，必须与平台销售价格分离；不同操作、期限、地区或规格的价格不得混成一个字段。
 7. 未知字段、枚举和地区代码保留原始值；标准值只能在官方依据或明确映射存在时输出。
