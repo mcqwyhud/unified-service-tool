@@ -12,3 +12,28 @@ response_mapping:
 auth_profile: main
 success_status: [200, 201, 202]
 definitive_failure_status: [400, 401, 403, 404, 409, 422]
+output:
+  data:
+    - 编号: example_renewal_result
+      类型: operation_result
+      名称: 示例续费结果
+      字段定义:
+        - 编号: id
+          名称: 续费编号
+        - 编号: provider_order_id
+          名称: 供应商订单编号
+        - 编号: status
+          名称: 续费状态
+        - 编号: resource
+          名称: 资源信息
+        - 编号: previous_expires_at
+          名称: 原到期时间
+        - 编号: expires_at
+          名称: 新到期时间
+      数据:
+        - - "{{response.id}}"
+          - "{{response.provider_order_id}}"
+          - "{{response.status}}"
+          - "{{response.resource}}"
+          - "{{response.previous_expires_at}}"
+          - "{{response.expires_at}}"
