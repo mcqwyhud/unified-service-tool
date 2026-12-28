@@ -328,7 +328,7 @@ func (c Config) Validate() error {
 		if method!=op.Method { return fmt.Errorf("operation %s: method must be uppercase",name) }
 		switch op.Effect {
 		case "read": if method!="GET" && method!="POST" { return fmt.Errorf("operation %s: read requires GET or POST",name) }
-		case "write": if method!="POST" && method!="PUT" && method!="PATCH" { return fmt.Errorf("operation %s: write requires POST, PUT, or PATCH",name) }
+		case "write": if method!="POST" && method!="PUT" && method!="PATCH" && method!="DELETE" { return fmt.Errorf("operation %s: write requires POST, PUT, PATCH, or DELETE",name) }
 		case "destructive": if method!="DELETE" && method!="POST" { return fmt.Errorf("operation %s: destructive requires DELETE or POST",name) }
 		}
 		if err:=validatePath(op.Path); err!=nil { return fmt.Errorf("operation %s: %w",name,err) }
