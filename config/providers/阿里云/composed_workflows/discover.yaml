@@ -171,7 +171,12 @@ output:
               as: option
               value:
                 值: "{{option}}"
-                名称: "{{option}}"
+                名称:
+                  $lookup:
+                    from:
+                      cn-hangzhou: 中国杭州
+                    key: "{{option}}"
+                    default: "{{option}}"
       字段定义:
         - 编号: product_id
           名称: 实例规格族套餐编号
