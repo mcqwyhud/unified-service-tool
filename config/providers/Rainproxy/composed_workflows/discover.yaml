@@ -19,6 +19,8 @@ steps:
       currency: currency
       prices: prices
       volume_discounts: volume_discounts
+    collect_item_fields:
+      attributes.duration_days.value: item.days
     collect_item_id_from:
       - offer.id
       - item.days
