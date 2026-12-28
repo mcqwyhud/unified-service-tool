@@ -4,7 +4,7 @@ UST 是通用的数据接入、处理与标准化引擎。它通过 YAML 配置 
 
 **统一的是同一业务类型的输出契约，而不是所有业务共用一个数据模型。** 同一使用者接入 N 家供应商时，可为同一业务类型定义一份契约，并让每家供应商的 YAML 将原始响应映射为该结构。其他业务类型可以定义不同契约。契约模板用于 AI 生成和维护配置时遵循，不由 Runtime 加载或执行。
 
-UST 的通用能力包括可编辑认证、请求与响应字段映射、响应补充查询、通用分页、跨响应数组 Join、循环、分组聚合、SKU 收敛以及字段展示元数据。上述能力按 YAML 需要组合，不要求每个供应商或工作流都使用全部能力。业务字段、输出根节点、层级和类型均由工作流配置决定。
+UST 面向任意业务场景下可由当前 HTTP Runtime 表达的 API 请求，不限于商品发现、购买或续费。可为供应商任意 API 端点定义 operation，例如账户查询、余额查询、创建/修改/删除资源、启动/停止任务、订单与状态查询、批量操作及异步任务轮询；具体可用操作取决于供应商 API、权限和当前 Runtime 能力。\n\nUST 的通用能力包括可编辑认证、请求与响应字段映射、响应补充查询、通用分页、跨响应数组 Join、循环、分组聚合、SKU 收敛以及字段展示元数据。上述能力按 YAML 需要组合，不要求每个供应商或工作流都使用全部能力。业务字段、输出根节点、层级和类型均由工作流配置决定。
 
 CLI、Go SDK 和协议无关的工具处理器共用同一套执行逻辑。UST 不运行 MCP 服务端；总控和 sui-mcp 可以通过 CLI 或 SDK 调用。
 
@@ -47,7 +47,7 @@ Windows（在 PowerShell 5.1 或更新版本中执行）：
 
 缓存模式为 prefer（有缓存则读取）、refresh（重新请求并覆盖）、bypass（不读写缓存，默认）；缓存不设过期时间。
 
-写入使用 provider.execute，破坏性操作使用 provider.destroy。两者要求 provider_id、operation、idempotency_key 和可选 input。多步骤工作流使用 provider.workflow（只读）、provider.workflow.execute（写入）、provider.workflow.destroy（包含破坏性操作）。写入不会自动重试；结果未知时先核对供应商状态。
+任意业务操作按 effect 分类：只读请求使用 provider.call，普通写入使用 provider.execute，不可逆或破坏性操作使用 provider.destroy。两者要求 provider_id、operation、idempotency_key 和可选 input。多步骤工作流使用 provider.workflow（只读）、provider.workflow.execute（写入）、provider.workflow.destroy（包含破坏性操作）。写入不会自动重试；结果未知时先核对供应商状态。
 
 ## 配置
 
