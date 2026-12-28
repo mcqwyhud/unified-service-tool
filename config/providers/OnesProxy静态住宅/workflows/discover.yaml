@@ -96,70 +96,38 @@ field_metadata:
     values:
       United States:
         label: 美国
-        standard_value: US
       Australia:
         label: 澳大利亚
-        standard_value: AU
       Brazil:
         label: 巴西
-        standard_value: BR
       Canada:
         label: 加拿大
-        standard_value: CA
       Germany:
         label: 德国
-        standard_value: DE
       Japan:
         label: 日本
-        standard_value: JP
   offers[].attributes.region_code:
-    label: 地区代码
+    label: 地区
     type: string
     placement: sku_spec
-    normalization: region
-    values:
-      US:
-        label: 美国
-        standard_value: US
-      AU:
-        label: 澳大利亚
-        standard_value: AU
-      BR:
-        label: 巴西
-        standard_value: BR
-      CA:
-        label: 加拿大
-        standard_value: CA
-      DE:
-        label: 德国
-        standard_value: DE
-      JP:
-        label: 日本
-        standard_value: JP
   offers[].attributes.region_name:
     label: 地区名称
     type: string
-    placement: sku_spec
+    placement: resource_attribute
     normalization: region
     values:
       United States:
         label: 美国
-        standard_value: US
       Australia:
         label: 澳大利亚
-        standard_value: AU
       Brazil:
         label: 巴西
-        standard_value: BR
       Canada:
         label: 加拿大
-        standard_value: CA
       Germany:
         label: 德国
-        standard_value: DE
       Japan:
         label: 日本
-        standard_value: JP
 auth_profile: main
 success_status: [200]
 success_response:

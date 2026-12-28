@@ -19,7 +19,7 @@
 
 | UST operation | 官方 API | 用途 |
 |---|---|---|
-| discover | 组合工作流：自动调用 8 次 POST `/v1/openApi/openApiStaticGetVersionPrice` | 遍历 2 种代理格式 × 4 种期限，汇总完整地区报价目录并输出 `products` |
+| discover | 组合工作流：自动调用 16 次 POST `/v1/openApi/openApiStaticGetVersionPrice`（2 种代理格式 × 4 种期限 × 2 种 UDP 状态） | 遍历 2 种代理格式 × 4 种期限，汇总完整地区报价目录并输出 `products` |
 | bandwidth_list | POST `/v1/openApi/openApiStaticGetBandwidths` | 带宽标签目录 |
 | label_list | POST `/v1/openApi/openApiStaticGetLabels` | 业务标签目录 |
 | balance | GET `/v1/openApi/user/balance` | 查询账户余额 |
@@ -31,12 +31,12 @@
 
 ## 重要字段语义
 
-- discover 的 `data.results[].country_code` 在静态住宅价格接口中实际是供应商地区标识，例如 `newyork`、`losangeles`，并非 ISO 3166-1 alpha-2 国家代码。UST 将其保留为 `region_code`，不能写入 `country_code`；完整目录组合工作流将地区代码和地区名称同时纳入 SKU 规格，即使该地区当前只有一个值也保留在 SKU。已知国家代码/英文国家名配置中文展示映射，未命中的城市 slug 保留原始值。
+- discover 的 `data.results[].country_code` 在静态住宅价格接口中实际是供应商地区标识，例如 `newyork`、`losangeles`，并非 ISO 3166-1 alpha-2 国家代码。UST 将其保留为 `region_code`，不能写入 `country_code`；完整目录组合工作流地区代码作为唯一地区 SKU 规格，地区名称仅作为辅助展示数据，即使该地区当前只有一个值也保留在 SKU。地区代码始终保留供应商原始值，不映射成中文；地区名称仅负责展示，已知英文名称映射中文，未命中的值保留原文。
 - discover 的 `country_name` 在该接口示例中同样是地区/城市名称，映射到 `attributes.region_name`。
 - 因此，转换为总控 SKU 时必须保留 region_code；如果没有独立 ISO 国家代码，countryCode 保持待补充，SKU 不得自动启用。
 - `per_proxy_price` 是单 IP 价格，官方说明在启用 UDP 时该价格已包含 UDP 费用；不要再次叠加 UDP 价格。
-- 价格接口支持 30、90、180、360 天；带宽和业务标签是可选筛选条件；UDP 默认关闭。
-- `discover` 通过 UST 组合工作流自动执行两种代理格式与四种期限的 8 种组合，所有组合的原始 `offers` 仅在组合工作流内部平铺收集，最终统一输出 `products`；每条 offer 都补充 `attributes.proxy_format` 和 `attributes.term_days`，并使用“代理格式:天数:地区标识”生成唯一 `id`，避免不同期限或格式的同一地区互相覆盖。
+- 价格接口支持 30、90、180、360 天；带宽和业务标签是可选筛选条件；UDP 默认关闭，可通过 `udp_status=0/1` 分别查询关闭/开启状态。开启 UDP 时 `per_proxy_price` 已包含 UDP 费用，不得重复加价。
+- `discover` 通过 UST 组合工作流自动执行两种代理格式、四种期限与两种 UDP 状态的 16 种组合，所有组合的原始 `offers` 仅在组合工作流内部平铺收集，最终统一输出 `products`；每条 offer 都补充 `attributes.proxy_format` 和 `attributes.term_days`，并使用“代理格式:天数:带宽:UDP状态:地区标识”生成唯一 SKU `id`，避免不同期限或格式的同一地区互相覆盖。
 - 新购请求使用 `buy_data: [{country_code, count}]`，其中 country_code 使用供应商 discover 返回的地区标识；`auto_extend` 为 1 或 -1。
 - list 响应中的资源字段包括 proxy_id、host、port、username、password、protocols、proxy_status、country_code 和 expired_at_unix。
 
