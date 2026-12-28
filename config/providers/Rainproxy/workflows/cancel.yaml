@@ -1,0 +1,52 @@
+input_schema:
+  type: object
+  title: Cancel dedicated ISP renewal
+  properties:
+    plan_id:
+      type: integer
+      title: ISP 套餐编号
+      minimum: 1
+    reason:
+      type: string
+      title: 取消原因
+      enum: [not_needed, blocked, slow, price, other_product, other]
+    note:
+      type: string
+      title: 补充说明
+      maxLength: 500
+  required: [plan_id]
+  additionalProperties: false
+effect: write
+method: POST
+path: /isp/ips/{id}/cancel
+path_parameters:
+  id: input.plan_id
+request_format: json
+body_file: workflows/templates/cancel.json
+response_mapping:
+  id: id
+  cancelled: cancelled
+  runs_until: runs_until
+  refund: refund
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_isp_cancellation
+      类型: operation_result
+      名称: Rainproxy ISP 续费取消结果
+      字段定义:
+        - 编号: plan_id
+          名称: ISP 套餐编号
+        - 编号: cancelled
+          名称: 是否已取消续费
+        - 编号: runs_until
+          名称: 当前 IP 可继续使用至
+        - 编号: refund
+          名称: 是否退款
+      数据:
+        - - "{{response.id}}"
+          - "{{response.cancelled}}"
+          - "{{response.runs_until}}"
+          - "{{response.refund}}"
