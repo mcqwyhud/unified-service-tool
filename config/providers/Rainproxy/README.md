@@ -18,7 +18,7 @@ API Key 需要在 Rainproxy Dashboard 的 Public API 页面创建；官方当前
 
 ## 已配置操作
 
-- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；最终通过组合工作流按资源池聚合为 `products`，1、7、30 天分别成为 SKU；`duration_days` 按 integer 输出。国家、城市、ISP、ASN 与期限也作为 SKU 规格元数据输出；国家原始英文名称映射到 `specs.country_name`，通过已确认的 YAML 映射显示中文并提供标准国家代码；原始名称保留，未知值不猜测。官方 `/isp/pools` 响应还会在顶层返回按期限区分的 `prices` 价格矩阵；UST Runtime 已支持通过通用 `join` 关联独立响应数组，但本 Provider 仍需根据真实 API 响应样例确认价格矩阵的关联键和期限字段后，才能配置该关联。当前 SKU 暂不输出采购价格，不得把缺失价格解释为免费或自行推算。虽然 Rainproxy 官网 ISP 产品页展示公开目录价，但该页面价格不能替代供应商 API 的账户级实时采购报价，也不能未经核验直接写入 `purchase_price`。取得脱敏的 `/isp/pools` 真实响应后，再确认 `prices` 数组的关联键、期限字段、币种及计价单位，并通过 YAML Join 映射；在此之前不猜测 Join 键。
+- `discover`：必须通过 `input.parameters.days` 指定查询天数，查询可购买的 Dedicated ISP 池；最终通过组合工作流按资源池聚合为 `products`，1、7、30 天分别成为 SKU；`duration_days` 按 integer 输出。国家、城市、ISP、ASN 与期限也作为 SKU 规格元数据输出；国家原始英文名称映射到 `specs.country_name`，通过已确认的 YAML 映射显示中文并提供标准国家代码；原始名称保留，未知值不猜测。单次响应的根级 `currency`、`prices` 和 `volume_discounts` 通过通用根字段映射保留；循环收集时要求这些根级字段在各次响应中一致，并只保留一份，输出在独立的 `pricing` 对象中，不复制到每个 SKU。`prices` 是按 `days` 区分的全局单 IP 价格表，`volume_discounts` 是按 `from_ips` 定义的数量折扣规则；两者均保留原始结构。当前 SKU 暂不输出采购价格，尚未把价格矩阵与 SKU 自动 Join，也不计算折后采购价。真实 API 响应确认各期限价格表的一致性、计价单位和账户实际语义后，再决定是否通过通用 Join 关联；不能把缺失价格解释为免费或自行推算。官网公开目录价不能替代 API 的账户级采购报价。
 - `purchase`：按池、天数和数量下单。支付从 Rainproxy 钱包余额扣除。
 
 购买参数：
