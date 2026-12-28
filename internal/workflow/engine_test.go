@@ -442,6 +442,24 @@ func TestGenericOutputExpressionsMapUniqueAndIndex(t *testing.T) {
 	if first[2]!=float64(4.8) { t.Fatalf("native numeric value was not preserved: %#v",first) }
 }
 
+func TestGenericOutputExpressionsFlatMapFlattensNestedArrays(t *testing.T) {
+	root:=map[string]any{"steps":map[string]any{"parents":[]any{
+		map[string]any{"id":"p1","children":[]any{map[string]any{"id":"a"},map[string]any{"id":"b"}}},
+		map[string]any{"id":"p2","children":[]any{map[string]any{"id":"c"}}},
+	}}}
+	expression:=map[string]any{"$flat_map":map[string]any{
+		"from":"{{steps.parents}}","as":"parent",
+		"value":map[string]any{"$map":map[string]any{
+			"from":"{{parent.children}}","as":"child",
+			"value":[]any{"{{parent.id}}","{{child.id}}"},
+		}},
+	}}
+	got,err:=render(expression,root);if err!=nil{t.Fatal(err)}
+	rows:=got.([]any)
+	if len(rows)!=3 { t.Fatalf("expected three flattened rows, got %#v",rows) }
+	if rows[0].([]any)[0]!="p1"||rows[2].([]any)[1]!="c" { t.Fatalf("unexpected flattened rows: %#v",rows) }
+}
+
 func TestGenericOutputExpressionsGetAndLookup(t *testing.T) {
 	root:=map[string]any{"record":map[string]any{"region":"US","price":12}}
 	value:=map[string]any{
