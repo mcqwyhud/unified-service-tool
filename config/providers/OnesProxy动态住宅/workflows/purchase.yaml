@@ -6,6 +6,13 @@ body_file: workflows/templates/purchase.json
 response_mapping:
   id: data.results.order_no
   provider_order_id: data.results.order_no
+  proxy_format: data.proxy_format
+  proxy_type: data.proxy_type
+  quantity: data.results.quantity
+  balance: data.results.balance
+  gigabyte: data.results.gigabyte
+  days: data.results.days
+  amount: data.results.amount
 response_defaults:
   status: accepted
 auth_profile: main
@@ -27,7 +34,28 @@ output:
           名称: 供应商订单编号
         - 编号: status
           名称: 受理状态
+        - 编号: proxy_format
+          名称: 代理产品类型
+        - 编号: proxy_type
+          名称: 代理类型
+        - 编号: quantity
+          名称: 购买数量
+        - 编号: balance
+          名称: 账户余额
+        - 编号: gigabyte
+          名称: 流量额度 GiB
+        - 编号: days
+          名称: 套餐天数
+        - 编号: amount
+          名称: 套餐费用
       数据:
         - - "{{response.id}}"
           - "{{response.provider_order_id}}"
           - "{{response.status}}"
+          - "{{response.proxy_format}}"
+          - "{{response.proxy_type}}"
+          - "{{response.quantity}}"
+          - "{{response.balance}}"
+          - "{{response.gigabyte}}"
+          - "{{response.days}}"
+          - "{{response.amount}}"
