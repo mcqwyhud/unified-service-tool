@@ -23,7 +23,7 @@ field_metadata:
   products[].skus[].specs.traffic_value:
     label: 月流量
     type: number
-    unit: GB
+    unit: GB/month
     placement: sku_spec
   products[].skus[].specs.available_region_codes:
     label: 可用地区
