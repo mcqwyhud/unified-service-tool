@@ -120,28 +120,6 @@ type ExecutionError struct {
 func (e *ExecutionError) Error() string { return fmt.Sprintf("workflow step %s: %v", e.StepID, e.Err) }
 func (e *ExecutionError) Unwrap() error { return e.Err }
 
-// ValidateFieldMetadata validates field presentation metadata without assuming any business schema.
-func ValidateFieldMetadata(metadata map[string]FieldMetadata) error {
-	for path, field := range metadata {
-		if !validMetadataPath(path) || strings.TrimSpace(field.Label) == "" {
-			return fmt.Errorf("field_metadata %q requires a valid path and label", path)
-		}
-		if field.Type != "string" && field.Type != "number" && field.Type != "integer" && field.Type != "boolean" && field.Type != "array" && field.Type != "object" {
-			return fmt.Errorf("field_metadata %q has unsupported type %q", path, field.Type)
-		}
-		seen := map[string]bool{}
-		for i, option := range field.Options {
-			key, ok := metadataOptionKey(option.Value)
-			if !ok || strings.TrimSpace(option.Label) == "" {
-				return fmt.Errorf("field_metadata %q option %d requires a scalar value and non-empty label", path, i)
-			}
-			if seen[key] { return fmt.Errorf("field_metadata %q contains duplicate option value %v", path, option.Value) }
-			seen[key] = true
-		}
-	}
-	return nil
-}
-
 func (d Definition) Validate() error {
 	if d.Version != "1" {
 		return fmt.Errorf("unsupported workflow version %q", d.Version)
@@ -721,18 +699,6 @@ func wait(ctx context.Context, duration time.Duration) error {
 	select { case <-ctx.Done(): return ctx.Err(); case <-timer.C: return nil }
 }
 
-
-func validMetadataPath(value string) bool {
-	if value=="" || strings.TrimSpace(value)!=value || strings.HasPrefix(value,".") || strings.HasSuffix(value,".") || strings.Contains(value,"..") { return false }
-	for _, part := range strings.Split(value, ".") {
-		if strings.HasSuffix(part, "[]") { part = strings.TrimSuffix(part, "[]") }
-		if part=="" { return false }
-		for _, r := range part {
-			if !((r>='a'&&r<='z') || (r>='A'&&r<='Z') || (r>='0'&&r<='9') || r=='_' || r=='-') { return false }
-		}
-	}
-	return true
-}
 
 func validContextPath(value string) bool {
 	if value == "" || strings.TrimSpace(value) != value || strings.HasPrefix(value, ".") || strings.HasSuffix(value, ".") || strings.Contains(value, "..") { return false }
