@@ -12,3 +12,31 @@ response_mapping:
   renewable: renewable
   attributes: attributes
 auth_profile: main
+output:
+  data:
+    - 编号: example_resource
+      类型: generic_resource
+      名称: 示例资源详情
+      字段定义:
+        - 编号: id
+          名称: 资源编号
+        - 编号: provider_id
+          名称: 供应商编号
+        - 编号: category
+          名称: 资源分类
+        - 编号: status
+          名称: 资源状态
+        - 编号: expires_at
+          名称: 到期时间
+        - 编号: renewable
+          名称: 是否可续费
+        - 编号: attributes
+          名称: 资源属性
+      数据:
+        - - "{{response.id}}"
+          - "{{response.provider_id}}"
+          - "{{response.category}}"
+          - "{{response.status}}"
+          - "{{response.expires_at}}"
+          - "{{response.renewable}}"
+          - "{{response.attributes}}"
