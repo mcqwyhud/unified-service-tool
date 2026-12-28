@@ -45,6 +45,8 @@ output:
           名称: 是否可续费
         - 编号: attributes
           名称: 代理资源属性
+        - 编号: _meta
+          名称: 查询元数据
       数据:
         $map:
           from: "{{response.resources}}"
@@ -54,3 +56,4 @@ output:
             - "{{record.category}}"
             - "{{record.renewable}}"
             - "{{record.attributes}}"
+            - "{{record._meta}}"
