@@ -54,18 +54,6 @@ response_item_defaults:
   attributes.purchase_unit.label: 计价单位
   attributes.purchase_unit.type: string
   attributes.purchase_unit.value: package
-field_metadata:
-  offers[].attributes.traffic_gib:
-    label: 流量
-    type: number
-    unit: GiB
-  offers[].attributes.duration_days:
-    label: 使用期限
-    type: integer
-    unit: 天
-  offers[].attributes.proxy_format:
-    label: 代理格式
-    type: string
 auth_profile: main
 success_status: [200]
 success_response:
