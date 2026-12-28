@@ -649,9 +649,17 @@ func renderScoped(value any, root map[string]any, scope map[string]any) (any, er
 				dictionary, ok := from.(map[string]any); if !ok { return nil, errors.New("$lookup.from must resolve to an object") }
 				keyValue, err := renderScoped(spec["key"], root, scope); if err != nil { return nil, err }
 				key := ""
-				switch keyValue.(type) {
-				case string, float64, int, int64, bool:
-					key = fmt.Sprint(keyValue)
+				switch typed := keyValue.(type) {
+				case string:
+					key = typed
+				case float64:
+					key = strconv.FormatFloat(typed, 'f', -1, 64)
+				case int:
+					key = strconv.Itoa(typed)
+				case int64:
+					key = strconv.FormatInt(typed, 10)
+				case bool:
+					key = strconv.FormatBool(typed)
 				default:
 					return nil, errors.New("$lookup.key must resolve to a scalar value")
 				}
