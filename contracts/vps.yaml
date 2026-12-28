@@ -1,90 +1,42 @@
-contract:
-  id: vps
-  version: "1"
-  title: VPS / 云服务器统一输出契约
-  purpose: 同一集成内所有 VPS 供应商必须输出相同的 products / skus 结构和字段语义。
-  runtime:
-    loaded_by_ust: false
-    role: 仅供使用者和 AI 设计、审查供应商 YAML 时参考。
-  output:
-    root: products
-    type: array
-    item:
-      type: object
-      required: [id, name, template, type, attributes, skus]
-      fields:
-        id: {type: string, meaning: 稳定套餐系列标识}
-        name: {type: string, meaning: 套餐系列名称}
-        template: {type: string, const: vps}
-        type: {type: string, const: vps}
-        attributes: {type: object, meaning: 套餐系列级属性；无属性时输出空对象}
-        skus:
-          type: array
-          min_items: 1
-          item:
-            type: object
-            required: [id, specs]
-            fields:
-              id: {type: string, meaning: 稳定且覆盖全部采购差异的规格标识}
-              specs:
-                type: object
-                required: []
-                fields:
-                  cpu_cores: {type: number, unit: cores, meaning: CPU 核心数}
-                  memory_value: {type: number, meaning: 内存数值}
-                  memory_unit: {type: string, meaning: memory_value 对应单位}
-                  storage_value: {type: number, meaning: 存储容量}
-                  storage_unit: {type: string, meaning: storage_value 对应单位}
-                  storage_type: {type: string, meaning: SSD/NVMe/HDD 或供应商原始类型}
-                  traffic_value: {type: number, meaning: 流量额度}
-                  traffic_unit: {type: string, meaning: 流量单位及周期}
-                  network_speed_mbps: {type: number, unit: Mbps, meaning: 网络速率}
-                  region_code: {type: string, meaning: 单一地域的供应商原始代码}
-                  available_region_codes: {type: array, items: string, meaning: 多地域可用代码}
-                  instance_family: {type: string, meaning: 实例规格族}
-                  ipv4_count: {type: integer, unit: IP, meaning: IPv4 数量}
-                  operating_systems: {type: array, items: string, meaning: 可用操作系统或镜像}
-                  billing_period: {type: string, meaning: 该 SKU 的计费周期，例如 hour/month/year}
-              purchase_price: {type: number, meaning: 供应商采购成本}
-              purchase_currency: {type: string, meaning: ISO 4217 币种代码}
-              purchase_unit: {type: string, meaning: 计费价格单位，例如 hour、month 或 year}
-  billing:
-    rule: 每个 SKU 表示一个可独立采购的规格与计费组合。
-    multiple_modes: 同一套餐有多种计费模式时，输出多个 SKU；SKU ID 必须区分计费模式。
-    price: purchase_price、purchase_currency、purchase_unit 必须描述同一笔真实报价；没有报价时三个字段均省略。
-    restrictions:
-      - 不得把小时价格换算或标注成月价格，除非有明确且可复现的供应商计费依据。
-      - 不得把平台销售价写入采购价格字段。
-      - 不得用 0 表示未知或未提供的价格。
-  normalization:
-    - 保留供应商原始地域代码；标准地域值只能在有明确映射时通过展示元数据补充。
-    - 数值与单位必须成对出现；GB/GiB、MB/MiB 不得混淆。
-    - 可选字段缺失时统一省略，不用 null、空字符串或虚构默认值替代。
-    - 不得把可用地域列表解释为实时库存。
-  identity:
-    product_id: 稳定套餐系列 ID，不依赖请求顺序或数组下标。
-    sku_id: 必须覆盖套餐、地域、计费周期及其他影响采购内容或价格的规格差异。
-  example:
-    products:
-      - id: plan-family-1
-        name: General Purpose
-        template: vps
-        type: vps
-        attributes: {}
-        skus:
-          - id: plan-family-1-us-west-month
-            specs:
-              cpu_cores: 4
-              memory_value: 8192
-              memory_unit: MiB
-              storage_value: 80
-              storage_unit: GiB
-              storage_type: nvme
-              traffic_value: 2
-              traffic_unit: TiB/month
-              network_speed_mbps: 1000
-              region_code: us-west
-              billing_period: month
-            purchase_price: 24.5
-            purchase_currency: USD
-            purchase_unit: month
+# VPS / 云服务器统一输出契约
+# 本文件描述最终 JSON 的结构；它是给使用者和 AI 阅读的 YAML 模板，不由 UST Runtime 加载。
+# ${...} 是待映射占位符。替换时必须按最终 JSON 的实际类型写入字符串、数字、数组或对象。
+
+products:
+  - id: "${product_id}"
+    name: "${product_name}"
+    template: vps
+    type: vps
+    attributes: {}
+    skus:
+      - id: "${sku_id}"
+        specs:
+          cpu_cores: "${cpu_cores}"
+          memory_value: "${memory_value}"
+          memory_unit: "${memory_unit}"
+          storage_value: "${storage_value}"
+          storage_unit: "${storage_unit}"
+          storage_type: "${storage_type}"
+          traffic_value: "${traffic_value}"
+          traffic_unit: "${traffic_unit}"
+          network_speed_mbps: "${network_speed_mbps}"
+          region_code: "${region_code}"
+          available_region_codes: ["${region_code}"]
+          instance_family: "${instance_family}"
+          ipv4_count: "${ipv4_count}"
+          operating_systems: ["${operating_system}"]
+          billing_period: "${billing_period}"
+        purchase_price: "${purchase_price}"
+        purchase_currency: "${purchase_currency}"
+        purchase_unit: "${purchase_unit}"
+
+# 规则：
+# - Product 表示稳定套餐系列；SKU 表示一个可独立采购的规格与计费组合。
+# - 即使只有一种规格，也保留 skus 数组。
+# - 不适用或供应商未提供的可选字段直接省略，不输出空占位值。
+# - 规格数值与单位成对出现；不得混淆 GB/GiB、MB/MiB。
+# - SKU ID 必须覆盖所有影响采购内容或价格的差异。
+# - 采购价格、币种、计价单位必须描述同一笔真实报价；没有真实报价时三个字段均省略。
+# - 不得把小时价换算成月价，不得把平台销售价写入采购价格。
+# - 可用地域列表不代表实时库存。
+# - 替换占位符时，数值字段写为 JSON number，数组字段写为 JSON array；占位符本身不是最终业务值。
