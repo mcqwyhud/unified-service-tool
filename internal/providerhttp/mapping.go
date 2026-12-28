@@ -178,7 +178,7 @@ func normalizeResponse(operation providerconfig.Operation,raw []byte,collection 
  if len(bytes.TrimSpace(raw))==0 && len(operation.ResponseMapping)==0 && operation.ResponseCollectionPath=="" && len(operation.ResponseEnrichments)==0 { return []byte("null"),nil }
 	mapped,err:=responsePayload(operation,bytes.TrimSpace(raw),collection)
 	if err!=nil{return nil,err}
-	if len(operation.ResponseValueMappings)>0 || len(operation.ResponseUnixTimestampFields)>0 || len(operation.FieldLabels)>0 {
+	if len(operation.ResponseValueMappings)>0 || len(operation.ResponseUnixTimestampFields)>0 {
 		var decoded any
 		if err:=json.Unmarshal(mapped,&decoded); err!=nil{return nil,err}
 		root,ok:=decoded.(map[string]any)
@@ -213,177 +213,11 @@ func normalizeResponse(operation providerconfig.Operation,raw []byte,collection 
 			normalized:=time.UnixMilli(unix).UTC().Format(time.RFC3339Nano)
 			if err:=setPath(root,target,normalized); err!=nil{return nil,err}
 		}
-		if len(operation.FieldLabels)>0 {
-			display:=map[string]any{}
-			for target,values:=range operation.FieldLabels {
-				metadata,ok:=buildFieldDisplay(root,target,values)
-				if !ok { continue }
-				mergeDisplayMetadata(display,metadata)
-			}
-			if len(display)>0 {
-				if existing,ok:=root["_display"].(map[string]any); ok { mergeDisplayMetadata(existing,display) } else { root["_display"]=display }
-			}
-		}
+
 		mapped,err=json.Marshal(root); if err!=nil{return nil,err}
 	}
 	if !json.Valid(mapped){return nil,errors.New("mapped provider response is not valid JSON")}
 	return mapped,nil
-}
-
-func applyFieldMetadataJSON(body []byte, metadata map[string]providerconfig.FieldMetadata) ([]byte, error) {
-	if len(metadata) == 0 { return body, nil }
-	var root any
-	if err := json.Unmarshal(body, &root); err != nil { return nil, err }
-	for path, field := range metadata {
-		applyFieldMetadataAt(root, strings.Split(path, "."), field)
-	}
-	return json.Marshal(root)
-}
-
-func applyFieldMetadataAt(source any, parts []string, field providerconfig.FieldMetadata) {
-	if len(parts) == 0 { return }
-	part := parts[0]
-	iterate := strings.HasSuffix(part, "[]")
-	key := strings.TrimSuffix(part, "[]")
-	object, ok := source.(map[string]any)
-	if !ok { return }
-	value, exists := object[key]
-	if !exists { return }
-	if iterate {
-		items, ok := value.([]any)
-		if !ok { return }
-		for _, item := range items { applyFieldMetadataAt(item, parts[1:], field) }
-		return
-	}
-	if len(parts) > 1 { applyFieldMetadataAt(value, parts[1:], field); return }
-	attachFieldMetadata(object, key, field)
-}
-
-func attachFieldMetadata(owner map[string]any, fieldName string, metadata providerconfig.FieldMetadata) {
-	display, ok := owner["_display"].(map[string]any)
-	if !ok { display = map[string]any{}; owner["_display"] = display }
-	raw := owner[fieldName]
-	if wrapper, ok := raw.(map[string]any); ok { if value, exists := wrapper["value"]; exists { raw = value } }
-	entry := map[string]any{"label": metadata.Label, "type": metadata.Type}
-	if metadata.Unit != "" { entry["unit"] = metadata.Unit }
-	if metadata.Normalization != "" { entry["normalization"] = metadata.Normalization }
-	if len(metadata.Options) > 0 {
-		options := make([]any, 0, len(metadata.Options))
-		for _, option := range metadata.Options {
-			item := map[string]any{"value": option.Value, "label": option.Label}
-			if option.StandardValue != nil { item["standard_value"] = option.StandardValue }
-			options = append(options, item)
-		}
-		entry["options"] = options
-	}
-	if values, ok := raw.([]any); ok {
-		displays := make([]any, len(values))
-		standards := make([]any, len(values))
-		for i, value := range values {
-			displays[i], standards[i] = value, value
-			for _, option := range metadata.Options {
-				if optionValueKey(option.Value) == optionValueKey(value) {
-					displays[i] = option.Label
-					if option.StandardValue != nil { standards[i] = option.StandardValue }
-					break
-				}
-			}
-		}
-		entry["display_values"] = displays
-		entry["standard_values"] = standards
-	} else {
-		for _, option := range metadata.Options {
-			if optionValueKey(option.Value) == optionValueKey(raw) {
-				entry["display_value"] = option.Label
-				if option.StandardValue != nil { entry["standard_value"] = option.StandardValue }
-				break
-			}
-		}
-	}
-	display[fieldName] = entry
-}
-
-func optionValueKey(value any) string {
-	encoded, _ := json.Marshal(value)
-	return string(encoded)
-}
-
-func buildFieldDisplay(source any,path string,values map[string]string)(map[string]any,bool) {
-	parts:=strings.Split(path,".")
-	metadata,ok:=buildFieldDisplayAt(source,parts,values)
-	if !ok { return nil,false }
-	result,ok:=metadata.(map[string]any)
-	return result,ok
-}
-
-func buildFieldDisplayAt(source any,parts []string,values map[string]string)(any,bool) {
-	if len(parts)==0 { return nil,false }
-	part:=parts[0]
-	iterate:=strings.HasSuffix(part,"[]")
-	key:=strings.TrimSuffix(part,"[]")
-	object,ok:=source.(map[string]any); if !ok { return nil,false }
-	value,exists:=object[key]; if !exists { return nil,false }
-	if iterate {
-		items,ok:=value.([]any); if !ok { return nil,false }
-		out:=make([]any,len(items))
-		anyFound:=false
-		for i,item:=range items {
-			var child any; var found bool
-			if len(parts)==1 { child,found=fieldLabelMetadata(item,values) } else { child,found=buildFieldDisplayAt(item,parts[1:],values) }
-			if found { out[i]=child; anyFound=true }
-		}
-		if !anyFound { return nil,false }
-		return map[string]any{key:out},true
-	}
-	if len(parts)==1 { metadata,found:=fieldLabelMetadata(value,values); if !found { return nil,false }; return map[string]any{key:metadata},true }
-	child,found:=buildFieldDisplayAt(value,parts[1:],values)
-	if !found { return nil,false }
-	return map[string]any{key:child},true
-}
-
-func fieldLabelMetadata(value any,values map[string]string)(any,bool) {
-	if items,ok:=value.([]any); ok {
-		labels:=make([]any,len(items)); found:=false
-		for i,item:=range items {
-			key,valid:=displayLabelKey(item); if !valid { labels[i]=item; continue }
-			if label,exists:=values[key]; exists { labels[i]=label; found=true } else { labels[i]=item }
-		}
-		if !found { return nil,false }
-		return map[string]any{"labels":labels},true
-	}
-	key,ok:=displayLabelKey(value); if !ok { return nil,false }
-	label,exists:=values[key]; if !exists { return nil,false }
-	return map[string]any{"label":label},true
-}
-
-func displayLabelKey(value any)(string,bool) {
-	switch typed:=value.(type) {
-	case string: return typed,true
-	case float64: return strconv.FormatFloat(typed,'f',-1,64),true
-	case bool: return strconv.FormatBool(typed),true
-	default: return "",false
-	}
-}
-
-func mergeDisplayMetadata(target,source map[string]any) {
-	for key,value:=range source {
-		if incoming,ok:=value.(map[string]any); ok {
-			if existing,ok:=target[key].(map[string]any); ok { mergeDisplayMetadata(existing,incoming); continue }
-		}
-		if incoming,ok:=value.([]any); ok {
-			if existing,ok:=target[key].([]any); ok && len(existing)==len(incoming) {
-				for i,item:=range incoming {
-					if incomingMap,ok:=item.(map[string]any); ok {
-						if existingMap,ok:=existing[i].(map[string]any); ok { mergeDisplayMetadata(existingMap,incomingMap); continue }
-					}
-					if item!=nil { existing[i]=item }
-				}
-				target[key]=existing
-				continue
-			}
-		}
-		target[key]=value
-	}
 }
 
 func queryParameters(operation providerconfig.Operation, source any)(map[string]string,error) {
