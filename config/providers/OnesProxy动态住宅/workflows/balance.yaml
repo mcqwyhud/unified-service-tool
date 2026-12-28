@@ -8,3 +8,13 @@ success_status: [200]
 success_response:
   path: code
   equals: "200"
+output:
+  data:
+    - 编号: account_balance
+      类型: account_balance
+      名称: 账户余额
+      字段定义:
+        - 编号: balance
+          名称: 账户余额
+      数据:
+        - - "{{response.balance}}"

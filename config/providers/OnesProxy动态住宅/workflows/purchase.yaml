@@ -15,3 +15,19 @@ success_response:
   path: code
   equals: "200"
 max_response_bytes: 4194304
+output:
+  data:
+    - 编号: dynamic_proxy_purchase
+      类型: operation_result
+      名称: 动态住宅代理采购结果
+      字段定义:
+        - 编号: id
+          名称: 订单编号
+        - 编号: provider_order_id
+          名称: 供应商订单编号
+        - 编号: status
+          名称: 受理状态
+      数据:
+        - - "{{response.id}}"
+          - "{{response.provider_order_id}}"
+          - "{{response.status}}"
