@@ -1,0 +1,105 @@
+input_schema:
+  type: object
+  title: Generate proxy connections
+  properties:
+    plan_id:
+      type: integer
+      title: 套餐编号
+      minimum: 1
+    count:
+      type: integer
+      title: 生成数量
+      minimum: 1
+      maximum: 1000
+    country:
+      type: string
+      title: 国家或地区代码
+      minLength: 2
+      maxLength: 2
+    state:
+      type: string
+      title: 州或省
+    city:
+      type: string
+      title: 城市
+    zip:
+      type: string
+      title: 邮政编码
+    asn:
+      type: string
+      title: ASN
+    session:
+      type: string
+      title: 会话模式
+      enum: [rotating, sticky]
+    subnet:
+      type: string
+      title: ISP 子网
+    ip:
+      type: string
+      title: 固定 IP
+    sticky_minutes:
+      type: integer
+      title: 粘性会话分钟数
+      minimum: 1
+      maximum: 1440
+    protocol:
+      type: string
+      title: 代理协议
+      enum: [http, socks5]
+    format:
+      type: string
+      title: 连接字符串格式
+      enum: [host:port:user:pass, user:pass@host:port]
+    gateway:
+      type: string
+      title: 入口网关
+      enum: [us, eu]
+    quality_filter:
+      type: boolean
+      title: 启用 IP 质量过滤
+    speed:
+      type: string
+      title: 速度筛选
+      enum: [any, slow, medium, fast]
+    satellite:
+      type: boolean
+      title: 仅卫星网络 IP
+    ipv6:
+      type: boolean
+      title: 使用住宅 IPv6 出口
+    sub_user_id:
+      type: integer
+      title: 子用户编号
+      minimum: 1
+  required: [plan_id]
+  additionalProperties: false
+effect: read
+method: POST
+path: /proxy-strings
+request_format: json
+body_file: workflows/templates/proxy_generate.json
+response_mapping:
+  plan_id: plan_id
+  count: count
+  proxies: proxies
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_proxy_connections
+      类型: proxy_connections
+      名称: Rainproxy 代理连接信息
+      字段定义:
+        - 编号: plan_id
+          名称: 套餐编号
+        - 编号: proxy_connection
+          名称: 代理连接字符串
+      数据:
+        $map:
+          from: "{{response.proxies}}"
+          as: proxy
+          value:
+            - "{{response.plan_id}}"
+            - "{{proxy}}"
