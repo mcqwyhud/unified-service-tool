@@ -594,6 +594,22 @@ func renderScoped(value any, root map[string]any, scope map[string]any) (any, er
 	switch v := value.(type) {
 	case map[string]any:
 		if len(v) == 1 {
+			if raw, ok := v["$let"]; ok {
+				spec, ok := raw.(map[string]any)
+				if !ok { return nil, errors.New("$let requires an object") }
+				name, ok := spec["as"].(string)
+				if !ok || !validName(name) { return nil, errors.New("$let.as must be a valid local variable name") }
+				value, exists := spec["value"]
+				if !exists { return nil, errors.New("$let.value is required") }
+				body, exists := spec["in"]
+				if !exists { return nil, errors.New("$let.in is required") }
+				bound, err := renderScoped(value, root, scope)
+				if err != nil { return nil, err }
+				child := make(map[string]any, len(scope)+1)
+				for key, current := range scope { child[key] = current }
+				child[name] = bound
+				return renderScoped(body, root, child)
+			}
 			if raw, ok := v["$map"]; ok {
 				spec, ok := raw.(map[string]any); if !ok { return nil, errors.New("$map requires an object") }
 				from, err := renderScoped(spec["from"], root, scope); if err != nil { return nil, err }
