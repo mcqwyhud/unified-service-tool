@@ -6,10 +6,7 @@
 catalog:
   id: residential_ip
   name: "${catalog_name}"
-  pricing:
-    currency: "${shared_currency}"
-    prices: "${shared_price_matrix}"
-    volume_discounts: "${volume_discounts}"
+  pricing: ${shared_pricing}
   data:
     dimension_order:
       - region_code
@@ -23,22 +20,23 @@ catalog:
         - "${proxy_mode_1}"
         - "${proxy_mode_2}"
       duration_days:
-        - "${duration_days_1}"
-        - "${duration_days_2}"
+        - ${duration_days_1}
+        - ${duration_days_2}
     combination_fields:
       - id
       - purchase_price
       - purchase_currency
       - purchase_unit
     combinations:
-      - ["${region_index}", "${proxy_mode_index}", "${duration_index}", "${combination_id}", "${purchase_price}", "${purchase_currency}", "${purchase_unit}"]
-    defaults:
-      purchase_currency: "${default_purchase_currency}"
-      purchase_unit: "${default_purchase_unit}"
-    overrides:
-      - combination: "${combination_id}"
-        values:
-          purchase_currency: "${override_currency}"
+      - - ${region_index}
+        - ${proxy_mode_index}
+        - ${duration_index}
+        - "${combination_id}"
+        - ${purchase_price}
+        - "${purchase_currency}"
+        - "${purchase_unit}"
+    defaults: ${defaults}
+    overrides: ${overrides}
     field_definitions:
       region_code:
         label: 地区代码
