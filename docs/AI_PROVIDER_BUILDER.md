@@ -93,7 +93,6 @@ UST Runtime 提供通用数据处理能力，不内置业务模板、字段名�
 - 跨响应数组 Join：按多个标量键进行 left/inner 关联，支持 one/many 基数；重复的一对一匹配会失败。
 - 组合工作流、只读 for_each、for_each_values、for_each_matrix、collect 和分组/变体聚合。
 - 单次响应同时包含根级元数据和明细集合时，可同时配置 response_mapping 与 response_collection_path/response_item_mapping。循环收集时若根级元数据需要独立保留，使用 collect_root_fields；它会验证各次响应的根字段一致，并将其单独输出，不要把全局价格表复制到每条记录。
-- 可选 output_encoding：当前支持 sparse_index_rows，将已经取得的记录按 YAML 声明的维度编码为稀疏索引行；它只改变输出组织方式，不会增加或减少 API 请求。
 - Provider-defined authentication：Bearer、Basic、API Key、自定义凭证字段注入、声明式 HMAC-SHA1/SHA256/SHA512，以及 OAuth2 Client Credentials。
 - 字段元数据：label、type、unit、normalization 和 options。options 使用对象数组，每项显式提供 value 与 label，可选 standard_value；不再使用旧的 placement/values 映射格式。
 
@@ -101,40 +100,21 @@ UST Runtime 提供通用数据处理能力，不内置业务模板、字段名�
 
 不具备可靠单位转换依据时，保留原始数值及真实单位。写入与破坏性操作遵守 effect、幂等和错误处理规则。
 
-## 6. 字段元数据、枚举标准化与展示值
+## 6. 通用输出变换
 
-普通 workflow 可在根级 field_metadata 中声明最终响应字段的元数据；稀疏输出编码可在 output_encoding.field_definitions 中声明编码后维度/字段的展示元数据。
+workflow 的 `output` 使用通用 YAML 数据表达式组织最终结果。Runtime 不识别统一契约中的字段名、业务类型或嵌套结构。表达式语法及完整示例见 [通用输出变换语法](GENERIC_OUTPUT_TRANSFORMS.md)。
 
-示例：
+支持的基础操作：
 
-```yaml
-output_encoding:
-  format: sparse_index_rows
-  source_path: steps.collect_records
-  target_path: result.records
-  field_definitions:
-    region_code:
-      label: 地区
-      options:
-        - value: US
-          label: 美国
-          standard_value: US
-  dimensions:
-    - name: region_code
-      path: region_code
-  fields:
-    - name: id
-      path: id
-```
+- `$map`：对数组逐项变换，使用局部变量读取当前记录。
+- `$unique`：按指定路径提取唯一值，保留首次出现顺序。
+- `$index`：查询某个值在唯一值数组中的位置，可用于构造稀疏行的维度索引。
+- `$get`：读取对象路径；字段缺失时可返回 YAML 声明的默认值（包括 null）。
+- `$lookup`：按字符串键查询 YAML 声明的字典，可声明默认值。
 
-- label：字段展示名称；type（仅在供应商配置的 field metadata 中需要时使用）：描述原始值类型；unit：真实单位。
-- options 必须是对象数组，每个选项必须同时提供 value 和 label；可选 standard_value 仅在有明确标准化依据时使用。value 保留原始值，不得用 label 替代。
-- normalization 是由配置者声明的描述性标记，不触发任何业务类型判断或隐式转换。
-- field_metadata 的路径指向普通 workflow 的最终输出；field_definitions 的键对应稀疏编码中的维度或字段定义。两者作用位置不同，不要混用。
-- field_definitions 属于输出中的展示元数据，不应复制进每条组合记录，也不应替代业务原始字段。
-- 未命中的枚举、未知地区和未知字段保留原始值，不阻断数据发现，也不会猜测标准值。
+这些操作可任意嵌套组合。数据集合字段、规格维度、选项展示名称、字段定义和数据行全部由 YAML 负责组装。不要再使用 `output_encoding`、`sparse_index_rows`、`field_metadata` 或固定的展示元数据结构。
 
-地区映射必须区分供应商自定义区域 ID、ISO 国家代码和城市/数据中心代码。只有官方资料或真实响应能够确认的映射才可写入 YAML；不能确认时只保留原始值，不伪造标准值。
+缺失值应使用 `$get` 显式处理；未知值使用 null，不得伪造成 0、false 或空字符串。需要枚举展示名称时，可用 `$lookup` 配置明确的映射表；未命中的值应保留原值或按明确的默认策略处理，不得猜测标准值。
 
 ## 7. 安全与操作语义
 
