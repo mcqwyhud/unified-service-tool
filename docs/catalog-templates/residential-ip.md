@@ -14,6 +14,8 @@
 - Attributes：保存商品或 SKU 层级的其他业务属性；具体层级由契约决定。
 - Purchase fields：保存供应商采购报价，必须与平台销售价分离。
 
+该业务示例的对象结构采用 products → Product → skus → SKU → specs。Product 使用稳定 id、name、template、type、attributes；SKU 使用稳定 id、specs，并可包含 purchase_price、purchase_currency、purchase_unit 和 setup_fee。采购字段按真实报价粒度输出，不能复用总控销售 SKU 的 price 字段。
+
 是否使用 SKU 由业务语义决定，不取决于某个规格当前有几个取值。地区只有一个选项时，也可以作为 SKU 规格维度。若业务没有独立规格组合，则无需人为创建 SKU。
 
 ## 推荐字段
