@@ -4,6 +4,8 @@
 契约版本：`1`  
 YAML 契约模板：[`contracts/residential_ip.yaml`](../../contracts/residential_ip.yaml)
 
+模板占位符遵循统一写法：字符串占位符加引号；数字、布尔值、数组和对象占位符不加引号。最终 JSON 必须使用实际原生类型。
+
 ## 目标
 
 动态住宅、静态住宅和住宅 ISP 资源池属于同一住宅 IP 业务类型。最终 JSON 统一使用 `catalog → data` 稀疏索引结构。供应商可以拥有不同维度，但必须遵循相同的稀疏组合表达规则。
