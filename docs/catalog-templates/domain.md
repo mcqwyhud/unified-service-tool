@@ -5,7 +5,11 @@
 
 适用于域名注册、续费、转入、域名状态查询及域名相关服务。域名对象与域名报价是两个不同概念：同一个域名可以有多种操作报价；域名后缀目录报价也不等于某个具体域名的可注册状态。
 
-## 本模板的范围与请求操作边界\n\n本模板只定义域名对象及域名报价数据的输出结构，不是域名 API 的完整操作清单，更不是 UST 的全局请求能力限制。`purchase_options.operation` 中的 registration、renewal、transfer 仅用于区分报价类型。域名供应商还可能提供查询、注册联系人管理、DNS 记录增删改、Nameserver 修改、域名锁定/解锁、隐私保护设置、DNSSEC 设置、Auth Code 获取、转移状态查询等 API；只要供应商官方 API 存在且当前 UST HTTP Runtime 能表达，就可以分别配置为独立 operation。其他业务类型同样不受这些域名报价动作限制。\n\n## 输出结构
+## 本模板的范围与请求操作边界
+
+本模板只定义域名对象及域名报价数据的输出结构，不是域名 API 的完整操作清单，更不是 UST 的全局请求能力限制。`purchase_options.operation` 中的 registration、renewal、transfer 仅用于区分报价类型。域名供应商还可能提供查询、注册联系人管理、DNS 记录增删改、Nameserver 修改、域名锁定/解锁、隐私保护设置、DNSSEC 设置、Auth Code 获取、转移状态查询等 API；只要供应商官方 API 存在且当前 UST HTTP Runtime 能表达，就可以分别配置为独立 operation。其他业务类型同样不受这些域名报价动作限制。
+
+## 输出结构
 
 根节点固定为 `domains`，用于具体域名记录；`tld_offers` 用于后缀级注册/续费/转入报价。某工作流只查询其中一种数据时，只输出对应根节点，不得用空对象伪装未实现能力。
 

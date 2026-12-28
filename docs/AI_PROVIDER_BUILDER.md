@@ -64,7 +64,9 @@
 
 UST Runtime 提供通用数据处理能力，不内置任何业务模板、字段名或业务规则。供应商 workflow 通过 YAML 将原始响应映射为指定契约。价格、可用状态及属性均须依据真实响应和已确认语义，不得伪造。
 
-## 5. 按 UST 现有能力生成配置\n\n为调查到且需要接入的每个 API 端点分别定义 operation。operation 名称应表达动作或资源，例如 account_get、balance_get、instance_create、instance_update、instance_delete、task_submit、task_get；这些名称只是命名示例，不是保留字。不要因为某端点不是商品购买/续费而忽略它。
+## 5. 按 UST 现有能力生成配置
+
+为调查到且需要接入的每个 API 端点分别定义 operation。operation 名称应表达动作或资源，例如 account_get、balance_get、instance_create、instance_update、instance_delete、task_submit、task_get；这些名称只是命名示例，不是保留字。不要因为某端点不是商品购买/续费而忽略它。
 
 每个供应商通常包含：
 
