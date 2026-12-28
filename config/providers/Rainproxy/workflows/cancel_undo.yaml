@@ -1,6 +1,7 @@
 input_schema:
   type: object
-  title: Undo dedicated ISP renewal cancellation
+  title: 撤销 ISP 取消操作
+  description: 保留当前 IP；不会重新开启自动续费，若需恢复自动续费仍需在供应商控制台单独开启。
   properties:
     plan_id:
       type: integer
