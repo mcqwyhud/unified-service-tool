@@ -40,33 +40,27 @@ field_metadata:
         label: 支持
         standard_value: true
   products[].skus[].specs.region_code:
-    label: 地区代码
+    label: 地区
     type: string
     placement: sku_spec
-  products[].skus[].specs.region_name:
-    label: 地区名称
+  products[].skus[].attributes.region_name:
+    label: 供应商地区名称
     type: string
-    placement: sku_spec
+    placement: resource_attribute
     normalization: region
     values:
       United States:
         label: 美国
-        standard_value: US
       Australia:
         label: 澳大利亚
-        standard_value: AU
       Brazil:
         label: 巴西
-        standard_value: BR
       Canada:
         label: 加拿大
-        standard_value: CA
       Germany:
         label: 德国
-        standard_value: DE
       Japan:
         label: 日本
-        standard_value: JP
 
 steps:
   - id: discover_all_combinations
@@ -173,7 +167,7 @@ steps:
       specs.bandwidth_mbps: item.bandwidth
       specs.udp_status: item.udp_status
       specs.region_code: offer.attributes.region_code.value
-      specs.region_name: offer.attributes.region_name.value
+      attributes.region_name: offer.attributes.region_name.value
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit
