@@ -515,3 +515,53 @@ func TestValidateFieldMetadataRequiresExplicitUniqueOptions(t *testing.T) {
 	}
 	if err := ValidateFieldMetadata(missingLabel); err == nil { t.Fatal("expected option without label to fail") }
 }
+
+
+func TestExecuteCollectsInvariantRootFieldsSeparately(t *testing.T) {
+	runner := &fakeRunner{
+		effects: map[string]string{"discover":"read"},
+		results: map[string][]json.RawMessage{"discover":{
+			json.RawMessage(`{"currency":"USD","prices":[{"days":1,"price":0.99}],"offers":[{"id":"pool-a","days":1}]}`),
+			json.RawMessage(`{"currency":"USD","prices":[{"days":1,"price":0.99}],"offers":[{"id":"pool-a","days":7}]}`),
+		}},
+	}
+	definition := Definition{Version:"1", Steps:[]Step{{
+		ID:"catalog", Operation:"discover",
+		ForEachValues: []any{map[string]any{"days":1}, map[string]any{"days":7}},
+		Input: map[string]any{"days":"{{item.days}}"},
+		Collect:"offers",
+		CollectRootFields: map[string]string{"currency":"currency","prices":"prices"},
+	}}, Output: map[string]any{
+		"items":"{{steps.catalog.items}}",
+		"pricing":"{{steps.catalog.root_fields}}",
+	}}
+	result, err := Execute(context.Background(), definition, json.RawMessage(`{}`), runner, Options{})
+	if err != nil { t.Fatal(err) }
+	encoded, err := json.Marshal(result.Output)
+	if err != nil { t.Fatal(err) }
+	var output map[string]any
+	if err := json.Unmarshal(encoded, &output); err != nil { t.Fatal(err) }
+	items := output["items"].([]any)
+	pricing := output["pricing"].(map[string]any)
+	if len(items) != 2 || pricing["currency"] != "USD" || len(pricing["prices"].([]any)) != 1 {
+		t.Fatalf("unexpected collected output: %s", encoded)
+	}
+}
+
+func TestExecuteRejectsChangingCollectedRootFields(t *testing.T) {
+	runner := &fakeRunner{
+		effects: map[string]string{"discover":"read"},
+		results: map[string][]json.RawMessage{"discover":{
+			json.RawMessage(`{"currency":"USD","offers":[]}`),
+			json.RawMessage(`{"currency":"EUR","offers":[]}`),
+		}},
+	}
+	definition := Definition{Version:"1", Steps:[]Step{{
+		ID:"catalog", Operation:"discover",
+		ForEachValues: []any{map[string]any{"days":1}, map[string]any{"days":7}},
+		Collect:"offers", CollectRootFields:map[string]string{"currency":"currency"},
+	}}, Output:map[string]any{"items":"{{steps.catalog.items}}"}}
+	if _, err := Execute(context.Background(), definition, json.RawMessage(`{}`), runner, Options{}); err == nil {
+		t.Fatal("expected inconsistent root fields to fail")
+	}
+}
