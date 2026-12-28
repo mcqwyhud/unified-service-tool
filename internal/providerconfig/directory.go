@@ -93,6 +93,11 @@ func LoadDirectory(configDir string) ([]Config, error) {
             if _, exists := cfg.Workflows[name]; exists { return nil, fmt.Errorf("provider %s: duplicate composed workflow %q", entry.Name(), name) }
             cfg.Workflows[name] = definition
         }
+        for name, operation := range cfg.Operations {
+            if operation.Output != nil { continue }
+            if _, wrapped := cfg.Workflows[name]; wrapped { continue }
+            return nil, fmt.Errorf("provider %s operation %s must declare output or be wrapped by a same-named composed workflow", entry.Name(), name)
+        }
         if err := cfg.Validate(); err != nil { return nil, fmt.Errorf("validate provider %s workflows: %w", entry.Name(), err) }
         for name, operation := range cfg.Operations {
             if operation.BodyFile == "" { continue }
