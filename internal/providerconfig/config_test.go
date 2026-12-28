@@ -167,3 +167,16 @@ func TestPaginationConfigLoadsAndValidates(t *testing.T) {
 	bad := strings.Replace(yaml, "max_pages: 100", "max_pages: 0", 1)
 	if _, err := Load(strings.NewReader(bad)); err == nil { t.Fatal("expected unbounded pagination to be rejected") }
 }
+
+
+func TestRootResponseMappingCanBeCombinedWithCollection(t *testing.T) {
+	yaml := strings.Replace(validYAML,
+		"    path: /v1/products\\n    auth_profile: main",
+		"    path: /v1/products\\n    auth_profile: main\\n    response_mapping:\\n      currency: currency\\n      prices: prices\\n    response_collection_path: data.items\\n    response_collection_name: offers\\n    response_item_mapping:\\n      id: id", 1)
+	cfg, err := Load(strings.NewReader(yaml))
+	if err != nil { t.Fatal(err) }
+	op := cfg.Operations["discover"]
+	if op.ResponseMapping["prices"] != "prices" || op.ResponseCollectionName != "offers" { t.Fatalf("combined response mapping was not loaded: %+v", op) }
+	bad := strings.Replace(yaml, "      prices: prices", "      offers: data.items", 1)
+	if _, err := Load(strings.NewReader(bad)); err == nil { t.Fatal("expected root mapping/collection path conflict rejection") }
+}
