@@ -69,35 +69,42 @@ JSON 模板通过 {{input.field}} 引用输入；{{input.field?}} 在对象字�
 
 response_enrichments 可配置只读 HTTP 查询。查询参数可引用 input 或已映射的 result。有 for_each 时对结果数组中的对象映射字段，映射源可引用 response、input、item；skip_missing 可跳过缺少映射源的条目。没有 for_each 时，使用 response_collection_path、response_item_mapping 和 target_path 将查询结果写入目标路径。
 
-## 响应映射与字段元数据
+## 响应映射与通用输出变换
 
-response_item_mapping 将集合响应中的字段映射到中间记录；response_item_defaults 可补充稳定的静态值。中间记录可使用对象便于映射，最终统一契约的数据行则按字段定义顺序编码为数组。字段名称、展示名称和数据类型由契约及供应商 YAML 决定，不要求固定业务字段。
+response_item_mapping 将集合响应中的字段映射到中间记录；response_item_defaults 可补充有明确依据的静态值。中间记录可使用对象，便于后续 Join 和数据变换。最终输出的对象层级、字段名称、属性、规格定义和数组行由 workflow 的 `output` YAML 组装。
 
-field_metadata 在 workflow 根级声明字段展示和标准化语义，适用于普通 workflow 响应和组合 workflow 最终输出。路径使用点分隔，[] 表示遍历数组。
+workflow output 支持通用数据表达式，完整语法见 [通用输出变换语法](GENERIC_OUTPUT_TRANSFORMS.md)：
 
-    field_metadata:
-      articles[].published_at:
-        label: 发布时间
-        type: string
-      articles[].tags:
-        label: 标签
-        type: array
-      records[].region_code:
-        label: 地区
-        type: string
-        normalization: region
-        options:
-          - value: newyork
-            label: 美国·纽约
+- `$map`：对数组逐项变换，并在局部作用域中引用当前元素。
+- `$unique`：按字段路径提取去重后的值，保留首次出现顺序。
+- `$index`：查询值在指定数组中的零起始索引。
+- `$get`：读取对象路径；缺失时可返回配置的默认值。
+- `$lookup`：按字符串键读取 YAML 字典中的映射值。
 
-- label 是字段展示名称；type 支持 string、number、integer、boolean、array、object；unit 为可选单位。
-- 字段路径本身决定元数据应用的位置；Runtime 不使用 product_attribute、sku_spec、resource_attribute 等业务位置标记。
-- options 必须是对象数组，每个选项必须同时提供 value 和 label；可选 standard_value 仅在有明确标准化依据时使用。value 保留原始值，不得用 label 替代。
-- normalization 是由配置者声明的描述性标记，不触发任何业务类型判断或隐式转换。
-- _display 是可选展示元数据。只有配置 field_metadata 且目标原始字段存在时，UST 才输出相应元数据。未配置不影响结果有效性。
-- 原始业务值始终保留，不会被中文展示值或标准值覆盖。采购请求、对象身份和供应商参数必须读取原始值。
-- 未命中的枚举、未知地区和未知字段保留原始值，不阻断数据发现，也不会猜测标准值。
-- 元数据路径必须指向工作流实际输出结构；最终统一输出根节点为 data，集合字段由统一契约定义。
+这些操作是通用数据处理原语，不包含商品、SKU、地区、价格或支付等业务知识。契约字段名只是 YAML 对象键，Runtime 不为其建立 Go 类型、枚举或专用输出结构。
+
+示例：
+
+```yaml
+output:
+  data:
+    - 编号: records
+      类型: generic_records
+      名称: 数据记录
+      字段定义:
+        - 编号: id
+          名称: 记录编号
+      数据:
+        $map:
+          from: "{{steps.collect_records}}"
+          as: record
+          value:
+            - "{{record.id}}"
+```
+
+缺失字段必须显式处理：需要保留列位置时使用 `$get` 并将默认值设为 null。枚举展示名称可通过 `$lookup` 声明式映射；映射未命中时按配置默认值处理，不能伪造标准值。
+
+不再使用 workflow 根级 `field_metadata`、`output_encoding` 或 `sparse_index_rows`。最终契约不依赖固定的 `_display` 元数据层级。
 
 ## 跨响应数组关联
 
