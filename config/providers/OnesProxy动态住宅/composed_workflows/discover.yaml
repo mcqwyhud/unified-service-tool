@@ -28,62 +28,113 @@ steps:
       - offer.attributes.traffic_gib.value
       - offer.attributes.duration_days.value
 output:
-  catalog:
-    id: residential_ip
-    name: 动态住宅代理
-    data: {}
-
-output_encoding:
-  format: sparse_index_rows
-  source_path: steps.discover_packages
-  target_path: catalog.data
-  field_definitions:
-    proxy_mode:
-      label: 代理类型
-      type: string
-      options:
-        - value: dynamic
-          label: 动态住宅
-          standard_value: dynamic
-    proxy_format:
-      label: 代理格式
-      type: string
-      options:
-        - value: DynamicResidentialF
-          label: 动态住宅代理
-          standard_value: dynamic_residential
-    traffic_gib:
-      label: 流量
-      type: number
-      unit: GiB
-    duration_days:
-      label: 使用期限
-      type: integer
-      unit: 天
-    purchase_price:
-      label: 采购价格
-      type: number
-    setup_fee:
-      label: 安装费
-      type: number
-  dimensions:
-    - name: proxy_mode
-      path: attributes.proxy_mode.value
-    - name: proxy_format
-      path: attributes.proxy_format.value
-    - name: traffic_gib
-      path: attributes.traffic_gib.value
-    - name: duration_days
-      path: attributes.duration_days.value
-  fields:
-    - name: id
-      path: id
-    - name: purchase_price
-      path: attributes.purchase_price.value
-    - name: setup_fee
-      path: attributes.setup_fee.value
-  defaults:
-    purchase_currency: USD
-    purchase_unit: package
-    price_role: supplier_purchase_cost
-    setup_fee: null
+  data:
+    - 编号: onesproxy_dynamic_residential
+      类型: residential_proxy
+      名称: 动态住宅代理
+      规格定义:
+        - 编号: proxy_mode
+          名称: 代理模式
+          选项:
+            $map:
+              from:
+                $unique:
+                  from: "{{steps.discover_packages}}"
+                  select: attributes.proxy_mode.value
+              as: option
+              value:
+                值: "{{option}}"
+                名称: 动态住宅
+        - 编号: proxy_format
+          名称: 代理格式
+          选项:
+            $map:
+              from:
+                $unique:
+                  from: "{{steps.discover_packages}}"
+                  select: attributes.proxy_format.value
+              as: option
+              value:
+                值: "{{option}}"
+                名称: 动态住宅代理
+        - 编号: traffic_gib
+          名称: 流量
+          选项:
+            $map:
+              from:
+                $unique:
+                  from: "{{steps.discover_packages}}"
+                  select: attributes.traffic_gib.value
+              as: option
+              value:
+                值: "{{option}}"
+                名称: "{{option}}"
+        - 编号: duration_days
+          名称: 使用期限
+          选项:
+            $map:
+              from:
+                $unique:
+                  from: "{{steps.discover_packages}}"
+                  select: attributes.duration_days.value
+              as: option
+              value:
+                值: "{{option}}"
+                名称: "{{option}}"
+      字段定义:
+        - 编号: id
+          名称: 供应商套餐编号
+        - 编号: purchase_price
+          名称: 采购价格
+        - 编号: purchase_currency
+          名称: 采购币种
+        - 编号: purchase_unit
+          名称: 采购计价单位
+        - 编号: price_role
+          名称: 价格角色
+        - 编号: setup_fee
+          名称: 安装费
+      数据:
+        $map:
+          from: "{{steps.discover_packages}}"
+          as: record
+          value:
+            - $index:
+                values:
+                  $unique:
+                    from: "{{steps.discover_packages}}"
+                    select: attributes.proxy_mode.value
+                value: "{{record.attributes.proxy_mode.value}}"
+            - $index:
+                values:
+                  $unique:
+                    from: "{{steps.discover_packages}}"
+                    select: attributes.proxy_format.value
+                value: "{{record.attributes.proxy_format.value}}"
+            - $index:
+                values:
+                  $unique:
+                    from: "{{steps.discover_packages}}"
+                    select: attributes.traffic_gib.value
+                value: "{{record.attributes.traffic_gib.value}}"
+            - $index:
+                values:
+                  $unique:
+                    from: "{{steps.discover_packages}}"
+                    select: attributes.duration_days.value
+                value: "{{record.attributes.duration_days.value}}"
+            - "{{record.id}}"
+            - "{{record.attributes.purchase_price.value}}"
+            - $get:
+                from: "{{record}}"
+                path: attributes.purchase_currency.value
+                default: USD
+            - $get:
+                from: "{{record}}"
+                path: attributes.purchase_unit.value
+                default: package
+            - supplier_purchase_cost
+            - $get:
+                from: "{{record}}"
+                path: attributes.setup_fee.value
+                default: null
