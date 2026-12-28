@@ -1,0 +1,94 @@
+contract:
+  id: residential_ip
+  version: "1"
+  title: 住宅 IP 统一输出契约
+  purpose: 动态住宅、静态住宅及住宅 ISP 资源池统一使用 catalog + sparse_index_rows 表达真实可采购组合。
+  runtime:
+    loaded_by_ust: false
+    role: 仅供使用者和 AI 设计、审查供应商 YAML 时参考。
+  output:
+    root: catalog
+    type: object
+    required: [id, name, data]
+    fields:
+      id: {type: string, const: residential_ip}
+      name: {type: string, meaning: 供应商资源目录名称}
+      data:
+        type: object
+        encoding: sparse_index_rows
+        required: [dimension_order, dimensions, combination_fields, combinations]
+        fields:
+          dimension_order: {type: array, items: string, meaning: 每条组合行中维度索引的顺序}
+          dimensions: {type: object, meaning: 每个维度的去重选项数组}
+          combination_fields: {type: array, items: string, meaning: 组合行中维度索引之后的字段顺序}
+          combinations: {type: array, items: array, meaning: 仅包含供应商真实返回且可采购的组合}
+          defaults: {type: object, required: false, meaning: 所有组合共享的字段默认值}
+          overrides: {type: array, required: false, meaning: 与 defaults 不同的记录值}
+          field_definitions: {type: object, required: false, meaning: 维度和组合字段的类型、单位、标签及枚举展示定义}
+  dimensions:
+    allowed_fields:
+      proxy_mode: {type: string, values: [dynamic, static], meaning: 动态或静态住宅资源}
+      proxy_format: {type: string, meaning: 供应商代理格式原始值}
+      country_code: {type: string, meaning: 可确认的 ISO 3166-1 alpha-2 国家代码}
+      region_code: {type: string, meaning: 供应商原始地区/城市/资源池代码，不强制 ISO 格式}
+      duration_days: {type: integer, unit: days}
+      traffic_gib: {type: number, unit: GiB}
+      bandwidth_mbps: {type: number, unit: Mbps}
+      ip_count: {type: integer, unit: IP}
+      udp_status: {type: boolean, meaning: 是否支持 UDP；必须有可靠原始值映射}
+      session_type: {type: string, meaning: 会话模式原始值}
+  combination_fields:
+    allowed_fields:
+      id: {type: string, meaning: 稳定组合 ID}
+      country_name: {type: string, meaning: 国家或地区展示名称}
+      city_name: {type: string}
+      cities: {type: array, items: string}
+      isp: {type: string}
+      asn: {type: string}
+      resource_pool: {type: string}
+      protocols: {type: array, items: string}
+      is_allowed_direct: {type: boolean}
+      purchase_price: {type: number, meaning: 供应商采购成本}
+      purchase_currency: {type: string, meaning: ISO 4217 币种代码}
+      purchase_unit: {type: string, meaning: 真实计价单位}
+      price_role: {type: string, const: supplier_purchase_cost}
+      setup_fee: {type: number, meaning: 独立的一次性安装费}
+  rules:
+    - dimensions 只列出当前供应商真实支持的维度；不要求每家供应商都提供全部维度。
+    - combinations 只保存 API 实际返回的合法组合，绝不根据 dimensions 选项生成笛卡尔积。
+    - dimension_order 必须与每条 combinations 行的索引顺序完全一致。
+    - 同一组合坐标不得重复；如果同坐标存在不同价格或其他差异，必须把影响差异的字段提升为维度或组合字段，不能静默覆盖。
+    - 组合 ID 必须稳定，不能使用数组下标或查询顺序。
+    - 地区原始代码必须保留；中文名称只能作为 label 或 country_name 等展示字段，不能替换 region_code。
+    - 未知地区代码和未知枚举保留原始值，不猜测标准值。
+    - 动态/静态类型、协议、代理格式、流量、期限、带宽、IP 数量各自表达，不互相替代。
+    - 采购成本与平台销售价格分离；没有价格时省略价格字段，不输出 0。
+    - 稀疏编码是本住宅 IP 契约的统一输出形式；UST Runtime 不读取本契约，编码由供应商 YAML 显式声明 output_encoding 完成。
+  example:
+    catalog:
+      id: residential_ip
+      name: 示例住宅代理目录
+      data:
+        dimension_order: [region_code, proxy_mode, duration_days]
+        dimensions:
+          region_code: [US, JP]
+          proxy_mode: [dynamic, static]
+          duration_days: [30, 90]
+        combination_fields: [id, purchase_price, purchase_currency, purchase_unit]
+        combinations:
+          - [0, 0, 0, us-dyn-30, 12, USD, per_proxy_per_term]
+          - [1, 1, 1, jp-static-90, 48, USD, per_proxy_per_term]
+        defaults:
+          purchase_currency: USD
+          purchase_unit: per_proxy_per_term
+        field_definitions:
+          region_code:
+            label: 地区代码
+            type: string
+          proxy_mode:
+            label: 代理类型
+            type: string
+          duration_days:
+            label: 使用期限
+            type: integer
+            unit: 天
