@@ -17,7 +17,11 @@ api:
   allowed_hosts: [api.example.invalid]
   timeout: 5s
 operations:
-  discover: {effect: read, method: GET, path: /catalog}
+  discover:
+    effect: read
+    method: GET
+    path: /catalog
+    output: {data: []}
 `
 	if err:=os.WriteFile(filepath.Join(dir,"provider.yaml"),[]byte(data),0600); err!=nil { t.Fatal(err) }
 	configs,err:=LoadDirectory(root); if err!=nil { t.Fatal(err) }
@@ -32,7 +36,7 @@ func TestLoadDirectoryDiscoversOnlyPresentWorkflowFiles(t *testing.T) {
     if err := os.MkdirAll(workflows, 0700); err != nil { t.Fatal(err) }
     provider := "schema_version: \"1\"\nprovider: {id: sample, name: Sample}\napi:\n  base_url: https://api.sample.invalid\n  allowed_hosts: [api.sample.invalid]\n  timeout: 5s\nauth_profiles: {}\n"
     if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
-    workflow := "effect: read\nmethod: GET\npath: /resource\n"
+    workflow := "effect: read\nmethod: GET\npath: /resource\noutput:\n  data: []\n"
     if err := os.WriteFile(filepath.Join(workflows, "resource_get.yaml"), []byte(workflow), 0600); err != nil { t.Fatal(err) }
     configs, err := LoadDirectory(root)
     if err != nil { t.Fatal(err) }
@@ -56,7 +60,7 @@ auth_profiles:
   main: {type: bearer, credential_ref: main}
 `
 	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
-	workflow := "effect: read\nmethod: GET\npath: /resource\nauth_profile: main\n"
+	workflow := "effect: read\nmethod: GET\npath: /resource\nauth_profile: main\noutput:\n  data: []\n"
 	if err := os.WriteFile(filepath.Join(workflows, "discover.yaml"), []byte(workflow), 0600); err != nil { t.Fatal(err) }
 	credentials := `schema_version: "1"
 providers:
@@ -87,4 +91,16 @@ func TestOnesProxyDiscoverPricesAreExplicitPurchaseCosts(t *testing.T) {
 	}
 	if got := byID["onesproxy-static"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit.value"]; got != "per_proxy_per_selected_term" { t.Errorf("static purchase unit = %v", got) }
 	if got := byID["onesproxy-dynamic"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit.value"]; got != "package" { t.Errorf("dynamic purchase unit = %v", got) }
+}
+
+func TestLoadDirectoryRejectsPublicOperationWithoutOutput(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "providers", "sample")
+	workflows := filepath.Join(dir, "workflows")
+	if err := os.MkdirAll(workflows, 0700); err != nil { t.Fatal(err) }
+	provider := "schema_version: \"1\"\nprovider: {id: sample, name: Sample}\napi:\n  base_url: https://api.sample.invalid\n  allowed_hosts: [api.sample.invalid]\n  timeout: 5s\n"
+	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
+	workflow := "effect: read\nmethod: GET\npath: /resource\n"
+	if err := os.WriteFile(filepath.Join(workflows, "resource_get.yaml"), []byte(workflow), 0600); err != nil { t.Fatal(err) }
+	if _, err := LoadDirectory(root); err == nil { t.Fatal("expected public operation without output to be rejected") }
 }
