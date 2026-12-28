@@ -2,7 +2,7 @@ version: "1"
 input_schema:
   type: object
   title: 静态住宅完整目录发现
-  description: 自动遍历供应商支持的参数组合，将返回记录按 YAML 声明的维度编码为稀疏索引结构；Runtime 不预设商品或 SKU 模型。
+  description: 自动遍历供应商支持的参数组合，将真实返回记录按 YAML 声明的维度编码为稀疏索引结构；Runtime 不预设商品或 SKU 模型。
   properties: {}
   additionalProperties: false
 steps:
@@ -30,227 +30,223 @@ steps:
       - item.bandwidth
       - item.udp_status
 output:
-  data:
-    - 编号: onesproxy_static_residential
-      类型: residential_proxy
-      名称: OnesProxy 静态住宅代理
-      规格定义:
-        - 编号: region_code
-          名称: 地区
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_all_combinations}}"
-                  select: attributes.region_code.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称:
-                  $lookup:
-                    from:
-                      "ID": 印度尼西亚
-                      "JP": 日本
-                      "KR": 韩国
-                      "PH": 菲律宾
-                      "SG": 新加坡
-                      "VN": 越南
-                      "TH": 泰国
-                      "MY": 马来西亚
-                      "GB": 英国
-                      "FR": 法国
-                      "IT": 意大利
-                      frankfurt: 德国·法兰克福
-                      "ES": 西班牙
-                      "NL": 荷兰
-                      "US": 美国
-                      "CA": 加拿大
-                      "MX": 墨西哥
-                      "BR": 巴西
-                      "AU": 澳大利亚
-                      "ZA": 南非
-                      "HK": 中国香港
-                      "TW": 中国台湾
-                      virginia: 美国·弗吉尼亚
-                      saltlakecity: 美国·盐湖城
-                      phenixcity: 美国·凤凰城
-                      newyork: 美国·纽约
-                      losangeles: 美国·洛杉矶
-                      chicago: 美国·芝加哥
-                      washington: 美国·华盛顿
-                      dallas: 美国·达拉斯
-                      berlin: 德国·柏林
-                      dubai: 阿联酋·迪拜
-                      DEEY: 德国·优享
-                      HKEY: 中国香港·优享
-                      JPEY: 日本·优享
-                      KREY: 韩国·优享
-                      FREY: 法国·优享
-                      GBEY: 英国·优享
-                      SGEY: 新加坡·优享
-                      USEY: 美国·优享
-                      seattle: 美国·西雅图
-                      milan: 意大利·米兰
-                      Miami: 美国·迈阿密
-                      Atlanta: 美国·亚特兰大
-                      USSFO: 美国·旧金山
-                      Orleans: 美国·新奥尔良
-                      Boston: 美国·波士顿
-                      Minneapolis: 美国·明尼阿波利斯
-                      LasVegas: 美国·拉斯维加斯
-                      Philly: 美国·费城
-                      "IN": 印度
-                      "NG": 尼日利亚
-                      Detroit: 美国·底特律
-                    key: "{{option}}"
-                    default: "{{option}}"
-        - 编号: proxy_mode
-          名称: 代理模式
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_all_combinations}}"
-                  select: attributes.proxy_mode.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称:
-                  $lookup:
-                    from:
-                      dynamic: 动态住宅
-                      sticky: 静态住宅
-                    key: "{{option}}"
-                    default: "{{option}}"
-        - 编号: proxy_format
-          名称: 代理格式
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_all_combinations}}"
-                  select: attributes.proxy_format.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称:
-                  $lookup:
-                    from:
-                      StaticNativeISPIP: 原生 ISP
-                      StaticBroadcastISPIP: 广播 ISP
-                    key: "{{option}}"
-                    default: "{{option}}"
-        - 编号: duration_days
-          名称: 使用期限
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_all_combinations}}"
-                  select: attributes.term_days.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称: "{{option}}"
-        - 编号: bandwidth_mbps
-          名称: 带宽
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_all_combinations}}"
-                  select: attributes.bandwidth_mbps.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称: "{{option}}"
-        - 编号: udp_status
-          名称: UDP 支持
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_all_combinations}}"
-                  select: attributes.udp_status.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称:
-                  $lookup:
-                    from:
-                      "0": 不支持 UDP
-                      "1": 支持 UDP
-                    key: "{{option}}"
-                    default: "{{option}}"
-      字段定义:
-        - 编号: id
-          名称: 供应商规格编号
-        - 编号: purchase_price
-          名称: 采购价格
-        - 编号: purchase_currency
-          名称: 采购币种
-        - 编号: purchase_unit
-          名称: 采购计价单位
-        - 编号: price_role
-          名称: 价格角色
-        - 编号: setup_fee
-          名称: 安装费
-      数据:
-        $map:
-          from: "{{steps.discover_all_combinations}}"
-          as: record
-          value:
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_all_combinations}}"
-                    select: attributes.region_code.value
-                value: "{{record.attributes.region_code.value}}"
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_all_combinations}}"
-                    select: attributes.proxy_mode.value
-                value: "{{record.attributes.proxy_mode.value}}"
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_all_combinations}}"
-                    select: attributes.proxy_format.value
-                value: "{{record.attributes.proxy_format.value}}"
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_all_combinations}}"
-                    select: attributes.term_days.value
-                value: "{{record.attributes.term_days.value}}"
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_all_combinations}}"
-                    select: attributes.bandwidth_mbps.value
-                value: "{{record.attributes.bandwidth_mbps.value}}"
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_all_combinations}}"
-                    select: attributes.udp_status.value
-                value: "{{record.attributes.udp_status.value}}"
-            - "{{record.id}}"
-            - "{{record.attributes.purchase_price.value}}"
-            - $get:
-                from: "{{record}}"
-                path: attributes.purchase_currency.value
-                default: USD
-            - $get:
-                from: "{{record}}"
-                path: attributes.purchase_unit.value
-                default: per_proxy_per_selected_term
-            - $get:
-                from: "{{record}}"
-                path: attributes.price_role.value
-                default: supplier_purchase_cost
-            - $get:
-                from: "{{record}}"
-                path: attributes.setup_fee.value
-                default: null
+  $let:
+    as: records
+    value: "{{steps.discover_all_combinations}}"
+    in:
+      $let:
+        as: dimensions
+        value:
+          region_code:
+            $unique:
+              from: "{{records}}"
+              select: attributes.region_code.value
+          proxy_mode:
+            $unique:
+              from: "{{records}}"
+              select: attributes.proxy_mode.value
+          proxy_format:
+            $unique:
+              from: "{{records}}"
+              select: attributes.proxy_format.value
+          duration_days:
+            $unique:
+              from: "{{records}}"
+              select: attributes.term_days.value
+          bandwidth_mbps:
+            $unique:
+              from: "{{records}}"
+              select: attributes.bandwidth_mbps.value
+          udp_status:
+            $unique:
+              from: "{{records}}"
+              select: attributes.udp_status.value
+        in:
+          data:
+            - 编号: onesproxy_static_residential
+              类型: residential_proxy
+              名称: OnesProxy 静态住宅代理
+              规格定义:
+                - 编号: region_code
+                  名称: 地区
+                  选项:
+                    $map:
+                      from: "{{dimensions.region_code}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称:
+                          $lookup:
+                            from:
+                              "ID": 印度尼西亚
+                              "JP": 日本
+                              "KR": 韩国
+                              "PH": 菲律宾
+                              "SG": 新加坡
+                              "VN": 越南
+                              "TH": 泰国
+                              "MY": 马来西亚
+                              "GB": 英国
+                              "FR": 法国
+                              "IT": 意大利
+                              frankfurt: 德国·法兰克福
+                              "ES": 西班牙
+                              "NL": 荷兰
+                              "US": 美国
+                              "CA": 加拿大
+                              "MX": 墨西哥
+                              "BR": 巴西
+                              "AU": 澳大利亚
+                              "ZA": 南非
+                              "HK": 中国香港
+                              "TW": 中国台湾
+                              virginia: 美国·弗吉尼亚
+                              saltlakecity: 美国·盐湖城
+                              phenixcity: 美国·凤凰城
+                              newyork: 美国·纽约
+                              losangeles: 美国·洛杉矶
+                              chicago: 美国·芝加哥
+                              washington: 美国·华盛顿
+                              dallas: 美国·达拉斯
+                              berlin: 德国·柏林
+                              dubai: 阿联酋·迪拜
+                              DEEY: 德国·优享
+                              HKEY: 中国香港·优享
+                              JPEY: 日本·优享
+                              KREY: 韩国·优享
+                              FREY: 法国·优享
+                              GBEY: 英国·优享
+                              SGEY: 新加坡·优享
+                              USEY: 美国·优享
+                              seattle: 美国·西雅图
+                              milan: 意大利·米兰
+                              Miami: 美国·迈阿密
+                              Atlanta: 美国·亚特兰大
+                              USSFO: 美国·旧金山
+                              Orleans: 美国·新奥尔良
+                              Boston: 美国·波士顿
+                              Minneapolis: 美国·明尼阿波利斯
+                              LasVegas: 美国·拉斯维加斯
+                              Philly: 美国·费城
+                              "IN": 印度
+                              "NG": 尼日利亚
+                              Detroit: 美国·底特律
+                            key: "{{option}}"
+                            default: "{{option}}"
+                - 编号: proxy_mode
+                  名称: 代理模式
+                  选项:
+                    $map:
+                      from: "{{dimensions.proxy_mode}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称:
+                          $lookup:
+                            from:
+                              dynamic: 动态住宅
+                              sticky: 静态住宅
+                            key: "{{option}}"
+                            default: "{{option}}"
+                - 编号: proxy_format
+                  名称: 代理格式
+                  选项:
+                    $map:
+                      from: "{{dimensions.proxy_format}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称:
+                          $lookup:
+                            from:
+                              StaticNativeISPIP: 原生 ISP
+                              StaticBroadcastISPIP: 广播 ISP
+                            key: "{{option}}"
+                            default: "{{option}}"
+                - 编号: duration_days
+                  名称: 使用期限
+                  选项:
+                    $map:
+                      from: "{{dimensions.duration_days}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: bandwidth_mbps
+                  名称: 带宽
+                  选项:
+                    $map:
+                      from: "{{dimensions.bandwidth_mbps}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: udp_status
+                  名称: UDP 支持
+                  选项:
+                    $map:
+                      from: "{{dimensions.udp_status}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称:
+                          $lookup:
+                            from:
+                              "0": 不支持 UDP
+                              "1": 支持 UDP
+                            key: "{{option}}"
+                            default: "{{option}}"
+              字段定义:
+                - 编号: id
+                  名称: 供应商规格编号
+                - 编号: purchase_price
+                  名称: 采购价格
+                - 编号: purchase_currency
+                  名称: 采购币种
+                - 编号: purchase_unit
+                  名称: 采购计价单位
+                - 编号: price_role
+                  名称: 价格角色
+                - 编号: setup_fee
+                  名称: 安装费
+              数据:
+                $map:
+                  from: "{{records}}"
+                  as: record
+                  value:
+                    - $index:
+                        values: "{{dimensions.region_code}}"
+                        value: "{{record.attributes.region_code.value}}"
+                    - $index:
+                        values: "{{dimensions.proxy_mode}}"
+                        value: "{{record.attributes.proxy_mode.value}}"
+                    - $index:
+                        values: "{{dimensions.proxy_format}}"
+                        value: "{{record.attributes.proxy_format.value}}"
+                    - $index:
+                        values: "{{dimensions.duration_days}}"
+                        value: "{{record.attributes.term_days.value}}"
+                    - $index:
+                        values: "{{dimensions.bandwidth_mbps}}"
+                        value: "{{record.attributes.bandwidth_mbps.value}}"
+                    - $index:
+                        values: "{{dimensions.udp_status}}"
+                        value: "{{record.attributes.udp_status.value}}"
+                    - "{{record.id}}"
+                    - "{{record.attributes.purchase_price.value}}"
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.purchase_currency.value
+                        default: USD
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.purchase_unit.value
+                        default: per_proxy_per_selected_term
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.price_role.value
+                        default: supplier_purchase_cost
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.setup_fee.value
+                        default: null
