@@ -201,6 +201,53 @@ func TestForEachStaticValuesCollectsNestedOfferArrays(t *testing.T) {
 	}
 }
 
+
+func TestForEachMatrixExpandsDimensionsWithoutHandEnumeratingCombinations(t *testing.T) {
+	runner := &fakeRunner{
+		effects: map[string]string{"discover": "read"},
+		results: map[string][]json.RawMessage{"discover": {
+			json.RawMessage(`{"ok":true}`), json.RawMessage(`{"ok":true}`),
+			json.RawMessage(`{"ok":true}`), json.RawMessage(`{"ok":true}`),
+		}},
+	}
+	definition := Definition{
+		Version: "1",
+		Steps: []Step{{
+			ID: "matrix", Operation: "discover",
+			ForEachMatrix: map[string][]any{
+				"proxy_format": {"native", "broadcast"},
+				"days": {30, 90},
+			},
+			Input: map[string]any{"parameters": "{{item}}"},
+		}},
+		Output: map[string]any{"results": "{{steps.matrix}}"},
+	}
+	if err := definition.Validate(); err != nil { t.Fatal(err) }
+	if _, err := Execute(context.Background(), definition, json.RawMessage(`{}`), runner, Options{}); err != nil { t.Fatal(err) }
+	if len(runner.calls) != 4 { t.Fatalf("expected 4 calls, got %d", len(runner.calls)) }
+	got := map[string]bool{}
+	for _, raw := range runner.inputs {
+		var input map[string]map[string]any
+		if err := json.Unmarshal(raw, &input); err != nil { t.Fatal(err) }
+		p := input["parameters"]
+		got[fmt.Sprintf("%v:%v", p["proxy_format"], p["days"])] = true
+	}
+	for _, want := range []string{"native:30", "native:90", "broadcast:30", "broadcast:90"} {
+		if !got[want] { t.Fatalf("missing matrix combination %s: %#v", want, got) }
+	}
+}
+
+func TestForEachMatrixRejectsEmptyAndOversizedDimensions(t *testing.T) {
+	for _, matrix := range []map[string][]any{
+		{},
+		{"region": {}},
+		{"a": make([]any, 101), "b": make([]any, 10)},
+	} {
+		definition := Definition{Version: "1", Steps: []Step{{ID: "matrix", Operation: "discover", ForEachMatrix: matrix}}, Output: map[string]any{"ok": true}}
+		if err := definition.Validate(); err == nil { t.Fatalf("expected invalid matrix to be rejected: %#v", matrix) }
+	}
+}
+
 func TestForEachCollectRejectsInvalidCollectionAndIterationSources(t *testing.T) {
 	runner := &fakeRunner{
 		effects: map[string]string{"discover":"read"},
