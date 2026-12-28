@@ -35,7 +35,6 @@ response_item_mapping:
   attributes.country_name.value: country
   attributes.asn.value: asn
   attributes.cities.value: cities
-  attributes.duration_days.value: days
 response_item_defaults:
   template: residential_ip
   type: residential_ip
