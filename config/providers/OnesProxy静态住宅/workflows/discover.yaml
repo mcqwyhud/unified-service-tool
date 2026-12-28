@@ -89,10 +89,112 @@ field_metadata:
     type: string
     placement: sku_spec
     values:
-      newyork:
-        label: 美国·纽约
-      losangeles:
-        label: 美国·洛杉矶
+      "ID":
+        label: "印度尼西亚"
+      "JP":
+        label: "日本"
+      "KR":
+        label: "韩国"
+      "PH":
+        label: "菲律宾"
+      "SG":
+        label: "新加坡"
+      "VN":
+        label: "越南"
+      "TH":
+        label: "泰国"
+      "MY":
+        label: "马来西亚"
+      "GB":
+        label: "英国"
+      "FR":
+        label: "法国"
+      "IT":
+        label: "意大利"
+      "frankfurt":
+        label: "德国·法兰克福"
+      "ES":
+        label: "西班牙"
+      "NL":
+        label: "荷兰"
+      "US":
+        label: "美国"
+      "CA":
+        label: "加拿大"
+      "MX":
+        label: "墨西哥"
+      "BR":
+        label: "巴西"
+      "AU":
+        label: "澳大利亚"
+      "ZA":
+        label: "南非"
+      "HK":
+        label: "中国香港"
+      "TW":
+        label: "中国台湾"
+      "virginia":
+        label: "美国·弗吉尼亚"
+      "saltlakecity":
+        label: "美国·盐湖城"
+      "phenixcity":
+        label: "美国·凤凰城"
+      "newyork":
+        label: "美国·纽约"
+      "losangeles":
+        label: "美国·洛杉矶"
+      "chicago":
+        label: "美国·芝加哥"
+      "washington":
+        label: "美国·华盛顿"
+      "dallas":
+        label: "美国·达拉斯"
+      "berlin":
+        label: "德国·柏林"
+      "dubai":
+        label: "阿联酋·迪拜"
+      "DEEY":
+        label: "德国·优享"
+      "HKEY":
+        label: "中国香港·优享"
+      "JPEY":
+        label: "日本·优享"
+      "KREY":
+        label: "韩国·优享"
+      "FREY":
+        label: "法国·优享"
+      "GBEY":
+        label: "英国·优享"
+      "SGEY":
+        label: "新加坡·优享"
+      "USEY":
+        label: "美国·优享"
+      "seattle":
+        label: "美国·西雅图"
+      "milan":
+        label: "意大利·米兰"
+      "Miami":
+        label: "美国·迈阿密"
+      "Atlanta":
+        label: "美国·亚特兰大"
+      "USSFO":
+        label: "美国·旧金山"
+      "Orleans":
+        label: "美国·新奥尔良"
+      "Boston":
+        label: "美国·波士顿"
+      "Minneapolis":
+        label: "美国·明尼阿波利斯"
+      "LasVegas":
+        label: "美国·拉斯维加斯"
+      "Philly":
+        label: "美国·费城"
+      "IN":
+        label: "印度"
+      "NG":
+        label: "尼日利亚"
+      "Detroit":
+        label: "美国·底特律"
 auth_profile: main
 success_status: [200]
 success_response:
