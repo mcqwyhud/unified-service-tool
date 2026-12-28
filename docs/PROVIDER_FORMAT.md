@@ -41,7 +41,7 @@ UST 的请求定义不绑定商品或任何固定业务动作。供应商目录�
 
 effect 为 read、write 或 destructive；调用入口必须与声明匹配。输入路径统一从 input 开始。支持 path_parameters、query_mapping、header_mapping、request_mapping、optional_request_mapping、body_file、response_mapping、response_defaults、response_collection_path、response_item_mapping 和 response_collection_name。`response_mapping` 与 `response_collection_path` 可以同时声明：前者映射原始响应根级字段，后者提取并映射集合；两者合并为同一个对象，集合放在 response_collection_name（默认 items）下，路径冲突会在配置校验时拒绝。未同时配置时保持原有行为。集合默认输出 items。只读操作可选配置 pagination，在单次操作内部按有界分页策略获取所有页面，再将集合合并后执行统一响应映射。
 
-单次操作可通过 `output` 声明最终输出表达式。表达式根作用域包含 `input`（调用输入）和 `response`（完成响应映射、默认值、值转换及响应增强后的中间对象）。组合工作流步骤仍接收中间响应，由组合工作流自己的 `output` 负责最终组织。直接调用和执行单次操作时，若配置了 `output`，返回值由该表达式决定。
+每个可直接调用的单次操作必须通过 `output` 声明最终输出表达式。表达式根作用域包含 `input`（调用输入）和 `response`（完成响应映射、默认值、值转换及响应增强后的中间对象）。如果某操作由同名 composed workflow 接管公开调用，则由该 composed workflow 的 `output` 负责最终组织，底层操作保留中间响应供组合步骤使用。配置加载会拒绝既没有单次 `output`、又没有同名 composed workflow 的公开操作。
 
 ```yaml
 response_mapping:
