@@ -19,7 +19,7 @@
 
 | UST operation | 官方 API | 用途 |
 |---|---|---|
-| discover | 组合工作流：自动调用 16 次 POST `/v1/openApi/openApiStaticGetVersionPrice`（2 种代理格式 × 4 种期限 × 2 种 UDP 状态） | 遍历 2 种代理格式 × 4 种期限，汇总地区报价并按本项目住宅 IP 输出契约输出 Product/SKU/Specs 结构 |
+| discover | 组合工作流：通过 `for_each_matrix` 声明维度，自动调用最多 16 次 POST `/v1/openApi/openApiStaticGetVersionPrice`（2 种代理格式 × 4 种期限 × 2 种 UDP 状态） | 遍历 2 种代理格式 × 4 种期限，汇总地区报价并按本项目住宅 IP 输出契约输出 Product/SKU/Specs 结构 |
 | bandwidth_list | POST `/v1/openApi/openApiStaticGetBandwidths` | 带宽标签目录 |
 | label_list | POST `/v1/openApi/openApiStaticGetLabels` | 业务标签目录 |
 | balance | GET `/v1/openApi/user/balance` | 查询账户余额 |
@@ -28,6 +28,12 @@
 | list | POST `/v1/openApi/openApiStaticGetList` | 按代理 ID、订单或分页查询资源 |
 | resource_get | POST `/v1/openApi/openApiStaticGetIPDetailInfo` | 查询单个静态 IP |
 | renew_batch | POST `/v1/openApi/openApiStaticRenewalIpBatch` | 批量续费 |
+
+## 请求次数与配置说明
+
+官方价格目录接口要求 `proxy_type`、`proxy_format` 和 `days`，一次响应只返回当前请求条件下的地区及价格；`udp_status` 可选，不传默认关闭。因此完整覆盖两种代理格式、四种期限和两种 UDP 状态仍需最多 16 次价格请求。UST 的 `for_each_matrix` 只负责自动展开维度，避免手写 16 组参数，不会虚构跨条件价格，也不会把供应商 API 必需的请求压缩成一次。
+
+总控保存的是标准化 `products` 目录快照；重复的原始响应不再另存一份。后续导入使用快照中的供应商采购成本，平台销售价格由管理员独立设置。
 
 ## 重要字段语义
 
