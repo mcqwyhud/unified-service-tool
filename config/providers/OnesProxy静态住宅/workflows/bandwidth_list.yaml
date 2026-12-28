@@ -18,3 +18,23 @@ success_status: [200]
 success_response:
   path: code
   equals: "200"
+output:
+  data:
+    - 编号: static_proxy_bandwidth_options
+      类型: proxy_bandwidth_option
+      名称: 静态住宅代理带宽选项
+      字段定义:
+        - 编号: id
+          名称: 带宽编号
+        - 编号: name
+          名称: 带宽名称
+        - 编号: attributes
+          名称: 带宽属性
+      数据:
+        $map:
+          from: "{{response.offers}}"
+          as: record
+          value:
+            - "{{record.id}}"
+            - "{{record.attributes.name}}"
+            - "{{record.attributes}}"
