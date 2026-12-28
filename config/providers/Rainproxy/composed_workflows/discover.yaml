@@ -50,7 +50,12 @@ output:
               as: option
               value:
                 值: "{{option}}"
-                名称: "{{option}}"
+                名称:
+                  $lookup:
+                    from:
+                      static: 静态住宅
+                    key: "{{option}}"
+                    default: "{{option}}"
         - 编号: resource_pool
           名称: 资源池
           选项:
@@ -81,7 +86,11 @@ output:
         - 编号: available
           名称: 是否可用
         - 编号: country_name
-          名称: 国家或地区
+          名称: 国家或地区（供应商原始名称）
+        - 编号: country_code
+          名称: 国家或地区代码
+        - 编号: country_display_name
+          名称: 国家或地区中文名称
         - 编号: cities
           名称: 城市
         - 编号: isp
@@ -120,6 +129,22 @@ output:
                 from: "{{record}}"
                 path: attributes.country_name.value
                 default: null
+            - $lookup:
+                from:
+                  United States: US
+                  Germany: DE
+                  Japan: JP
+                  United Kingdom: GB
+                key: "{{record.attributes.country_name.value}}"
+                default: null
+            - $lookup:
+                from:
+                  United States: 美国
+                  Germany: 德国
+                  Japan: 日本
+                  United Kingdom: 英国
+                key: "{{record.attributes.country_name.value}}"
+                default: "{{record.attributes.country_name.value}}"
             - $get:
                 from: "{{record}}"
                 path: attributes.cities.value
