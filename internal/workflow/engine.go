@@ -15,8 +15,6 @@ import (
 // operation names; those are supplied by provider configuration.
 type Definition struct {
  InputSchema map[string]any `json:"input_schema,omitempty" yaml:"input_schema,omitempty"`
- FieldMetadata map[string]FieldMetadata `json:"field_metadata,omitempty" yaml:"field_metadata,omitempty"`
-	OutputEncoding *OutputEncoding `json:"output_encoding,omitempty" yaml:"output_encoding,omitempty"`
 	Version string `json:"version" yaml:"version"`
 	Steps   []Step         `json:"steps" yaml:"steps"`
 	Output  any `json:"output" yaml:"output"`
