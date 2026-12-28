@@ -648,7 +648,13 @@ func renderScoped(value any, root map[string]any, scope map[string]any) (any, er
 				from, err := renderScoped(spec["from"], root, scope); if err != nil { return nil, err }
 				dictionary, ok := from.(map[string]any); if !ok { return nil, errors.New("$lookup.from must resolve to an object") }
 				keyValue, err := renderScoped(spec["key"], root, scope); if err != nil { return nil, err }
-				key, ok := keyValue.(string); if !ok { return nil, errors.New("$lookup.key must resolve to a string") }
+				key := ""
+				switch keyValue.(type) {
+				case string, float64, int, int64, bool:
+					key = fmt.Sprint(keyValue)
+				default:
+					return nil, errors.New("$lookup.key must resolve to a scalar value")
+				}
 				if result, found := dictionary[key]; found { return result, nil }
 				if fallback, exists := spec["default"]; exists { return renderScoped(fallback, root, scope) }
 				return nil, fmt.Errorf("$lookup key %q was not found and no default was provided", key)
