@@ -1,0 +1,21 @@
+{
+  "plan_id": "{{input.plan_id}}",
+  "count": "{{input.count?}}",
+  "country": "{{input.country?}}",
+  "state": "{{input.state?}}",
+  "city": "{{input.city?}}",
+  "zip": "{{input.zip?}}",
+  "asn": "{{input.asn?}}",
+  "session": "{{input.session?}}",
+  "subnet": "{{input.subnet?}}",
+  "ip": "{{input.ip?}}",
+  "sticky_minutes": "{{input.sticky_minutes?}}",
+  "protocol": "{{input.protocol?}}",
+  "format": "{{input.format?}}",
+  "gateway": "{{input.gateway?}}",
+  "quality_filter": "{{input.quality_filter?}}",
+  "speed": "{{input.speed?}}",
+  "satellite": "{{input.satellite?}}",
+  "ipv6": "{{input.ipv6?}}",
+  "sub_user_id": "{{input.sub_user_id?}}"
+}
