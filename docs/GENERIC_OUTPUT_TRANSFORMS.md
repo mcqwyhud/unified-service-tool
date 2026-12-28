@@ -36,6 +36,23 @@ $map:
 - `value` 是对每个元素求值的任意表达式。
 - 输出顺序与输入数组一致。
 
+### 嵌套数组展开：$flat_map
+
+```yaml
+$flat_map:
+  from: "{{steps.products}}"
+  as: product
+  value:
+    $map:
+      from: "{{product.variants}}"
+      as: variant
+      value:
+        product_id: "{{product.id}}"
+        variant_id: "{{variant.id}}"
+```
+
+对外层数组逐项计算表达式，并将每次得到的数组按顺序平铺为一个数组。适用于父记录与子记录展开；不会生成输入中不存在的记录。
+
 ### 去重投影：$unique
 
 ```yaml
@@ -148,6 +165,7 @@ output:
 ## 限制与错误
 
 - `$map.from` 必须解析为数组。
+- `$flat_map.from` 必须解析为数组，且每次 `value` 必须解析为数组；输出最多 10000 项。
 - `$unique.from` 必须解析为数组；`select` 必须在每条记录上解析成功。
 - `$index.values` 必须为数组，且必须找到目标值。
 - `$get.from` 必须是对象或数组；`path` 是点分隔路径。
