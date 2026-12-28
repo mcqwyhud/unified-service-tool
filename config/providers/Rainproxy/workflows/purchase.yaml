@@ -30,9 +30,16 @@ request_format: json
 body_file: workflows/templates/purchase.json
 response_mapping:
   id: order_id
-  provider_order_id: plan_id
+  provider_order_id: order_id
   status: status
   plan_id: plan_id
+  message: message
+  isp: isp
+  days: days
+  quantity: quantity
+  price_per_ip: price_per_ip
+  charged: charged
+  wallet_balance: wallet_balance
 response_defaults:
   status: accepted
 auth_profile: main
@@ -52,9 +59,30 @@ output:
         - 编号: plan_id
           名称: 资源计划编号
         - 编号: status
-          名称: 受理状态
+          名称: 订单状态
+        - 编号: message
+          名称: 供应商说明
+        - 编号: isp
+          名称: ISP 信息
+        - 编号: days
+          名称: 租用天数
+        - 编号: quantity
+          名称: 购买数量
+        - 编号: price_per_ip
+          名称: 单 IP 价格
+        - 编号: charged
+          名称: 实际扣款
+        - 编号: wallet_balance
+          名称: 剩余钱包余额
       数据:
         - - "{{response.id}}"
           - "{{response.provider_order_id}}"
           - "{{response.plan_id}}"
           - "{{response.status}}"
+          - "{{response.message}}"
+          - "{{response.isp}}"
+          - "{{response.days}}"
+          - "{{response.quantity}}"
+          - "{{response.price_per_ip}}"
+          - "{{response.charged}}"
+          - "{{response.wallet_balance}}"
