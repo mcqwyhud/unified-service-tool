@@ -37,18 +37,6 @@ type OutputField struct {
 	Path string `json:"path" yaml:"path"`
 }
 
-// OutputEncoding is an optional, business-neutral representation transform.
-// All field names and source paths are supplied by workflow YAML.
-type OutputEncoding struct {
-	Format string `json:"format" yaml:"format"`
-	SourcePath string `json:"source_path" yaml:"source_path"`
-	TargetPath string `json:"target_path" yaml:"target_path"`
-	Dimensions []OutputDimension `json:"dimensions" yaml:"dimensions"`
-	Fields []OutputField `json:"fields" yaml:"fields"`
-	Defaults map[string]any `json:"defaults,omitempty" yaml:"defaults,omitempty"`
-	FieldDefinitions map[string]FieldMetadata `json:"field_definitions,omitempty" yaml:"field_definitions,omitempty"`
-}
-
 type Definition struct {
  InputSchema map[string]any `json:"input_schema,omitempty" yaml:"input_schema,omitempty"`
  FieldMetadata map[string]FieldMetadata `json:"field_metadata,omitempty" yaml:"field_metadata,omitempty"`
@@ -189,25 +177,6 @@ func (d Definition) Validate() error {
 	}
 	if d.Output == nil {
 		return errors.New("workflow output mapping is required")
-	}
-	if err := ValidateFieldMetadata(d.FieldMetadata); err != nil { return err }
-	if d.OutputEncoding != nil {
-		encoding := d.OutputEncoding
-		if encoding.Format != "sparse_index_rows" { return fmt.Errorf("workflow output_encoding.format must be sparse_index_rows") }
-		if !validContextPath(encoding.SourcePath) || !validContextPath(encoding.TargetPath) { return errors.New("workflow output_encoding requires valid source_path and target_path") }
-		if len(encoding.Dimensions) == 0 || len(encoding.Fields) == 0 { return errors.New("workflow output_encoding requires at least one dimension and one field") }
-		seenDimensions := map[string]bool{}
-		for _, dimension := range encoding.Dimensions {
-			if !validName(dimension.Name) || !validContextPath(dimension.Path) || seenDimensions[dimension.Name] { return fmt.Errorf("workflow output_encoding has an invalid or duplicate dimension %q", dimension.Name) }
-			seenDimensions[dimension.Name] = true
-		}
-		seenFields := map[string]bool{}
-		for _, field := range encoding.Fields {
-			if !validName(field.Name) || !validContextPath(field.Path) || seenFields[field.Name] { return fmt.Errorf("workflow output_encoding has an invalid or duplicate field %q", field.Name) }
-			seenFields[field.Name] = true
-		}
-		for name := range encoding.Defaults { if !validName(name) { return fmt.Errorf("workflow output_encoding has an invalid default field %q", name) } }
-		if err := ValidateFieldMetadata(encoding.FieldDefinitions); err != nil { return fmt.Errorf("workflow output_encoding field_definitions: %w", err) }
 	}
 	seen := map[string]bool{}
 	for i, step := range d.Steps {
@@ -572,166 +541,7 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 	}
 	finalOutput, err := render(definition.Output, root)
 	if err != nil { return Result{}, &ExecutionError{WriteStarted: writeStarted, Err: fmt.Errorf("workflow output: %w", err)} }
-	if err := applyOutputEncoding(root, finalOutput, definition.OutputEncoding); err != nil { return Result{}, &ExecutionError{WriteStarted: writeStarted, Err: fmt.Errorf("workflow output encoding: %w", err)} }
-	applyOutputFieldMetadata(finalOutput, definition.FieldMetadata)
 	return Result{Output: finalOutput, WriteStarted: writeStarted}, nil
-}
-
-// applyOutputFieldMetadata attaches presentation and normalization metadata to the
-// object that owns each field. It never replaces or mutates the provider's raw value.
-func applyOutputFieldMetadata(output any, metadata map[string]FieldMetadata) {
-	for path, field := range metadata {
-		applyOutputFieldMetadataAt(output, strings.Split(path, "."), field)
-	}
-}
-
-func applyOutputFieldMetadataAt(source any, parts []string, field FieldMetadata) {
-	if len(parts) == 0 { return }
-	part := parts[0]
-	iterate := strings.HasSuffix(part, "[]")
-	key := strings.TrimSuffix(part, "[]")
-	object, ok := source.(map[string]any)
-	if !ok { return }
-	value, exists := object[key]
-	if !exists { return }
-	if iterate {
-		items, ok := value.([]any)
-		if !ok { return }
-		for _, item := range items { applyOutputFieldMetadataAt(item, parts[1:], field) }
-		return
-	}
-	if len(parts) > 1 { applyOutputFieldMetadataAt(value, parts[1:], field); return }
-	attachOutputFieldMetadata(object, key, field)
-}
-
-func attachOutputFieldMetadata(owner map[string]any, fieldName string, field FieldMetadata) {
-	fields, ok := owner["_display"].(map[string]any)
-	if !ok { fields = map[string]any{}; owner["_display"] = fields }
-	raw := owner[fieldName]
-	if wrapper, ok := raw.(map[string]any); ok { if value, exists := wrapper["value"]; exists { raw = value } }
-	entry := map[string]any{"label": field.Label, "type": field.Type}
-	if field.Unit != "" { entry["unit"] = field.Unit }
-	if field.Normalization != "" { entry["normalization"] = field.Normalization }
-	if len(field.Options) > 0 {
-		options := make([]any, 0, len(field.Options))
-		for _, option := range field.Options {
-			item := map[string]any{"value": option.Value, "label": option.Label}
-			if option.StandardValue != nil { item["standard_value"] = option.StandardValue }
-			options = append(options, item)
-		}
-		entry["options"] = options
-	}
-	if values, ok := raw.([]any); ok {
-		displays := make([]any, len(values))
-		standards := make([]any, len(values))
-		for i, item := range values {
-			displays[i], standards[i] = item, item
-			if key, valid := metadataOptionKey(item); valid {
-				for _, option := range field.Options {
-					if optionKey, _ := metadataOptionKey(option.Value); optionKey == key {
-						displays[i] = option.Label
-						if option.StandardValue != nil { standards[i] = option.StandardValue }
-						break
-					}
-				}
-			}
-		}
-		entry["display_values"] = displays
-		entry["standard_values"] = standards
-	} else if key, valid := metadataOptionKey(raw); valid {
-		for _, option := range field.Options {
-			if optionKey, _ := metadataOptionKey(option.Value); optionKey == key {
-				entry["display_value"] = option.Label
-				if option.StandardValue != nil { entry["standard_value"] = option.StandardValue }
-				break
-			}
-		}
-	}
-	fields[fieldName] = entry
-}
-
-func metadataOptionKey(value any) (string, bool) {
-	switch v := value.(type) {
-	case string: return "s:"+v, true
-	case float64: return "n:"+strconv.FormatFloat(v, 'f', -1, 64), true
-	case int: return "n:"+strconv.Itoa(v), true
-	case int64: return "n:"+strconv.FormatInt(v, 10), true
-	case bool: return "b:"+strconv.FormatBool(v), true
-	default: return "", false
-	}
-}
-
-func applyOutputEncoding(contextRoot any, output any, encoding *OutputEncoding) error {
-	if encoding == nil { return nil }
-	source, ok := lookup(contextRoot, encoding.SourcePath)
-	if !ok { return fmt.Errorf("source_path %q was not found", encoding.SourcePath) }
-	records, ok := source.([]any)
-	if !ok { return fmt.Errorf("source_path %q must resolve to an array", encoding.SourcePath) }
-	encoded, err := encodeSparseIndexRows(records, encoding)
-	if err != nil { return err }
-	root, ok := output.(map[string]any)
-	if !ok { return errors.New("encoded output target requires an object root") }
-	setObjectPath(root, encoding.TargetPath, encoded)
-	return nil
-}
-
-func encodeSparseIndexRows(records []any, encoding *OutputEncoding) (map[string]any, error) {
-	dimensionValues := make(map[string][]any, len(encoding.Dimensions))
-	dimensionIndexes := make(map[string]map[string]int, len(encoding.Dimensions))
-	for _, dimension := range encoding.Dimensions {
-		dimensionValues[dimension.Name] = []any{}
-		dimensionIndexes[dimension.Name] = map[string]int{}
-	}
-	combinationFields := make([]string, 0, len(encoding.Fields))
-	for _, field := range encoding.Fields { if _, isDefault := encoding.Defaults[field.Name]; !isDefault { combinationFields = append(combinationFields, field.Name) } }
-	combinations := make([]any, 0, len(records))
-	overrides := make([]any, 0)
-	seenCoordinates := map[string]bool{}
-	for recordIndex, rawRecord := range records {
-		record, ok := rawRecord.(map[string]any)
-		if !ok { return nil, fmt.Errorf("record %d must be an object", recordIndex) }
-		row := make([]any, 0, len(encoding.Dimensions)+len(combinationFields))
-		coordinates := make([]int, 0, len(encoding.Dimensions))
-		for _, dimension := range encoding.Dimensions {
-			value, found := lookup(record, dimension.Path)
-			if !found || value == nil { return nil, fmt.Errorf("record %d dimension %q source %q is missing", recordIndex, dimension.Name, dimension.Path) }
-			key, scalar := metadataOptionKey(value)
-			if !scalar { return nil, fmt.Errorf("record %d dimension %q must be a scalar", recordIndex, dimension.Name) }
-			index, exists := dimensionIndexes[dimension.Name][key]
-			if !exists {
-				index = len(dimensionValues[dimension.Name])
-				dimensionIndexes[dimension.Name][key] = index
-				dimensionValues[dimension.Name] = append(dimensionValues[dimension.Name], value)
-			}
-			coordinates = append(coordinates, index)
-			row = append(row, index)
-		}
-		coordinateBytes, _ := json.Marshal(coordinates)
-		coordinateKey := string(coordinateBytes)
-		if seenCoordinates[coordinateKey] { return nil, fmt.Errorf("duplicate dimension coordinate at record %d", recordIndex) }
-		seenCoordinates[coordinateKey] = true
-		for _, field := range encoding.Fields {
-			value, found := lookup(record, field.Path)
-			defaultValue, hasDefault := encoding.Defaults[field.Name]
-			if hasDefault {
-				if found && !equalJSON(value, defaultValue) { overrides = append(overrides, []any{recordIndex, field.Name, value}) }
-				continue
-			}
-			if !found { return nil, fmt.Errorf("record %d field %q source %q is missing", recordIndex, field.Name, field.Path) }
-			row = append(row, value)
-		}
-		combinations = append(combinations, row)
-	}
-	result := map[string]any{
-		"dimension_order": func() []string { names := make([]string, 0, len(encoding.Dimensions)); for _, d := range encoding.Dimensions { names = append(names, d.Name) }; return names }(),
-		"dimensions": dimensionValues,
-		"combination_fields": combinationFields,
-		"combinations": combinations,
-		"overrides": overrides,
-	}
-	if len(encoding.Defaults) > 0 { result["defaults"] = encoding.Defaults }
-	if len(encoding.FieldDefinitions) > 0 { result["field_definitions"] = encoding.FieldDefinitions }
-	return result, nil
 }
 
 func runStep(ctx context.Context, step Step, input json.RawMessage, runner OperationRunner, options Options) (json.RawMessage, string, bool, error) {
@@ -826,26 +636,57 @@ func expandForEachMatrix(dimensions map[string][]any) ([]any, error) {
 	return combinations, nil
 }
 
-func render(value any, root map[string]any) (any, error) {
+func render(value any, root map[string]any) (any, error) { return renderScoped(value, root, nil) }
+
+func renderScoped(value any, root map[string]any, scope map[string]any) (any, error) {
 	switch v := value.(type) {
 	case map[string]any:
-		out := make(map[string]any, len(v))
-		for k, item := range v {
-			rendered, err := render(item, root); if err != nil { return nil, err }; out[k] = rendered
+		if len(v) == 1 {
+			if raw, ok := v["$map"]; ok {
+				spec, ok := raw.(map[string]any); if !ok { return nil, errors.New("$map requires an object") }
+				from, err := renderScoped(spec["from"], root, scope); if err != nil { return nil, err }
+				items, ok := from.([]any); if !ok { return nil, errors.New("$map.from must resolve to an array") }
+				name, ok := spec["as"].(string); if !ok || !validName(name) { return nil, errors.New("$map.as must be a valid local variable name") }
+				if len(items) > 10000 { return nil, errors.New("$map exceeds 10000 items") }
+				out := make([]any, 0, len(items))
+				for _, item := range items {
+					child := make(map[string]any, len(scope)+1); for key, current := range scope { child[key] = current }; child[name] = item
+					rendered, err := renderScoped(spec["value"], root, child); if err != nil { return nil, err }; out = append(out, rendered)
+				}
+				return out, nil
+			}
+			if raw, ok := v["$unique"]; ok {
+				spec, ok := raw.(map[string]any); if !ok { return nil, errors.New("$unique requires an object") }
+				from, err := renderScoped(spec["from"], root, scope); if err != nil { return nil, err }
+				items, ok := from.([]any); if !ok { return nil, errors.New("$unique.from must resolve to an array") }
+				path, ok := spec["select"].(string); if !ok || !validContextPath(path) { return nil, errors.New("$unique.select must be a valid path") }
+				out := make([]any, 0, len(items)); seen := map[string]bool{}
+				for i, item := range items {
+					selected, found := lookup(item, path); if !found { return nil, fmt.Errorf("$unique.select path %q is missing on item %d", path, i) }
+					key, err := json.Marshal(selected); if err != nil { return nil, err }; if !seen[string(key)] { seen[string(key)] = true; out = append(out, selected) }
+				}
+				return out, nil
+			}
+			if raw, ok := v["$index"]; ok {
+				spec, ok := raw.(map[string]any); if !ok { return nil, errors.New("$index requires an object") }
+				valuesRaw, err := renderScoped(spec["values"], root, scope); if err != nil { return nil, err }
+				values, ok := valuesRaw.([]any); if !ok { return nil, errors.New("$index.values must resolve to an array") }
+				target, err := renderScoped(spec["value"], root, scope); if err != nil { return nil, err }
+				targetKey, err := json.Marshal(target); if err != nil { return nil, err }
+				for i, candidate := range values { key, err := json.Marshal(candidate); if err != nil { return nil, err }; if string(key) == string(targetKey) { return i, nil } }
+				return nil, fmt.Errorf("$index value %v was not found", target)
+			}
 		}
-		return out, nil
+		out := make(map[string]any, len(v)); for k, item := range v { rendered, err := renderScoped(item, root, scope); if err != nil { return nil, err }; out[k] = rendered }; return out, nil
 	case []any:
-		out := make([]any, len(v))
-		for i, item := range v { rendered, err := render(item, root); if err != nil { return nil, err }; out[i] = rendered }
-		return out, nil
+		out := make([]any, len(v)); for i, item := range v { rendered, err := renderScoped(item, root, scope); if err != nil { return nil, err }; out[i] = rendered }; return out, nil
 	case string:
 		if strings.HasPrefix(v, "{{") && strings.HasSuffix(v, "}}") && strings.Count(v, "{{") == 1 && strings.Count(v, "}}") == 1 {
-			path := strings.TrimSpace(v[2:len(v)-2])
+			path := strings.TrimSpace(v[2:len(v)-2]); if scope != nil { if local, ok := lookup(scope, path); ok { return local, nil } }
 			result, ok := lookup(root, path); if !ok { return nil, fmt.Errorf("template path %q was not found", path) }; return result, nil
 		}
 		return v, nil
-	default:
-		return value, nil
+	default: return value, nil
 	}
 }
 
