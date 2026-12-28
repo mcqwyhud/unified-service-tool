@@ -363,15 +363,8 @@ func (c Config) Validate() error {
 			if _,mapped:=op.ResponseMapping[target]; !mapped { return fmt.Errorf("operation %s: response_value_mappings target %q must exist in response_mapping",name,target) }
 			for source,value:=range values { if strings.TrimSpace(source)=="" || strings.TrimSpace(value)=="" { return fmt.Errorf("operation %s: response_value_mappings entries must be non-empty",name) } }
 		}
-		for target, metadata := range op.FieldMetadata {
-			if !validDisplayFieldPath(target) { return fmt.Errorf("operation %s: field_metadata requires a valid target path", name) }
-			if strings.TrimSpace(metadata.Label)=="" { return fmt.Errorf("operation %s: field_metadata %q requires label", name, target) }
-			if metadata.Type!="string" && metadata.Type!="number" && metadata.Type!="integer" && metadata.Type!="boolean" && metadata.Type!="array" && metadata.Type!="object" { return fmt.Errorf("operation %s: field_metadata %q has unsupported type %q", name, target, metadata.Type) }
-			if metadata.Placement!="" && metadata.Placement!="product_attribute" && metadata.Placement!="sku_spec" && metadata.Placement!="resource_attribute" { return fmt.Errorf("operation %s: field_metadata %q has invalid placement %q", name, target, metadata.Placement) }
-			if metadata.Normalization!="" && metadata.Normalization!="enum" && metadata.Normalization!="region" && metadata.Normalization!="boolean" { return fmt.Errorf("operation %s: field_metadata %q has unsupported normalization %q", name, target, metadata.Normalization) }
-			for raw, value := range metadata.Values {
-				if strings.TrimSpace(raw)=="" || strings.TrimSpace(value.Label)=="" { return fmt.Errorf("operation %s: field_metadata %q values require non-empty raw keys and labels", name, target) }
-			}
+		if err := workflow.ValidateFieldMetadata(op.FieldMetadata); err != nil {
+			return fmt.Errorf("operation %s: %w", name, err)
 		}
 		for target,values:=range op.FieldLabels {
 			if !validDisplayFieldPath(target) || len(values)==0 { return fmt.Errorf("operation %s: field_labels requires a valid path and non-empty values",name) }

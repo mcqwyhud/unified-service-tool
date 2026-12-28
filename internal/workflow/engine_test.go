@@ -479,10 +479,9 @@ func TestSparseIndexOutputEncodingUsesConfiguredDimensionsDefaultsAndOverrides(t
 	if override[0] != float64(1) || override[1] != "currency" || override[2] != "EUR" {
 		t.Fatalf("unexpected override: %#v", override)
 	}
-	dimensions := catalog["dimensions"].(map[string]any)
-	regionDisplay := dimensions["_display"].(map[string]any)["region"].(map[string]any)
-	options := regionDisplay["options"].([]any)
-	if len(options) != 2 || options[0].(map[string]any)["value"] != "US" || options[0].(map[string]any)["label"] != "美国" {
+	regionDefinition := definitions["region"].(map[string]any)
+	options := regionDefinition["options"].([]any)
+	if len(options) != 1 || options[0].(map[string]any)["value"] != "US" || options[0].(map[string]any)["label"] != "美国" {
 		t.Fatalf("options must preserve explicit value and label: %#v", options)
 	}
 }
