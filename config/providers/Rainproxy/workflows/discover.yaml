@@ -28,7 +28,7 @@ response_item_mapping:
   available: in_stock
   attributes.resource_pool.value: pool
   attributes.isp.value: isp
-  attributes.country.value: country
+  attributes.country_name.value: country
   attributes.asn.value: asn
   attributes.cities.value: cities
   attributes.duration_days.value: days
@@ -39,14 +39,14 @@ response_item_defaults:
   attributes.resource_pool.type: string
   attributes.isp.label: ISP
   attributes.isp.type: string
-  attributes.country.label: 国家
-  attributes.country.type: string
+  attributes.country_name.label: 国家
+  attributes.country_name.type: string
   attributes.asn.label: ASN
   attributes.asn.type: string
   attributes.cities.label: 城市
   attributes.cities.type: array
   attributes.duration_days.label: 可用天数
-  attributes.duration_days.type: array
+  attributes.duration_days.type: integer
   attributes.duration_days.unit: 天
   attributes.proxy_mode.value: static
   attributes.proxy_mode.label: 代理类型
@@ -60,7 +60,7 @@ field_metadata:
     label: ISP
     type: string
     placement: sku_spec
-  offers[].attributes.country:
+  offers[].attributes.country_name:
     label: 国家或地区
     type: string
     placement: sku_spec
@@ -88,7 +88,7 @@ field_metadata:
     placement: sku_spec
   offers[].attributes.duration_days:
     label: 使用期限
-    type: array
+    type: integer
     unit: 天
     placement: sku_spec
 auth_profile: main

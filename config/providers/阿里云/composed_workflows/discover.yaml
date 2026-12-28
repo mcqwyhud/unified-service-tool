@@ -15,21 +15,21 @@ input_schema:
   required: [requirements]
   additionalProperties: false
 field_metadata:
-  products[].skus[].specs.cpu:
+  products[].skus[].specs.cpu_cores:
     label: CPU 核心
     type: integer
     unit: 核
     placement: sku_spec
-  products[].skus[].specs.memory:
+  products[].skus[].specs.memory_value:
     label: 内存
     type: number
     unit: GiB
     placement: sku_spec
-  products[].skus[].specs.family:
+  products[].skus[].specs.instance_family:
     label: 实例规格族
     type: string
     placement: sku_spec
-  products[].skus[].specs.region:
+  products[].skus[].specs.region_code:
     label: 地域
     type: string
     placement: sku_spec
@@ -58,9 +58,10 @@ steps:
       - offer.id
       - input.requirements.region
     collect_variant_fields:
-      specs.cpu: offer.attributes.cpu.value
-      specs.memory: offer.attributes.memory.value
-      specs.family: offer.attributes.family.value
-      specs.region: offer.attributes.region.value
+      specs.cpu_cores: offer.attributes.cpu.value
+      specs.memory_value: offer.attributes.memory.value
+      specs.memory_unit: offer.attributes.memory.unit
+      specs.instance_family: offer.attributes.family.value
+      specs.region_code: offer.attributes.region.value
 output:
   products: "{{steps.discover_instance_types}}"

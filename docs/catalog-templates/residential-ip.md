@@ -24,11 +24,11 @@
 |---|---|---|---|---|
 | proxy_mode | 代理类型 | string | dynamic / static | 建议必需 |
 | proxy_format | 代理格式 | string | 供应商支持的格式 | 可作为 SKU 规格 |
-| country | 国家 | string | 国家名称或 ISO 代码 | 可选 |
+| country_name | 国家名称 | string | 供应商原始国家名称 | 可选 |\n| country_code | 国家代码 | string | ISO 3166-1 alpha-2，仅限确认的国家代码 | 可选 |
 | country_code | 国家代码 | string | ISO 3166-1 alpha-2，仅限真实 ISO 代码 | 可选 |
 | region_code | 供应商地区代码 | string | 原始地区/城市标识，不要求是 ISO 代码 | 可作为 SKU 规格 |
 | region_name | 供应商地区名称 | string | 供应商返回的展示名称 | 可选展示属性 |
-| city / cities | 城市 | string / array | 供应商原始值 | 可选 |
+| city_name | 城市名称 | string | 供应商原始城市名称 | 可选 |\n| cities | 城市列表 | array[string] | 供应商原始城市值 | 可选 |
 | isp | ISP | string | 供应商原始值 | 可选 |
 | asn | ASN | string 或 number | 供应商原始值 | 可选 |
 | resource_pool | 资源池 | string | 供应商资源池标识 | 可选 |

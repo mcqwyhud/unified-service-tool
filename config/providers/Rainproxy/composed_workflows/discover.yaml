@@ -10,7 +10,7 @@ field_metadata:
     type: integer
     unit: 天
     placement: sku_spec
-  products[].skus[].specs.country:
+  products[].skus[].specs.country_name:
     label: 国家或地区
     type: string
     placement: sku_spec
@@ -58,17 +58,17 @@ steps:
       - offer.id
     collect_group_exclude_fields:
       - attributes.duration_days
-      - attributes.country
+      - attributes.country_name
       - attributes.cities
       - attributes.isp
       - attributes.asn
     collect_variant_path: skus
     collect_variant_id_from:
-      - offer.attributes.country.value
+      - offer.attributes.country_name.value
       - item.days
     collect_variant_fields:
       specs.duration_days: item.days
-      specs.country: offer.attributes.country.value
+      specs.country_name: offer.attributes.country_name.value
       specs.cities: offer.attributes.cities.value
       specs.isp: offer.attributes.isp.value
       specs.asn: offer.attributes.asn.value

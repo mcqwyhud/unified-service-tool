@@ -5,27 +5,27 @@ input_schema:
   properties: {}
   additionalProperties: false
 field_metadata:
-  products[].skus[].specs.cpu:
+  products[].skus[].specs.cpu_cores:
     label: CPU 核心
     type: integer
     unit: 核
     placement: sku_spec
-  products[].skus[].specs.memory:
+  products[].skus[].specs.memory_value:
     label: 内存
     type: number
     unit: MB
     placement: sku_spec
-  products[].skus[].specs.disk:
+  products[].skus[].specs.storage_value:
     label: 磁盘
     type: number
     unit: GB
     placement: sku_spec
-  products[].skus[].specs.bandwidth:
+  products[].skus[].specs.traffic_value:
     label: 月流量
     type: number
     unit: GB
     placement: sku_spec
-  products[].skus[].specs.regions:
+  products[].skus[].specs.available_region_codes:
     label: 可用地区
     type: array
     placement: sku_spec
@@ -102,11 +102,14 @@ steps:
     collect_variant_id_from:
       - offer.id
     collect_variant_fields:
-      specs.cpu: offer.attributes.cpu.value
-      specs.memory: offer.attributes.memory.value
-      specs.disk: offer.attributes.disk.value
-      specs.bandwidth: offer.attributes.bandwidth.value
-      specs.regions: offer.attributes.region.value
+      specs.cpu_cores: offer.attributes.cpu.value
+      specs.memory_value: offer.attributes.memory.value
+      specs.memory_unit: offer.attributes.memory.unit
+      specs.storage_value: offer.attributes.disk.value
+      specs.storage_unit: offer.attributes.disk.unit
+      specs.traffic_value: offer.attributes.bandwidth.value
+      specs.traffic_unit: offer.attributes.bandwidth.unit
+      specs.available_region_codes: offer.attributes.region.value
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit

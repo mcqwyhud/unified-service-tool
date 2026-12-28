@@ -4,7 +4,7 @@
 
 ## 已配置操作
 
-- `discover`：按 `input.requirements.region` 发现 ECS 实例规格，最终通过组合工作流输出标准 `products`；使用 NextToken/MaxResults 自动分页（每页 100 条，最多 100 页/10000 条，累计响应不超过 32 MiB）；当前接口未返回采购价格。该 API 只查询规格信息，不代表指定地域可购买；调用方不得将此目录当作实时库存承诺。
+- `discover`：按 `input.requirements.region` 发现 ECS 实例规格，最终通过组合工作流按 VPS 契约输出标准 `products`，规格字段为 `cpu_cores`、`memory_value/memory_unit`、`instance_family` 和 `region_code`；使用 NextToken/MaxResults 自动分页（每页 100 条，最多 100 页/10000 条，累计响应不超过 32 MiB）；当前接口未返回采购价格。该 API 只查询规格信息，不代表指定地域可购买；调用方不得将此目录当作实时库存承诺。
 - `purchase`：创建按量付费 ECS 实例。
 - `resource_get`：按实例 ID 查询实例属性。
 - `release`：释放实例。

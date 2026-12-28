@@ -2,7 +2,7 @@
 
 providers/<name>/provider.yaml 定义供应商、API 地址和认证配置。每个 workflows/<operation>.yaml 定义一个 HTTP 操作；可选的 composed_workflows/<name>.yaml 定义多步骤流程。JSON 请求体模板位于供应商目录内。
 
-每个 workflow 的最终 JSON 结构由使用者定义的输出契约决定，不强制使用 products。商品、爬虫文章、物流和其他业务可以有不同契约；同一业务类型跨供应商必须保持字段语义、类型和层级一致。字段规范见 [输出契约模板](../docs/OUTPUT_CONTRACT_TEMPLATES.md)。模板仅供 AI 生成和审查 YAML 时参考；workflow 使用现有 mapping、defaults、enrichments 和组合工作流能力输出契约结构，Runtime 不加载模板。
+每个 workflow 的最终 JSON 结构由使用者定义的输出契约决定，不强制使用 products。商品下的 VPS、域名、住宅 IP 等具体类型各有独立契约，爬虫文章、物流等也可定义不同契约；同一具体业务类型跨供应商必须保持根节点、字段语义、类型、层级、数组结构和缺失规则一致。字段规范见 [输出契约模板](../docs/OUTPUT_CONTRACT_TEMPLATES.md)。模板仅供 AI 生成和审查 YAML 时参考；workflow 使用现有 mapping、defaults、enrichments 和组合工作流能力输出契约结构，Runtime 不加载模板。
 
 直接编辑本目录中的 credentials.yaml，填写实际使用的供应商凭证；未使用的字段默认留空。该文件是正式配置文件，会随项目提交，不再使用示例文件。运行 ust providers validate 检查配置；ust providers list 查看配置状态。
 

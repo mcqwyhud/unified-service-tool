@@ -26,7 +26,7 @@ providers:
 
 ## 当前配置的操作
 
-- `discover`：必须通过 `input.parameters.zone` 指定数据中心区域；先请求 `GET /1.3/plan` 读取套餐目录，再按 zone 请求 `GET /1.3/price`，将价格合并到统一标准目录 `products`，每个套餐作为商品并包含对应 SKU。商品使用 `id/name/template/type/attributes/skus`；采购成本、币种和计价单位位于 SKU 的 `purchase_price`、`purchase_currency`、`purchase_unit`。价格币种取自账户，计价周期为小时。
+- `discover`：必须通过 `input.parameters.zone` 指定数据中心区域；先请求 `GET /1.3/plan` 读取套餐目录，再按 zone 请求 `GET /1.3/price`，将价格合并到统一标准目录 `products`，每个套餐作为商品并包含对应 SKU。规格按 VPS 契约统一输出 `cpu_cores`、`memory_value/memory_unit`、`storage_value/storage_unit`、`storage_type` 和 `region_code`；商品使用 `id/name/template/type/attributes/skus`；采购成本、币种和计价单位位于 SKU 的 `purchase_price`、`purchase_currency`、`purchase_unit`。价格币种取自账户，计价周期为小时。
 - `purchase`：`POST /1.3/server`，使用独立 JSON 模板构造服务器和系统盘。
 - `resource_get`：`GET /1.3/server/{uuid}`，按 UUID 查询服务器。
 - `release`：`DELETE /1.3/server/{uuid}`，成功状态为 HTTP 204。
