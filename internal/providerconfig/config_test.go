@@ -171,8 +171,8 @@ func TestPaginationConfigLoadsAndValidates(t *testing.T) {
 
 func TestRootResponseMappingCanBeCombinedWithCollection(t *testing.T) {
 	yaml := strings.Replace(validYAML,
-		"    path: /v1/products\\n    auth_profile: main",
-		"    path: /v1/products\\n    auth_profile: main\\n    response_mapping:\\n      currency: currency\\n      prices: prices\\n    response_collection_path: data.items\\n    response_collection_name: offers\\n    response_item_mapping:\\n      id: id", 1)
+		"    path: /v1/products\n    auth_profile: main",
+		"    path: /v1/products\n    auth_profile: main\n    response_mapping:\n      currency: currency\n      prices: prices\n    response_collection_path: data.items\n    response_collection_name: offers\n    response_item_mapping:\n      id: id", 1)
 	cfg, err := Load(strings.NewReader(yaml))
 	if err != nil { t.Fatal(err) }
 	op := cfg.Operations["discover"]
