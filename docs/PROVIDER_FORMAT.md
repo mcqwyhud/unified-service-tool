@@ -149,12 +149,6 @@ field_metadata 在 workflow 根级声明字段展示和标准化语义，适用�
 
 当业务需要按稳定维度归并记录时，可使用 collect_group_by、collect_group_id_from、collect_variant_path、collect_variant_id_from 和 collect_variant_fields。它们是通用数据组织能力，不意味着 Runtime 理解商品或 SKU 语义；目标字段路径和对象含义完全由 YAML 输出契约决定。重复对象 ID 若内容一致会去重，内容冲突则让工作流失败，避免静默覆盖。
 
-若一个变体下存在多个可选值，但这些值不应形成独立变体，可额外使用：
-- collect_variant_option_fields：将同一变体的选项值按目标字段去重聚合为数组。选项字段不得再放入 collect_variant_id_from。
-- collect_variant_option_value_fields：将与选项对应的数据按选项原始值聚合为对象映射，例如地区代码 → 采购价格；必须同时声明 collect_variant_option_fields。
-- 重复变体合并时，普通字段必须一致；选项数组会去重合并，关联映射按选项键合并。相同选项键对应不同值时工作流失败，不会覆盖。
-- SKU/变体身份只由 collect_variant_id_from 决定；可选值数组不会扩展变体数量。
-
 ## 可配置认证
 
 传统认证类型继续兼容：bearer、api_key、basic、headers 和专用的 alibaba_rpc。API Key 可放在 Header、Query 或 Form Body。需要多个自定义凭证字段或不同注入位置时使用 custom；需要 HMAC 请求签名时使用 hmac。
