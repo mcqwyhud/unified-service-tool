@@ -41,4 +41,32 @@ steps:
     collect_variant_fields:
       specs: offer.attributes
 output:
-  products: "{{steps.discover_examples}}"
+  data:
+    - 编号: example_catalog
+      类型: catalog
+      名称: 示例资源目录
+      字段定义:
+        - 编号: product_id
+          名称: 资源编号
+        - 编号: product_name
+          名称: 资源名称
+        - 编号: variant_id
+          名称: 规格编号
+        - 编号: attributes
+          名称: 规格属性
+      数据:
+        $flat_map:
+          from: "{{steps.discover_examples}}"
+          as: product
+          value:
+            $map:
+              from: "{{product.skus}}"
+              as: variant
+              value:
+                - "{{product.id}}"
+                - $get:
+                    from: "{{product}}"
+                    path: name
+                    default: null
+                - "{{variant.id}}"
+                - "{{variant.specs}}"
