@@ -21,3 +21,22 @@ success_status: [200]
 success_response:
   path: code
   equals: "200"
+output:
+  data:
+    - 编号: dynamic_proxy_resource
+      类型: proxy_resource
+      名称: 动态住宅代理资源详情
+      字段定义:
+        - 编号: id
+          名称: 代理资源编号
+        - 编号: category
+          名称: 资源分类
+        - 编号: renewable
+          名称: 是否可续费
+        - 编号: attributes
+          名称: 代理资源属性
+      数据:
+        - - "{{response.id}}"
+          - "{{response.category}}"
+          - "{{response.renewable}}"
+          - "{{response.attributes}}"

@@ -24,3 +24,22 @@ success_status: [200]
 success_response:
   path: code
   equals: "200"
+output:
+  data:
+    - 编号: dynamic_proxy_subaccount
+      类型: proxy_subaccount
+      名称: 动态住宅子账户详情
+      字段定义:
+        - 编号: id
+          名称: 子账户编号
+        - 编号: category
+          名称: 资源分类
+        - 编号: renewable
+          名称: 是否可续费
+        - 编号: attributes
+          名称: 子账户属性
+      数据:
+        - - "{{response.id}}"
+          - "{{response.category}}"
+          - "{{response.renewable}}"
+          - "{{response.attributes}}"
