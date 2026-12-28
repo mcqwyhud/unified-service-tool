@@ -97,8 +97,6 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
   body, err = p.enrichResponse(ctx, operation, inputValue, body)
   if err != nil { return nil, fmt.Errorf("enrich operation %s: %w", operationName, err) }
  }
- body, err = applyFieldMetadataJSON(body, operation.FieldMetadata)
- if err != nil { return nil, fmt.Errorf("apply operation %s field metadata: %w", operationName, err) }
  return json.RawMessage(body), nil
 }
 
@@ -125,7 +123,6 @@ func (p *Provider) CallComposedWorkflow(ctx context.Context,name string,input js
  }
  result,err:=workflow.Execute(ctx,d,input,p,workflow.Options{});if err!=nil{return nil,err}
  encoded,err:=json.Marshal(result.Output);if err!=nil{return nil,err}
- encoded,err=applyFieldMetadataJSON(encoded,d.FieldMetadata);if err!=nil{return nil,fmt.Errorf("apply composed workflow %s field metadata: %w",name,err)}
  return encoded,nil
 }
 func (p *Provider) ValidateComposedWorkflow(name string,input json.RawMessage) error {
