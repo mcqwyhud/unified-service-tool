@@ -43,7 +43,6 @@ response_collection_name: offers
 response_item_mapping:
   id: country_code
   product_id: country_code
-  name: country_name
   attributes.region_code.value: country_code
   attributes.region_name.value: country_name
   attributes.setup_fee.value: set_up_fee
@@ -55,6 +54,7 @@ response_item_defaults:
   attributes.price_role.value: supplier_purchase_cost
   template: residential_ip
   type: residential_ip
+  name: 静态住宅代理
   attributes.proxy_mode.label: 代理类型
   attributes.proxy_mode.type: string
   attributes.proxy_mode.value: static
@@ -88,24 +88,6 @@ response_item_defaults:
   attributes.purchase_unit.type: string
   attributes.purchase_unit.value: per_proxy_per_selected_term
 field_metadata:
-  offers[].name:
-    label: 地区名称
-    type: string
-    placement: product_attribute
-    normalization: region
-    values:
-      United States:
-        label: 美国
-      Australia:
-        label: 澳大利亚
-      Brazil:
-        label: 巴西
-      Canada:
-        label: 加拿大
-      Germany:
-        label: 德国
-      Japan:
-        label: 日本
   offers[].attributes.region_code:
     label: 地区
     type: string
