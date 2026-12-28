@@ -10,3 +10,19 @@ response_defaults:
 success_status: [202]
 definitive_failure_status: [400, 403, 404, 409]
 auth_profile: main
+output:
+  data:
+    - 编号: upcloud_server_creation
+      类型: operation_result
+      名称: UpCloud 云服务器创建结果
+      字段定义:
+        - 编号: id
+          名称: 云服务器编号
+        - 编号: provider_order_id
+          名称: 供应商资源编号
+        - 编号: status
+          名称: 创建状态
+      数据:
+        - - "{{response.id}}"
+          - "{{response.provider_order_id}}"
+          - "{{response.status}}"

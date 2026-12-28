@@ -6,3 +6,16 @@ path_parameters:
 success_status: [204]
 definitive_failure_status: [400, 403, 404, 409]
 auth_profile: main
+output:
+  data:
+    - 编号: upcloud_server_release
+      类型: operation_result
+      名称: UpCloud 云服务器释放结果
+      字段定义:
+        - 编号: resource_id
+          名称: 云服务器编号
+        - 编号: status
+          名称: 操作结果
+      数据:
+        - - "{{input.resource_id}}"
+          - released
