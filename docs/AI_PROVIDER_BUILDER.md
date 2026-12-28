@@ -82,6 +82,7 @@ UST Runtime 提供通用数据处理能力，不内置任何业务模板、字�
 - 通用分页：next_token、cursor、page、offset；必须配置最大页数和最大记录数。
 - 跨响应数组 Join：按多个标量键进行 left/inner 关联，支持 one/many 基数；重复的一对一匹配会失败。
 - 组合工作流、只读 for_each、for_each_values、for_each_matrix、collect 和分组/变体聚合。
+- 单次响应同时包含根级元数据和明细集合时，可同时配置 response_mapping 与 response_collection_path/response_item_mapping。循环收集时若根级元数据需要独立保留，使用 collect_root_fields；它会验证各次响应的根字段一致，并将其单独输出，不要把全局价格表复制到每条 SKU。
 - 可选 output_encoding：当前支持 sparse_index_rows，将已经取得的记录按 YAML 声明的维度编码为稀疏索引行；它只改变输出组织方式，不会增加或减少 API 请求。
 - Provider-defined authentication：Bearer、Basic、API Key、自定义凭证字段注入、声明式 HMAC-SHA1/SHA256/SHA512，以及 OAuth2 Client Credentials。
 - 字段元数据：label、type、unit、normalization 和 options。options 使用对象数组，每项显式提供 value 与 label，可选 standard_value；不再使用旧的 placement/values 映射格式。
