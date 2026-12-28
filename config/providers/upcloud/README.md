@@ -1,5 +1,6 @@
 # UpCloud Provider
 
+VPS 目录发现输出遵循 [VPS 统一输出契约](../../../docs/catalog-templates/vps.md)。
 官方 API 文档：
 
 - [UpCloud API - Server](https://developers.upcloud.com/api/1.3/server)

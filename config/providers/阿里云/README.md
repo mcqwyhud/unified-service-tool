@@ -1,5 +1,6 @@
 # 阿里云 ECS 配置
 
+ECS 规格目录发现输出遵循 [VPS 统一输出契约](../../../docs/catalog-templates/vps.md)。
 此目录通过阿里云 ECS 官方 RPC API 配置接入，不包含阿里云专属业务代码。
 
 ## 已配置操作

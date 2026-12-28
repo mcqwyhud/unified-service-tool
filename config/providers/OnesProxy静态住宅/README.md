@@ -1,5 +1,7 @@
 # OnesProxy 静态住宅 API 接入说明
 
+本目录的目录发现输出遵循 [住宅 IP 统一输出契约](../../../docs/catalog-templates/residential-ip.md)。
+
 ## 官方来源
 
 - API 通用规范：https://help.onesproxy.com/docs/onesAPI-jie-kou-wen-dang-gui-fan
@@ -47,7 +49,7 @@
 
 ## 静态地区代码与中文标签
 
-- 地区代码与中文标签依据 [OnesProxy 官方静态代理国家代码表](https://docs.google.com/spreadsheets/d/1J7mVVOUiHMhRsPvAjS2FgI9UshobsQjqsO7HyC5LQXw/edit?gid=0) 配置在两个 discover 工作流的 `field_metadata.values` 中。
+- 地区代码与中文标签依据 [OnesProxy 官方静态代理国家代码表](https://docs.google.com/spreadsheets/d/1J7mVVOUiHMhRsPvAjS2FgI9UshobsQjqsO7HyC5LQXw/edit?gid=0) 配置在单次 discover 工作流的 `field_metadata.options` 和组合工作流的 `output_encoding.field_definitions.region_code.options` 中。
 - 表格包含国家代码、城市/地区代码及供应商自定义优享代码；UST 一律保留 API 返回的原始代码作为 SKU 规格值，只补充中文展示标签，不将城市代码伪装成 ISO 国家代码。
 - 官方表格注明地区可能新增、下架或变更，且以 `openApiStaticGetVersionPrice` 实时返回为准。映射表用于标签展示，不代表该地区当前一定可购买；官方表格中标记下架的 `milan` 也仅保留历史识别标签。
 - `frankfurt` 在官方表格中出现重复记录，标签按“德国·法兰克福”合并表达，避免同一代码产生冲突标签。

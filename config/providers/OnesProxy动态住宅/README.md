@@ -1,5 +1,7 @@
 # OnesProxy 动态住宅 API 接入说明
 
+本目录的目录发现输出遵循 [住宅 IP 统一输出契约](../../../docs/catalog-templates/residential-ip.md)。
+
 ## 官方来源
 
 - API 通用规范：https://help.onesproxy.com/docs/onesAPI-jie-kou-wen-dang-gui-fan

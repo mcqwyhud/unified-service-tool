@@ -1,5 +1,7 @@
 # Rainproxy 配置说明
 
+本目录的目录发现输出遵循 [住宅 IP 统一输出契约](../../../docs/catalog-templates/residential-ip.md)。
+
 当前仅接入官方 Public API 已明确记录的静态 Dedicated ISP IP 购买流程。
 
 ## 凭证
