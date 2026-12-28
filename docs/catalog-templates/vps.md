@@ -10,7 +10,7 @@ YAML 契约模板：[`contracts/vps.yaml`](../../contracts/vps.yaml)
 
 最终 API 输出为 JSON，根节点为 `products`。Product 表示稳定的套餐系列；SKU 表示可独立采购的一种规格与计费组合。即使只有一个可采购规格，也保留一个 SKU。
 
-契约 YAML 使用 `${...}` 表示待映射值。它们是模板占位符，不是最终输出值；供应商 YAML 映射完成后，数值、布尔值、数组和对象必须以对应 JSON 原生类型输出。模板不使用 `type: string`、`required: true` 等重复类型声明。
+契约 YAML 使用 `${...}` 表示待映射值。字符串占位符加引号；数值、布尔值、数组和对象占位符不加引号。它们只是模板标记，不是最终输出值；映射完成后必须替换为对应 JSON 原生类型。模板不使用 `type: string`、`required: true` 等重复类型声明。
 
 ## Product 与 SKU
 
