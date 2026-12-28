@@ -105,6 +105,14 @@ func responsePayload(operation providerconfig.Operation, raw []byte, collection 
 		if err:=json.Unmarshal(raw,&decoded); err!=nil{return nil,err}
 		value,ok:=getPath(decoded,operation.ResponseCollectionPath); if !ok{return nil,fmt.Errorf("response collection path %q is missing",operation.ResponseCollectionPath)}
 		items,ok:=value.([]any); if !ok{return nil,errors.New("response collection path is not an array")}
+		result:=map[string]any{}
+		if len(operation.ResponseMapping)>0 {
+			root,err:=mapFields(decoded,operation.ResponseMapping); if err!=nil{return nil,err}
+			for target,defaultValue:=range operation.ResponseDefaults {
+				if _,exists:=getPath(root,target); !exists { if err:=setPath(root,target,defaultValue); err!=nil{return nil,err} }
+			}
+			result=root
+		}
 		mapped:=make([]any,0,len(items))
 		for _,item:=range items {
 			entry,err:=mapFields(item,operation.ResponseItemMapping); if err!=nil{return nil,err}
@@ -117,7 +125,8 @@ func responsePayload(operation providerconfig.Operation, raw []byte, collection 
 		}
 		collectionName:=operation.ResponseCollectionName
 		if collectionName=="" { collectionName="items" }
-		return json.Marshal(map[string]any{collectionName:mapped})
+		if err:=setPath(result,collectionName,mapped); err!=nil{return nil,err}
+		return json.Marshal(result)
 	}
 	if len(operation.ResponseMapping)==0 { return raw,nil }
 	var decoded any
