@@ -8,7 +8,21 @@ steps:
       parameters: "{{input.parameters?}}"
       offer: "{{input.offer}}"
 output:
-  id: "{{steps.submit.id}}"
-  provider_order_id: "{{steps.submit.provider_order_id}}"
-  status: "{{steps.submit.status}}"
-  resources: "{{steps.submit.resources}}"
+  data:
+    - 编号: example_purchase_result
+      类型: purchase_result
+      名称: 示例采购结果
+      字段定义:
+        - 编号: id
+          名称: 采购记录编号
+        - 编号: provider_order_id
+          名称: 供应商订单编号
+        - 编号: status
+          名称: 采购状态
+        - 编号: resources
+          名称: 已创建资源
+      数据:
+        - - "{{steps.submit.id}}"
+          - "{{steps.submit.provider_order_id}}"
+          - "{{steps.submit.status}}"
+          - "{{steps.submit.resources}}"
