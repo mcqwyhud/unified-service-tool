@@ -200,6 +200,7 @@ type Operation struct {
 	ResponseValueMappings map[string]map[string]string `yaml:"response_value_mappings,omitempty"`
 	ResponseUnixTimestampFields []string `yaml:"response_unix_timestamp_fields,omitempty"`
 	ResponseDefaults map[string]any `yaml:"response_defaults,omitempty"`
+	Output any `yaml:"output,omitempty"`
 	ResponseCollectionPath string `yaml:"response_collection_path,omitempty"`
 	ResponseCollectionName string `yaml:"response_collection_name,omitempty"`
 	ResponseItemMapping map[string]string `yaml:"response_item_mapping,omitempty"`
