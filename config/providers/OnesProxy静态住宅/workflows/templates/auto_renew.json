@@ -1,0 +1,4 @@
+{
+  "proxy_ids": "{{input.proxy_ids}}",
+  "auto_extend": "{{input.auto_extend}}"
+}
