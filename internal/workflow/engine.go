@@ -588,6 +588,9 @@ func expandForEachMatrix(dimensions map[string][]any) ([]any, error) {
 	return combinations, nil
 }
 
+// RenderOutput evaluates a YAML-declared final output expression against operation context.
+func RenderOutput(value any, root map[string]any) (any, error) { return render(value, root) }
+
 func render(value any, root map[string]any) (any, error) { return renderScoped(value, root, nil) }
 
 func renderScoped(value any, root map[string]any, scope map[string]any) (any, error) {
