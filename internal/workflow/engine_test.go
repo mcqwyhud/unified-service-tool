@@ -414,108 +414,41 @@ func TestExecuteJoinDoesNotOverwriteExistingTarget(t *testing.T) {
 }
 
 
-func TestSparseIndexOutputEncodingUsesConfiguredDimensionsDefaultsAndOverrides(t *testing.T) {
-	runner := &fakeRunner{
-		effects: map[string]string{"catalog": "read"},
-		results: map[string][]json.RawMessage{"catalog": {json.RawMessage(`{"records":[
-			{"region":"US","term":30,"id":"record-us","price":4.8,"currency":"USD"},
-			{"region":"JP","term":90,"id":"record-jp","price":8.8,"currency":"EUR"}
-		]}`)}},
-	}
-	definition := Definition{
-		Version: "1",
-		Steps: []Step{{ID: "catalog", Operation: "catalog"}},
-		Output: map[string]any{"result": map[string]any{"records": "{{steps.catalog.records}}"}},
-		OutputEncoding: &OutputEncoding{
-			Format: "sparse_index_rows",
-			SourcePath: "steps.catalog.records",
-			TargetPath: "result.records",
-			Dimensions: []OutputDimension{
-				{Name: "region", Path: "region"},
-				{Name: "term", Path: "term"},
+func TestGenericOutputExpressionsMapUniqueAndIndex(t *testing.T) {
+	runner := &fakeRunner{effects: map[string]string{"catalog":"read"}, results: map[string][]json.RawMessage{
+		"catalog": {json.RawMessage(`{"records":[{"region":"US","id":"a","price":4.8},{"region":"JP","id":"b","price":8.8},{"region":"US","id":"c","price":5.2}]}`)},
+	}}
+	unique := map[string]any{"$unique":map[string]any{"from":"{{steps.catalog.records}}","select":"region"}}
+	definition := Definition{Version:"1", Steps:[]Step{{ID:"catalog",Operation:"catalog"}}, Output:map[string]any{
+		"data":map[string]any{"$map":map[string]any{
+			"from":"{{steps.catalog.records}}","as":"record",
+			"value":[]any{
+				map[string]any{"$index":map[string]any{"values":unique,"value":"{{record.region}}"}},
+				"{{record.id}}","{{record.price}}",
 			},
-			Fields: []OutputField{
-				{Name: "id", Path: "id"},
-				{Name: "price", Path: "price"},
-				{Name: "currency", Path: "currency"},
-			},
-			Defaults: map[string]any{"currency": "USD"},
-			FieldDefinitions: map[string]FieldMetadata{
-				"region": {Label: "地区", Type: "string", Options: []FieldOption{{Value: "US", Label: "美国"}}},
-				"price": {Label: "价格", Type: "number"},
-			},
-		},
-		FieldMetadata: map[string]FieldMetadata{
-			"result.records.dimensions.region": {
-				Label: "地区", Type: "array",
-				Options: []FieldOption{{Value: "US", Label: "美国"}, {Value: "JP", Label: "日本"}},
-			},
-		},
-	}
-	result, err := Execute(context.Background(), definition, json.RawMessage(`{}`), runner, Options{})
-	if err != nil { t.Fatal(err) }
-	encoded, err := json.Marshal(result.Output)
-	if err != nil { t.Fatal(err) }
-	var output map[string]any
-	if err := json.Unmarshal(encoded, &output); err != nil { t.Fatal(err) }
-	catalog := output["result"].(map[string]any)["records"].(map[string]any)
-	if got := catalog["dimension_order"].([]any); len(got) != 2 || got[0] != "region" || got[1] != "term" {
-		t.Fatalf("unexpected dimension order: %#v", got)
-	}
-	definitions := catalog["field_definitions"].(map[string]any)
-	regionDefinition := definitions["region"].(map[string]any)
-	if regionDefinition["label"] != "地区" || regionDefinition["options"].([]any)[0].(map[string]any)["value"] != "US" {
-		t.Fatalf("field_definitions must retain explicit value/label options: %#v", regionDefinition)
-	}
-	rows := catalog["combinations"].([]any)
-	if len(rows) != 2 { t.Fatalf("expected two combinations, got %#v", rows) }
-	first := rows[0].([]any)
-	if first[0] != float64(0) || first[1] != float64(0) || first[2] != "record-us" || first[3] != float64(4.8) {
-		t.Fatalf("unexpected first combination row: %#v", first)
-	}
-	overrides := catalog["overrides"].([]any)
-	if len(overrides) != 1 { t.Fatalf("expected one default override, got %#v", overrides) }
-	override := overrides[0].([]any)
-	if override[0] != float64(1) || override[1] != "currency" || override[2] != "EUR" {
-		t.Fatalf("unexpected override: %#v", override)
-	}
-
-	options := regionDefinition["options"].([]any)
-	if len(options) != 1 || options[0].(map[string]any)["value"] != "US" || options[0].(map[string]any)["label"] != "美国" {
-		t.Fatalf("options must preserve explicit value and label: %#v", options)
-	}
+		}},
+		"regions":map[string]any{"$map":map[string]any{"from":unique,"as":"region","value":"{{region}}"}},
+	}}
+	result,err:=Execute(context.Background(),definition,json.RawMessage(`{}`),runner,Options{})
+	if err!=nil { t.Fatal(err) }
+	encoded,err:=json.Marshal(result.Output); if err!=nil { t.Fatal(err) }
+	var output map[string]any; if err:=json.Unmarshal(encoded,&output); err!=nil { t.Fatal(err) }
+	rows:=output["data"].([]any)
+	if len(rows)!=3 { t.Fatalf("expected three source rows, got %s",encoded) }
+	first:=rows[0].([]any); second:=rows[1].([]any); third:=rows[2].([]any)
+	if first[0]!=float64(0)||second[0]!=float64(1)||third[0]!=float64(0) { t.Fatalf("unexpected indexes: %#v",rows) }
+	regions:=output["regions"].([]any)
+	if len(regions)!=2||regions[0]!="US"||regions[1]!="JP" { t.Fatalf("unique must preserve first-seen order: %#v",regions) }
+	if first[2]!=float64(4.8) { t.Fatalf("native numeric value was not preserved: %#v",first) }
 }
 
-func TestSparseIndexOutputEncodingRejectsDuplicateCoordinates(t *testing.T) {
-	encoding := &OutputEncoding{
-		Format: "sparse_index_rows", SourcePath: "steps.read.records", TargetPath: "result.records",
-		Dimensions: []OutputDimension{{Name: "region", Path: "region"}},
-		Fields: []OutputField{{Name: "id", Path: "id"}},
-	}
-	records := []any{
-		map[string]any{"region": "US", "id": "a"},
-		map[string]any{"region": "US", "id": "b"},
-	}
-	if _, err := encodeSparseIndexRows(records, encoding); err == nil {
-		t.Fatal("expected duplicate dimension coordinates to fail")
-	}
+func TestGenericOutputExpressionsRejectMissingIndexAndInvalidMapSource(t *testing.T) {
+	root:=map[string]any{"steps":map[string]any{"items":[]any{map[string]any{"region":"US"}}}}
+	_,err:=render(map[string]any{"$index":map[string]any{"values":[]any{"US"},"value":"CA"}},root)
+	if err==nil { t.Fatal("expected missing index value to fail") }
+	_,err=render(map[string]any{"$map":map[string]any{"from":"{{steps.missing}}","as":"item","value":"{{item}}"}},root)
+	if err==nil { t.Fatal("expected invalid map source to fail") }
 }
-
-func TestValidateFieldMetadataRequiresExplicitUniqueOptions(t *testing.T) {
-	valid := map[string]FieldMetadata{
-		"records[].region": {Label: "地区", Type: "string", Options: []FieldOption{{Value: "US", Label: "美国"}}},
-	}
-	if err := ValidateFieldMetadata(valid); err != nil { t.Fatal(err) }
-	invalid := map[string]FieldMetadata{
-		"records[].region": {Label: "地区", Type: "string", Options: []FieldOption{{Value: "US", Label: "美国"}, {Value: "US", Label: "美国（重复）"}}},
-	}
-	if err := ValidateFieldMetadata(invalid); err == nil { t.Fatal("expected duplicate option values to fail") }
-	missingLabel := map[string]FieldMetadata{
-		"records[].region": {Label: "地区", Type: "string", Options: []FieldOption{{Value: "US"}}},
-	}
-	if err := ValidateFieldMetadata(missingLabel); err == nil { t.Fatal("expected option without label to fail") }
-}
-
 
 func TestExecuteCollectsInvariantRootFieldsSeparately(t *testing.T) {
 	runner := &fakeRunner{
