@@ -65,5 +65,16 @@
 ## 当前仓库映射示例
 
 - OnesProxy 动态住宅：代理类型、代理格式、流量、使用天数和采购成本。
-- OnesProxy 静态住宅：按地区聚合，代理格式、期限、带宽、UDP 组合成为 SKU；地区原始代码写入 region_code。
+- OnesProxy 静态住宅：代理格式、期限、带宽、UDP 组合成为 SKU；地区作为 SKU 的 region_code 数组规格选项，不参与 SKU ID。地区不同导致的采购价差异必须保留在 purchase_prices_by_region（地区原始值 → 采购价格）中，不能为了合并 SKU 丢弃或随意选取某个地区的价格。
 - Rainproxy：当前接入静态 Dedicated ISP IP 资源池，映射代理模式、资源池、ISP、国家、ASN、城市和可用天数。
+
+
+## 多值 SKU 规格聚合
+
+当某个可选规格需要提供多个选择值，但不应为每个选择值生成独立 SKU 时，使用组合工作流的通用变体选项聚合能力：
+
+- collect_variant_option_fields：将同一变体的多个原始选项值去重合并为数组。
+- collect_variant_option_value_fields：按选项原始值聚合与之对应的值，例如地区采购价映射。
+- 该规格不得同时放入 collect_variant_id_from；否则每个选项仍会生成独立 SKU。
+- SKU ID 只包含真正定义独立变体的维度；不得因选项数组中存在多个值而展开 SKU。
+- 所有原始选项值必须保留；展示标签和标准值只能通过明确的 field_metadata 映射生成。

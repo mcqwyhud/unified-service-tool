@@ -41,8 +41,9 @@ field_metadata:
         standard_value: true
   products[].skus[].specs.region_code:
     label: 地区
-    type: string
+    type: array
     placement: sku_spec
+    normalization: region
     values:
       newyork:
         label: 美国·纽约
@@ -142,7 +143,6 @@ steps:
       - attributes.region_code
     collect_variant_path: skus
     collect_variant_id_from:
-      - offer.attributes.region_code.value
       - item.proxy_format
       - item.days
       - item.bandwidth
@@ -152,12 +152,14 @@ steps:
       specs.duration_days: item.days
       specs.bandwidth_mbps: item.bandwidth
       specs.udp_status: item.udp_status
-      specs.region_code: offer.attributes.region_code.value
-      purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit
       price_role: offer.attributes.price_role
-      setup_fee: offer.attributes.setup_fee
+    collect_variant_option_fields:
+      specs.region_code: offer.attributes.region_code.value
+    collect_variant_option_value_fields:
+      purchase_prices_by_region: offer.attributes.purchase_price
+      setup_fees_by_region: offer.attributes.setup_fee
 output:
   # 本项目选择住宅 IP 输出契约；products 不是 UST Runtime 的全局强制根节点。
   products: "{{steps.discover_all_combinations}}"

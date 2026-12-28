@@ -50,6 +50,8 @@ type Step struct {
 	CollectVariantPath string `json:"collect_variant_path,omitempty" yaml:"collect_variant_path,omitempty"`
 	CollectVariantIDFrom []string `json:"collect_variant_id_from,omitempty" yaml:"collect_variant_id_from,omitempty"`
 	CollectVariantFields map[string]string `json:"collect_variant_fields,omitempty" yaml:"collect_variant_fields,omitempty"`
+	CollectVariantOptionFields map[string]string `json:"collect_variant_option_fields,omitempty" yaml:"collect_variant_option_fields,omitempty"`
+	CollectVariantOptionValueFields map[string]string `json:"collect_variant_option_value_fields,omitempty" yaml:"collect_variant_option_value_fields,omitempty"`
 	Input     map[string]any `json:"input,omitempty" yaml:"input,omitempty"`
 	When      *Condition     `json:"when,omitempty" yaml:"when,omitempty"`
 	Retry     *RetryPolicy   `json:"retry,omitempty" yaml:"retry,omitempty"`
@@ -215,7 +217,7 @@ func (d Definition) Validate() error {
                 }
             }
         }
-        if len(step.CollectGroupBy) > 0 || len(step.CollectGroupIDFrom) > 0 || step.CollectVariantPath != "" || len(step.CollectVariantIDFrom) > 0 || len(step.CollectVariantFields) > 0 || len(step.CollectGroupExcludeFields) > 0 {
+        if len(step.CollectGroupBy) > 0 || len(step.CollectGroupIDFrom) > 0 || step.CollectVariantPath != "" || len(step.CollectVariantIDFrom) > 0 || len(step.CollectVariantFields) > 0 || len(step.CollectVariantOptionFields) > 0 || len(step.CollectVariantOptionValueFields) > 0 || len(step.CollectGroupExcludeFields) > 0 {
             if step.Collect == "" || len(step.CollectGroupBy) == 0 || len(step.CollectGroupIDFrom) == 0 || step.CollectVariantPath == "" || len(step.CollectVariantIDFrom) == 0 || len(step.CollectVariantFields) == 0 {
                 return fmt.Errorf("step %s grouping requires collect, collect_group_by, collect_group_id_from, collect_variant_path, collect_variant_id_from, and collect_variant_fields", step.ID)
             }
@@ -229,6 +231,9 @@ func (d Definition) Validate() error {
             for target, source := range step.CollectVariantFields {
                 if !validContextPath(target) || !validContextPath(source) { return fmt.Errorf("step %s has an invalid collect_variant_fields mapping", step.ID) }
             }
+            if len(step.CollectVariantOptionValueFields) > 0 && len(step.CollectVariantOptionFields) == 0 { return fmt.Errorf("step %s collect_variant_option_value_fields requires collect_variant_option_fields", step.ID) }
+            for target, source := range step.CollectVariantOptionFields { if !validContextPath(target) || !validContextPath(source) { return fmt.Errorf("step %s has an invalid collect_variant_option_fields mapping", step.ID) } }
+            for target, source := range step.CollectVariantOptionValueFields { if !validContextPath(target) || !validContextPath(source) { return fmt.Errorf("step %s has an invalid collect_variant_option_value_fields mapping", step.ID) } }
             for _, path := range step.CollectGroupExcludeFields {
                 if !validContextPath(path) { return fmt.Errorf("step %s has an invalid collect_group_exclude_fields path", step.ID) }
             }
@@ -423,15 +428,21 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
                                 if !found { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_variant_fields source %q was not found", source)} }
                                 setObjectPath(variant, target, value)
                             }
+                            optionKey := ""
+                            for target, source := range step.CollectVariantOptionFields { value, found := lookup(offerRoot, source); if !found || value == nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_variant_option_fields source %q was not found", source)} }; if optionKey == "" { optionKey = fmt.Sprint(value) }; setObjectPath(variant, target, []any{value}) }
+                            for target, source := range step.CollectVariantOptionValueFields { value, found := lookup(offerRoot, source); if !found { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_variant_option_value_fields source %q was not found", source)} }; setObjectPath(variant, target, map[string]any{optionKey: value}) }
                             existing, _ := lookup(group, step.CollectVariantPath)
                             variants, _ := existing.([]any)
                             duplicate := false
                             for _, prior := range variants {
                                 priorMap, ok := prior.(map[string]any)
                                 if ok && fmt.Sprint(priorMap["id"]) == variant["id"] {
-                                    if !equalJSON(priorMap, variant) { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("conflicting duplicate variant %q in group %q", variant["id"], groupKey)} }
-                                    duplicate = true
-                                    break
+                                    priorBytes, _ := json.Marshal(priorMap); variantBytes, _ := json.Marshal(variant); pc := map[string]any{}; vc := map[string]any{}; _ = json.Unmarshal(priorBytes, &pc); _ = json.Unmarshal(variantBytes, &vc)
+                                    for target := range step.CollectVariantOptionFields { deleteObjectPath(pc, target); deleteObjectPath(vc, target) }; for target := range step.CollectVariantOptionValueFields { deleteObjectPath(pc, target); deleteObjectPath(vc, target) }
+                                    if !equalJSON(pc, vc) { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("conflicting duplicate variant %q in group %q", variant["id"], groupKey)} }
+                                    for target := range step.CollectVariantOptionFields { a, _ := lookup(priorMap, target); b, _ := lookup(variant, target); aa, _ := a.([]any); bb, _ := b.([]any); for _, candidate := range bb { found := false; for _, old := range aa { if equalJSON(old, candidate) { found = true; break } }; if !found { aa = append(aa, candidate) } }; setObjectPath(priorMap, target, aa) }
+                                    for target := range step.CollectVariantOptionValueFields { a, _ := lookup(priorMap, target); b, _ := lookup(variant, target); aa, _ := a.(map[string]any); bb, _ := b.(map[string]any); if aa == nil { aa = map[string]any{} }; for key, value := range bb { if old, exists := aa[key]; exists && !equalJSON(old, value) { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("conflicting option value %q for variant %q", key, variant["id"])} }; aa[key] = value }; setObjectPath(priorMap, target, aa) }
+                                    duplicate = true; break
                                 }
                             }
                             if !duplicate { variants = append(variants, variant) }
