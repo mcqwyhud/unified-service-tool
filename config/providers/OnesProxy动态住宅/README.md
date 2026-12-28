@@ -12,7 +12,7 @@
 
 ## 已配置工作流
 
-- `discover`：POST `/v1/openApi/openApiDynamicGetVersionPrice`，读取动态住宅流量套餐价格；`gigabyte` 是数字筛选值。UST 最终以 `products` 输出商品，套餐流量、期限、采购报价和装机费进入 SKU。
+- `discover`：POST `/v1/openApi/openApiDynamicGetVersionPrice`，读取动态住宅流量套餐价格；`gigabyte` 是数字筛选值。UST 最终按住宅 IP 统一契约输出 `catalog → data` 稀疏索引；套餐流量、期限、采购报价和装机费按真实组合编码。
 - `area_list`：POST `/v1/openApi/openApiDynamicGetResidentialAreaList`，按国家/州读取可用城市。每个城市使用 city_code 作为目录项 ID，避免同一国家多城市时 ID 重复。
 - `balance`：GET `/v1/openApi/user/balance`，查询账户余额。
 - `account_get` / `resource_get`：POST `/v1/openApi/openApiDynamicGetIPDetailInfo`，按代理 ID 查询资源详情。

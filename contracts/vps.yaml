@@ -47,7 +47,7 @@ contract:
                   billing_period: {type: string, meaning: 该 SKU 的计费周期，例如 hour/month/year}
               purchase_price: {type: number, meaning: 供应商采购成本}
               purchase_currency: {type: string, meaning: ISO 4217 币种代码}
-              purchase_unit: {type: string, meaning: 价格计量单位，例如 instance/hour 或 instance/month}
+              purchase_unit: {type: string, meaning: 计费价格单位，例如 hour、month 或 year}
   billing:
     rule: 每个 SKU 表示一个可独立采购的规格与计费组合。
     multiple_modes: 同一套餐有多种计费模式时，输出多个 SKU；SKU ID 必须区分计费模式。
@@ -87,4 +87,4 @@ contract:
               billing_period: month
             purchase_price: 24.5
             purchase_currency: USD
-            purchase_unit: instance/month
+            purchase_unit: month

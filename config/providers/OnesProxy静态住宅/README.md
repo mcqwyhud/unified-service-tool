@@ -19,7 +19,7 @@
 
 | UST operation | 官方 API | 用途 |
 |---|---|---|
-| discover | 组合工作流：通过 `for_each_matrix` 声明维度，自动调用最多 16 次 POST `/v1/openApi/openApiStaticGetVersionPrice`（2 种代理格式 × 4 种期限 × 2 种 UDP 状态） | 遍历 2 种代理格式 × 4 种期限，汇总地区报价并按本项目住宅 IP 输出契约输出 Product/SKU/Specs 结构 |
+| discover | 组合工作流：通过 `for_each_matrix` 声明维度，自动调用最多 16 次 POST `/v1/openApi/openApiStaticGetVersionPrice`（2 种代理格式 × 4 种期限 × 2 种 UDP 状态） | 遍历 2 种代理格式 × 4 种期限，汇总地区报价并按住宅 IP 统一契约输出 `catalog → data` 稀疏索引结构 |
 | bandwidth_list | POST `/v1/openApi/openApiStaticGetBandwidths` | 带宽标签目录 |
 | label_list | POST `/v1/openApi/openApiStaticGetLabels` | 业务标签目录 |
 | balance | GET `/v1/openApi/user/balance` | 查询账户余额 |
@@ -33,15 +33,15 @@
 
 官方价格目录接口要求 `proxy_type`、`proxy_format` 和 `days`，一次响应只返回当前请求条件下的地区及价格；`udp_status` 可选，不传默认关闭。因此完整覆盖两种代理格式、四种期限和两种 UDP 状态仍需最多 16 次价格请求。UST 的 `for_each_matrix` 只负责自动展开维度，避免手写 16 组参数，不会虚构跨条件价格，也不会把供应商 API 必需的请求压缩成一次。
 
-总控保存的是标准化 `products` 目录快照；重复的原始响应不再另存一份。后续导入使用快照中的供应商采购成本，平台销售价格由管理员独立设置。
+总控保存的是符合住宅 IP 统一契约的 `catalog` 目录快照；重复的原始响应不再另存一份。后续导入使用快照中的供应商采购成本，平台销售价格由管理员独立设置。
 
 ## 重要字段语义
 
-- discover 的 `data.results[].country_code` 在静态住宅价格接口中实际是供应商地区标识，例如 `newyork`、`losangeles`，并非 ISO 3166-1 alpha-2 国家代码。UST 将其保留为 `region_code`，不能写入 `country_code`；完整组合工作流将地区代码作为唯一地区 SKU 规格，即使该地区当前只有一个值也保留在 SKU。地区代码始终保留供应商原始值；中文名称只通过 field_metadata 的 values 映射展示，不另建 region_name 规格或重复字段。
+- discover 的 `data.results[].country_code` 在静态住宅价格接口中实际是供应商地区标识，例如 `newyork`、`losangeles`，并非 ISO 3166-1 alpha-2 国家代码。UST 将其保留为 `region_code`，不能写入 `country_code`；完整组合工作流将地区代码作为唯一地区 SKU 规格，即使该地区当前只有一个值也保留在 SKU。地区代码始终保留供应商原始值；中文名称只通过 field_definitions 的 options.label 展示，不另建 region_name 维度或重复字段。
 - 因此，转换为总控 SKU 时必须保留 region_code；如果没有独立 ISO 国家代码，countryCode 保持待补充，SKU 不得自动启用。
 - `per_proxy_price` 是单 IP 价格，官方说明在启用 UDP 时该价格已包含 UDP 费用；不要再次叠加 UDP 价格。
 - 价格接口支持 30、90、180、360 天；带宽和业务标签是可选筛选条件；UDP 默认关闭，可通过 `udp_status=0/1` 分别查询关闭/开启状态。开启 UDP 时 `per_proxy_price` 已包含 UDP 费用，不得重复加价。
-- `discover` 通过 UST 组合工作流自动执行两种代理格式、四种期限与两种 UDP 状态的 16 种组合，所有组合的原始 `offers` 仅在组合工作流内部平铺收集，最终按本项目住宅 IP 输出契约组织为 `products`（Product）和 `skus`（SKU），规格放在 `specs`；每条 offer 都补充 `attributes.proxy_format` 和 `attributes.term_days`，并使用“代理格式:天数:带宽:UDP状态:地区标识”生成唯一 SKU `id`，避免不同期限或格式的同一地区互相覆盖。
+- `discover` 通过 UST 组合工作流自动执行两种代理格式、四种期限与两种 UDP 状态的 16 种组合，所有组合的原始 `offers` 仅在组合工作流内部平铺收集，最终按住宅 IP 统一契约编码为 `catalog.data` 中的真实稀疏组合；每条 offer 都保留代理格式、期限、带宽、UDP 状态和地区等真实维度，并使用“地区:代理格式:天数:带宽:UDP状态”确定唯一组合坐标及稳定记录 ID，避免不同期限或格式的同一地区互相覆盖。
 - 新购请求使用 `buy_data: [{country_code, count}]`，其中 country_code 使用供应商 discover 返回的地区标识；`auto_extend` 为 1 或 -1。
 - list 响应中的资源字段包括 proxy_id、host、port、username、password、protocols、proxy_status、country_code 和 expired_at_unix。
 

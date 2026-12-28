@@ -112,8 +112,8 @@ steps:
       specs.storage_unit: offer.attributes.storage.unit
       specs.storage_type: offer.attributes.storage_tier.value
       specs.region_code: offer.attributes.region.value
-      purchase_price: offer.attributes.purchase_price
-      purchase_currency: offer.attributes.purchase_currency
-      purchase_unit: offer.attributes.purchase_unit
+      purchase_price: offer.attributes.purchase_price.value
+      purchase_currency: offer.attributes.purchase_currency.value
+      purchase_unit: offer.attributes.purchase_unit.value
 output:
   products: "{{steps.discover_plans}}"

@@ -1,7 +1,7 @@
 version: "1"
 input_schema:
   type: object
-  title: 动态住宅商品目录发现
+  title: 动态住宅目录发现
   properties:
     parameters:
       type: object
@@ -11,26 +11,9 @@ input_schema:
           type: integer
           title: 流量 GiB
           minimum: 1
-          description: 可选的流量筛选值；留空时按供应商默认目录查询。
+          description: 可选流量筛选值；留空时按供应商默认目录查询。
       additionalProperties: false
   additionalProperties: false
-field_metadata:
-  products[].skus[].specs.proxy_format:
-    label: 代理格式
-    type: string
-    options:
-      - value: DynamicResidentialF
-        label: 动态住宅代理
-        standard_value: dynamic_residential
-  products[].skus[].specs.traffic_gib:
-    label: 流量
-    type: number
-    unit: GiB
-  products[].skus[].specs.duration_days:
-    label: 使用期限
-    type: integer
-    unit: 天
-
 steps:
   - id: discover_packages
     operation: discover
@@ -39,31 +22,67 @@ steps:
     input:
       parameters: "{{input.parameters}}"
     collect: offers
-    collect_group_by:
-      - offer.id
-    collect_group_id_from:
-      - offer.id
-    collect_group_exclude_fields:
-      - attributes.traffic_gib
-      - attributes.duration_days
-      - attributes.purchase_price
-      - attributes.setup_fee
-      - attributes.purchase_currency
-      - attributes.purchase_unit
-      - attributes.price_role
-    collect_variant_path: skus
-    collect_variant_id_from:
-      - offer.id
+    collect_item_id_from:
+      - offer.product_id
+      - offer.attributes.proxy_format.value
       - offer.attributes.traffic_gib.value
       - offer.attributes.duration_days.value
-    collect_variant_fields:
-      specs.proxy_format: offer.attributes.proxy_format.value
-      specs.traffic_gib: offer.attributes.traffic_gib.value
-      specs.duration_days: offer.attributes.duration_days.value
-      purchase_price: offer.attributes.purchase_price
-      setup_fee: offer.attributes.setup_fee
-      purchase_currency: offer.attributes.purchase_currency
-      purchase_unit: offer.attributes.purchase_unit
-      price_role: offer.attributes.price_role
 output:
-  products: "{{steps.discover_packages}}"
+  catalog:
+    id: residential_ip
+    name: 动态住宅代理
+    data: {}
+
+output_encoding:
+  format: sparse_index_rows
+  source_path: steps.discover_packages
+  target_path: catalog.data
+  field_definitions:
+    proxy_mode:
+      label: 代理类型
+      type: string
+      options:
+        - value: dynamic
+          label: 动态住宅
+          standard_value: dynamic
+    proxy_format:
+      label: 代理格式
+      type: string
+      options:
+        - value: DynamicResidentialF
+          label: 动态住宅代理
+          standard_value: dynamic_residential
+    traffic_gib:
+      label: 流量
+      type: number
+      unit: GiB
+    duration_days:
+      label: 使用期限
+      type: integer
+      unit: 天
+    purchase_price:
+      label: 采购价格
+      type: number
+    setup_fee:
+      label: 安装费
+      type: number
+  dimensions:
+    - name: proxy_mode
+      path: attributes.proxy_mode.value
+    - name: proxy_format
+      path: attributes.proxy_format.value
+    - name: traffic_gib
+      path: attributes.traffic_gib.value
+    - name: duration_days
+      path: attributes.duration_days.value
+  fields:
+    - name: id
+      path: id
+    - name: purchase_price
+      path: attributes.purchase_price.value
+    - name: setup_fee
+      path: attributes.setup_fee.value
+  defaults:
+    purchase_currency: USD
+    purchase_unit: package
+    price_role: supplier_purchase_cost

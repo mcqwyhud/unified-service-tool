@@ -104,8 +104,8 @@ steps:
       specs.traffic_value: offer.attributes.bandwidth.value
       specs.traffic_unit: offer.attributes.bandwidth.unit
       specs.available_region_codes: offer.attributes.region.value
-      purchase_price: offer.attributes.purchase_price
-      purchase_currency: offer.attributes.purchase_currency
-      purchase_unit: offer.attributes.purchase_unit
+      purchase_price: offer.attributes.purchase_price.value
+      purchase_currency: offer.attributes.purchase_currency.value
+      purchase_unit: offer.attributes.purchase_unit.value
 output:
   products: "{{steps.discover_plans}}"

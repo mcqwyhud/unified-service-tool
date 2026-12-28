@@ -40,6 +40,13 @@ output_encoding:
   source_path: steps.discover_all_combinations
   target_path: catalog.data
   field_definitions:
+    proxy_mode:
+      label: 代理类型
+      type: string
+      options:
+        - value: static
+          label: 静态住宅
+          standard_value: static
     proxy_format:
       label: 代理格式
       type: string
@@ -199,6 +206,8 @@ output_encoding:
   dimensions:
     - name: region_code
       path: attributes.region_code.value
+    - name: proxy_mode
+      path: attributes.proxy_mode.value
     - name: proxy_format
       path: attributes.proxy_format.value
     - name: duration_days

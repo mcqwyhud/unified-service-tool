@@ -37,7 +37,7 @@
           },
           "purchase_price": 24.5,
           "purchase_currency": "USD",
-          "purchase_unit": "instance/month"
+          "purchase_unit": "month"
         }
       ]
     }
@@ -59,7 +59,7 @@
 | SKU.specs | object | 必需 | VPS 规格对象 |
 | SKU.purchase_price | number | 可选 | 供应商采购成本 |
 | SKU.purchase_currency | string | 有价格时必需 | ISO 4217 币种代码 |
-| SKU.purchase_unit | string | 有价格时必需 | 例如 instance/hour、instance/month |
+| SKU.purchase_unit | string | 有价格时必需 | 例如 hour、month、year |
 
 ## Specs 字段
 

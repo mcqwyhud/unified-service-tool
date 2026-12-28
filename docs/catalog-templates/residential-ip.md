@@ -56,7 +56,7 @@ catalog
 | traffic_gib | number | 流量，GiB |
 | bandwidth_mbps | number | 带宽，Mbps |
 | ip_count | integer | IP 数量 |
-| udp_status | boolean | 是否支持 UDP |
+| udp_status | integer | 供应商原始 UDP 状态，通常为 0/1；可通过 standard_value 表达 boolean |
 | session_type | string | 会话模式 |
 | protocols | array[string] | 支持的协议 |
 | is_allowed_direct | boolean | 是否允许直连 |

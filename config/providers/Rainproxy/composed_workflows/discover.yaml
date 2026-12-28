@@ -1,41 +1,9 @@
 version: "1"
 input_schema:
   type: object
-  title: Rainproxy 静态 ISP 商品目录发现
+  title: Rainproxy 静态 ISP 目录发现
   properties: {}
   additionalProperties: false
-field_metadata:
-  products[].skus[].specs.duration_days:
-    label: 使用期限
-    type: integer
-    unit: 天
-  products[].skus[].specs.country_name:
-    label: 国家或地区
-    type: string
-    normalization: region
-    options:
-      - value: United States
-        label: 美国
-        standard_value: US
-      - value: Germany
-        label: 德国
-        standard_value: DE
-      - value: Japan
-        label: 日本
-        standard_value: JP
-      - value: United Kingdom
-        label: 英国
-        standard_value: GB
-  products[].skus[].specs.cities:
-    label: 城市
-    type: array
-  products[].skus[].specs.isp:
-    label: ISP
-    type: string
-  products[].skus[].specs.asn:
-    label: ASN
-    type: string
-
 steps:
   - id: discover_all_terms
     operation: discover
@@ -51,26 +19,83 @@ steps:
       currency: currency
       prices: prices
       volume_discounts: volume_discounts
-    collect_group_by:
+    collect_item_id_from:
       - offer.id
-    collect_group_id_from:
-      - offer.id
-    collect_group_exclude_fields:
-      - attributes.duration_days
-      - attributes.country_name
-      - attributes.cities
-      - attributes.isp
-      - attributes.asn
-    collect_variant_path: skus
-    collect_variant_id_from:
-      - offer.attributes.country_name.value
       - item.days
-    collect_variant_fields:
-      specs.duration_days: item.days
-      specs.country_name: offer.attributes.country_name.value
-      specs.cities: offer.attributes.cities.value
-      specs.isp: offer.attributes.isp.value
-      specs.asn: offer.attributes.asn.value
 output:
-  products: "{{steps.discover_all_terms.items}}"
-  pricing: "{{steps.discover_all_terms.root_fields}}"
+  catalog:
+    id: residential_ip
+    name: Rainproxy Dedicated ISP
+    data: {}
+    pricing: "{{steps.discover_all_terms.root_fields}}"
+
+output_encoding:
+  format: sparse_index_rows
+  source_path: steps.discover_all_terms.items
+  target_path: catalog.data
+  field_definitions:
+    proxy_mode:
+      label: 代理类型
+      type: string
+      options:
+        - value: static
+          label: 静态住宅
+          standard_value: static
+    resource_pool:
+      label: 资源池
+      type: string
+    duration_days:
+      label: 使用期限
+      type: integer
+      unit: 天
+    country_name:
+      label: 国家或地区
+      type: string
+      normalization: region
+      options:
+        - value: United States
+          label: 美国
+          standard_value: US
+        - value: Germany
+          label: 德国
+          standard_value: DE
+        - value: Japan
+          label: 日本
+          standard_value: JP
+        - value: United Kingdom
+          label: 英国
+          standard_value: GB
+    cities:
+      label: 城市
+      type: array
+    isp:
+      label: ISP
+      type: string
+    asn:
+      label: ASN
+      type: string
+  dimensions:
+    - name: proxy_mode
+      path: attributes.proxy_mode.value
+    - name: resource_pool
+      path: attributes.resource_pool.value
+    - name: duration_days
+      path: attributes.duration_days.value
+  fields:
+    - name: id
+      path: id
+    - name: available
+      path: available
+    - name: country_name
+      path: attributes.country_name.value
+    - name: cities
+      path: attributes.cities.value
+    - name: isp
+      path: attributes.isp.value
+    - name: asn
+      path: attributes.asn.value
+  defaults:
+    country_name: null
+    cities: null
+    isp: null
+    asn: null
