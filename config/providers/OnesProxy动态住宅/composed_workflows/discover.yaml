@@ -86,3 +86,4 @@ output_encoding:
     purchase_currency: USD
     purchase_unit: package
     price_role: supplier_purchase_cost
+    setup_fee: null

@@ -233,4 +233,4 @@ output_encoding:
     purchase_currency: USD
     purchase_unit: per_proxy_per_selected_term
     price_role: supplier_purchase_cost
-    setup_fee: 0
+    setup_fee: null

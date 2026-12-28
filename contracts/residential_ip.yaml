@@ -13,6 +13,7 @@ contract:
     fields:
       id: {type: string, const: residential_ip}
       name: {type: string, meaning: 供应商资源目录名称}
+      pricing: {type: object, required: false, meaning: 供应商返回的共享价格矩阵及数量折扣；无法可靠关联到单条组合时保留原始结构}
       data:
         type: object
         encoding: sparse_index_rows
@@ -37,9 +38,11 @@ contract:
       ip_count: {type: integer, unit: IP}
       udp_status: {type: integer, values: [0, 1], meaning: 供应商原始 UDP 状态；field_definitions 可提供 boolean standard_value}
       session_type: {type: string, meaning: 会话模式原始值}
+      resource_pool: {type: string, meaning: 供应商资源池标识；可作为区分不同 ISP 池或资源池的维度}
   combination_fields:
     allowed_fields:
       id: {type: string, meaning: 稳定组合 ID}
+      available: {type: boolean, required: false, meaning: 供应商明确返回的可购买/库存状态；未提供时保持未知}
       country_name: {type: string, meaning: 国家或地区展示名称}
       city_name: {type: string}
       cities: {type: array, items: string}

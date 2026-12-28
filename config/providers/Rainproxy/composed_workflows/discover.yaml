@@ -95,6 +95,7 @@ output_encoding:
     - name: asn
       path: attributes.asn.value
   defaults:
+    available: null
     country_name: null
     cities: null
     isp: null

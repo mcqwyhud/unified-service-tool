@@ -20,7 +20,7 @@ catalog
     └── field_definitions (可选)
 ```
 
-所有住宅 IP 供应商最终都必须输出相同的 `catalog → data` 稀疏索引结构。不再允许某家供应商最终输出 Product/SKU、另一家输出稀疏索引、第三家输出普通记录数组。
+所有住宅 IP 供应商最终都必须输出相同的 `catalog → data` 稀疏索引结构。若供应商提供无法可靠拆分到单条组合的共享价格矩阵，可将原始结构保留在可选的 `catalog.pricing`，不得自行分摊或推算。不再允许某家供应商最终输出 Product/SKU、另一家输出稀疏索引、第三家输出普通记录数组。
 
 此契约是使用者和 AI 的参考规范，不由 UST Runtime 加载或强制校验。供应商 YAML 通过现有可选 `output_encoding.format: sparse_index_rows` 能力组织数据。
 
@@ -62,13 +62,14 @@ catalog
 | session_type | string | 会话模式 |
 | protocols | array[string] | 支持的协议 |
 | is_allowed_direct | boolean | 是否允许直连 |
+| available | boolean | 供应商明确返回的可购买/库存状态 |
 | purchase_price | number | 供应商采购成本 |
 | purchase_currency | string | ISO 4217 币种 |
 | purchase_unit | string | 真实计价单位 |
 | price_role | string | 固定为 supplier_purchase_cost |
 | setup_fee | number | 独立的一次性安装费 |
 
-其中 `proxy_mode`、`proxy_format`、地区、期限、流量、带宽、IP 数量、UDP 状态等可以根据真实数据成为维度；ISP、ASN、城市、报价等也可以作为组合字段。维度与组合字段的选择由契约字段语义和实际数据决定，不能丢失影响采购或报价的差异。
+其中 `proxy_mode`、`proxy_format`、地区、资源池、期限、流量、带宽、IP 数量、UDP 状态等可以根据真实数据成为维度；ISP、ASN、城市、报价等也可以作为组合字段。维度与组合字段的选择由契约字段语义和实际数据决定，不能丢失影响采购或报价的差异。
 
 ## 必须遵守的规则
 
@@ -80,7 +81,8 @@ catalog
 6. 流量、带宽、期限、IP 数量分别表达，不能互相替代。
 7. 未知枚举保留原始值；标准值只能在有明确映射依据时提供。
 8. 采购成本、币种和计价单位必须来自真实报价；未知价格不能填 0。
-9. 不同供应商缺少可选字段时统一省略。
+9. 不同供应商缺少可选字段时统一省略；若只有部分组合缺失，可使用 `defaults: {field: null}` 与 `overrides` 保留已知值。
+10. `available` 只能来自供应商明确返回的库存/可购买状态；未知时保持 null 或省略，不能推断。
 
 ## 迁移目标
 
