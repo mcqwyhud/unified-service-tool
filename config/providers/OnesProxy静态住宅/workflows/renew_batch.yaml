@@ -20,3 +20,31 @@ success_response:
   path: code
   equals: "200"
 max_response_bytes: 4194304
+output:
+  data:
+    - 编号: static_proxy_batch_renewal
+      类型: operation_result
+      名称: 静态住宅代理批量续费结果
+      字段定义:
+        - 编号: id
+          名称: 续费订单编号
+        - 编号: provider_order_id
+          名称: 供应商订单编号
+        - 编号: amount
+          名称: 订单金额
+        - 编号: total_count
+          名称: 续费总数
+        - 编号: success_count
+          名称: 成功数量
+        - 编号: fail_count
+          名称: 失败数量
+        - 编号: results
+          名称: 单项续费结果
+      数据:
+        - - "{{response.id}}"
+          - "{{response.provider_order_id}}"
+          - "{{response.amount}}"
+          - "{{response.total_count}}"
+          - "{{response.success_count}}"
+          - "{{response.fail_count}}"
+          - "{{response.results}}"
