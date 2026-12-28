@@ -53,17 +53,5 @@ response_item_defaults:
   attributes.family.type: string
   attributes.region.label: 地域
   attributes.region.type: string
-field_metadata:
-  offers[].attributes.cpu:
-    label: CPU 核心
-    type: number
-    unit: 核
-  offers[].attributes.memory:
-    label: 内存
-    type: number
-    unit: GiB
-  offers[].attributes.family:
-    label: 实例规格族
-    type: string
 auth_profile: main
 max_response_bytes: 4194304
