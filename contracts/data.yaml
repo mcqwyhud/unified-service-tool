@@ -1,0 +1,202 @@
+# UST 通用数据输出契约（Universal Data Contract）
+# 本文件是供使用者和 AI 阅读的统一输出结构示例，不由 UST Runtime 加载、解析或强制校验。
+# 以下均为虚拟示例数据；接入供应商时，必须替换为 API 实际返回且语义已确认的数据。
+# YAML 用于描述契约；UST 工作流最终输出 JSON，并保留字符串、数字、布尔值、数组、对象等原生类型。
+
+data:
+  # 每个列表项代表一种数据集合。编号在本次输出中应稳定且唯一；类型是开放分类标记，不是 Go 枚举。
+  # 属性、规格和字段均由使用者定义；UST 核心不预设业务字段。
+
+  # 示例一：住宅代理目录
+  - 编号: residential_ip
+    类型: residential_proxy
+    名称: 住宅代理
+
+    # 属性定义与属性值按位置对应；属性通常描述整个数据集合共享的特征。
+    属性定义:
+      - 编号: protocol
+        名称: 代理协议
+      - 编号: authentication
+        名称: 认证方式
+      - 编号: supports_udp
+        名称: 是否支持 UDP
+    属性值:
+      - [http, username_password, true]
+
+    # 规格定义顺序就是每条数据行中维度索引的顺序。
+    规格定义:
+      - 编号: region
+        名称: 地区
+        选项:
+          - 值: US
+            名称: 美国
+          - 值: GB
+            名称: 英国
+          - 值: DE
+            名称: 德国
+
+      - 编号: proxy_mode
+        名称: 代理模式
+        选项:
+          - 值: rotating
+            名称: 动态
+          - 值: sticky
+            名称: 静态
+
+      - 编号: duration
+        名称: 购买时长
+        选项:
+          - 值: 7
+            名称: 7 天
+          - 值: 30
+            名称: 30 天
+          - 值: 90
+            名称: 90 天
+
+    # 数据行先放规格维度索引，再按字段定义顺序放字段值。
+    字段定义:
+      - 编号: id
+        名称: 供应商规格编号
+      - 编号: purchase_price
+        名称: 采购价格
+      - 编号: purchase_currency
+        名称: 采购币种
+      - 编号: purchase_unit
+        名称: 采购计价单位
+      - 编号: available
+        名称: 是否可用
+
+    # 只记录供应商真实存在的组合，不根据选项生成笛卡尔积。
+    数据:
+      - [0, 0, 0, us_rotating_7, 5, USD, per_proxy, true]
+      - [0, 1, 1, us_sticky_30, 12, USD, per_proxy, true]
+      - [1, 0, 1, gb_rotating_30, 8, USD, per_proxy, true]
+
+  # 示例二：VPS 目录
+  - 编号: vps
+    类型: compute
+    名称: VPS
+
+    属性定义:
+      - 编号: virtualization
+        名称: 虚拟化技术
+      - 编号: architecture
+        名称: CPU 架构
+    属性值:
+      - [KVM, x86_64]
+
+    规格定义:
+      - 编号: region
+        名称: 地区
+        选项:
+          - 值: US
+            名称: 美国
+          - 值: DE
+            名称: 德国
+
+      - 编号: billing_period
+        名称: 计费周期
+        选项:
+          - 值: monthly
+            名称: 月付
+          - 值: yearly
+            名称: 年付
+
+    字段定义:
+      - 编号: id
+        名称: 供应商规格编号
+      - 编号: cpu_cores
+        名称: CPU 核心数
+      - 编号: memory
+        名称: 内存
+      - 编号: memory_unit
+        名称: 内存单位
+      - 编号: storage
+        名称: 存储容量
+      - 编号: storage_unit
+        名称: 存储单位
+      - 编号: purchase_price
+        名称: 采购价格
+      - 编号: purchase_currency
+        名称: 采购币种
+
+    数据:
+      - [0, 0, us_basic_monthly, 2, 4, GB, 50, GB, 8, USD]
+      - [1, 1, de_basic_yearly, 4, 8, GB, 100, GB, 80, USD]
+
+  # 示例三：域名对象。没有规格维度时，数据行直接按字段定义排列。
+  - 编号: domains
+    类型: domain_record
+    名称: 域名记录
+
+    字段定义:
+      - 编号: id
+        名称: 域名记录编号
+      - 编号: domain_name
+        名称: 完整域名
+      - 编号: tld
+        名称: 域名后缀
+      - 编号: available
+        名称: 是否可注册
+      - 编号: status
+        名称: 域名状态
+      - 编号: dnssec
+        名称: 是否启用 DNSSEC
+      - 编号: nameservers
+        名称: DNS 服务器
+
+    数据:
+      - [domain_001, example.test, test, true, available, false, [ns1.example.test, ns2.example.test]]
+      - [domain_002, sample.test, test, false, registered, true, [ns1.sample.test, ns2.sample.test]]
+
+  # 示例四：支付交易。交易不是商品 SKU，也不需要规格定义。
+  - 编号: payments
+    类型: payment_transaction
+    名称: 支付交易
+
+    字段定义:
+      - 编号: transaction_id
+        名称: 交易编号
+      - 编号: amount
+        名称: 交易金额
+      - 编号: currency
+        名称: 币种
+      - 编号: status
+        名称: 交易状态
+
+    数据:
+      - [tx_001, 100, USD, completed]
+      - [tx_002, 200, EUR, pending]
+
+  # 示例五：爬虫任务。字段可以按业务需要自由定义。
+  - 编号: crawler_tasks
+    类型: crawler_task
+    名称: 爬虫任务
+
+    字段定义:
+      - 编号: task_id
+        名称: 任务编号
+      - 编号: target_url
+        名称: 目标 URL
+      - 编号: status
+        名称: 任务状态
+      - 编号: result_count
+        名称: 结果数量
+
+    数据:
+      - [task_001, https://example.test, completed, 120]
+      - [task_002, https://sample.test, running, 0]
+
+# 结构规则：
+# 1. data 是唯一统一输出入口；每项表示一个独立的数据集合。
+# 2. 编号、类型、名称描述数据集合；类型值开放，不在 Go 代码中枚举。
+# 3. 属性定义与属性值按顺序对应。属性值通常是集合级共享属性；随记录变化的值应放入字段定义和数据行。
+# 4. 规格定义是可选的；其顺序决定数据行开头维度索引的顺序。选项的值保留原生类型，名称用于展示。
+# 5. 字段定义声明维度索引之后的数据列顺序；字段编号在当前数据集合内唯一。
+# 6. 有规格定义时，每条数据行先写每个维度的选项索引，再依次写字段定义对应的值；没有规格定义时，数据行只写字段值。
+# 7. 数据行统一使用数组，不混用对象记录。字段值本身可以是字符串、数字、布尔值、数组、对象或 null。
+# 8. null 仅表示该位置的值缺失或未知，不得用 0、空字符串或虚构值代替未知数据。
+# 9. 数据行只保存真实存在的记录/组合；禁止根据维度选项自动生成笛卡尔积。
+# 10. 影响记录身份或实际报价的差异必须能在维度或字段值中表达，不得因压缩而丢失。
+# 11. 没有属性或规格定义时直接省略对应结构；没有查询结果时数据使用空数组。
+# 12. 所有示例值均为虚拟数据，不能直接作为供应商真实数据使用。
