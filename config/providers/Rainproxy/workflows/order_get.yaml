@@ -59,12 +59,27 @@ output:
       数据:
         - - "{{response.id}}"
           - "{{response.status}}"
-          - "{{response.category}}"
-          - "{{response.country}}"
-          - "{{response.city}}"
+          - $get:
+              from: "{{response}}"
+              path: category
+              default: null
+          - $get:
+              from: "{{response}}"
+              path: country
+              default: null
+          - $get:
+              from: "{{response}}"
+              path: city
+              default: null
           - "{{response.quantity}}"
           - "{{response.price_per_ip}}"
           - "{{response.charged}}"
-          - "{{response.plan_ids}}"
+          - $get:
+              from: "{{response}}"
+              path: plan_ids
+              default: null
           - "{{response.created_at}}"
-          - "{{response.failed_reason}}"
+          - $get:
+              from: "{{response}}"
+              path: failed_reason
+              default: null
