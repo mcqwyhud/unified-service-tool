@@ -1,41 +1,31 @@
-# 阿里云 ECS 配置
+# 阿里云 ECS
 
-ECS 规格目录发现输出遵循 [VPS 统一输出契约](../../../docs/catalog-templates/vps.md)。
-此目录通过阿里云 ECS 官方 RPC API 配置接入，不包含阿里云专属业务代码。
+本供应商所有工作流最终输出均使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../contracts/data.yaml)。ECS 规格、实例资源及操作结果均由 YAML 组织。
+
+## 官方文档
+
+- [DescribeInstanceTypes](https://www.alibabacloud.com/help/en/ecs/developer-reference/api-ecs-2014-05-26-describeinstancetypes)
+- [RunInstances](https://www.alibabacloud.com/help/en/ecs/developer-reference/api-ecs-2014-05-26-runinstances)
+- [DescribeInstanceAttribute](https://www.alibabacloud.com/help/en/ecs/developer-reference/api-ecs-2014-05-26-describeinstanceattribute)
+- [DeleteInstance](https://www.alibabacloud.com/help/en/ecs/developer-reference/api-ecs-2014-05-26-deleteinstance)
 
 ## 已配置操作
 
-- `discover`：按 `input.requirements.region` 发现 ECS 实例规格，最终通过组合工作流按 VPS 契约输出标准 `products`，规格字段为 `cpu_cores`、`memory_value/memory_unit`、`instance_family` 和 `region_code`；使用 NextToken/MaxResults 自动分页（每页 100 条，最多 100 页/10000 条，累计响应不超过 32 MiB）；当前接口未返回采购价格。该 API 只查询规格信息，不代表指定地域可购买；调用方不得将此目录当作实时库存承诺。
-- `purchase`：创建按量付费 ECS 实例。
-- `resource_get`：按实例 ID 查询实例属性。
-- `release`：释放实例。
+- `discover`：按 `input.requirements.region` 调用 `DescribeInstanceTypes`，通过 NextToken/MaxResults 自动分页，输出 ECS 规格目录。当前接口没有采购价格，也不代表指定地域当前有可购买库存。
+- `purchase`：调用 `RunInstances` 创建实例。输出保留首个实例 ID、全部实例 ID、请求 ID及可用的订单标识；`provisioning` 表示创建请求已受理，实例启动完成需继续查询状态。
+- `resource_get`：调用 `DescribeInstanceAttribute` 查询实例基础属性，并通过通用响应增强查询操作系统和磁盘详情。
+- `release`：调用 `DeleteInstance` 释放实例，输出资源 ID 和请求 ID。
 
 ## 目录边界
 
-`DescribeInstanceTypes` 返回实例规格参数，不检查指定地域的可购买库存；官方建议通过 `DescribeAvailableResource` 查询地域可售资源。本配置暂未加入该查询，因此 discover 结果只表示规格信息，不代表当前可购买。UST 通过 `NextToken` 和 `MaxResults` 自动遍历分页；每页最多 100 条，配置上限为 100 页/10000 条/32 MiB 累计响应。若分页请求失败、令牌重复或达到上限但仍有下一页，整个 discover 失败，不会返回部分目录。
+`DescribeInstanceTypes` 返回实例规格参数，不检查地域可售库存。若需要确认当前可购买资源，应另行接入官方 `DescribeAvailableResource`。目录结果不得被解释为实时库存承诺。
 
 ## 实例查询返回信息
 
-`resource_get` 先调用官方 `DescribeInstanceAttribute`，再通过通用 `response_enrichments` 查询操作系统和磁盘详情，最终合并到同一个通用资源：
+`resource_get` 包括实例名称、状态、创建/到期时间、地域、可用区、规格、CPU、内存、镜像、网络、公网/私网 IP、VPC、交换机、EIP、安全组、宿主机信息、操作系统和磁盘明细。所有字段均由 YAML 映射到动态 attributes，Runtime 不硬编码 ECS 字段。
 
-- 基础信息：实例名称、主机名、序列号、状态、创建时间、到期时间。
-- 规格信息：地域、可用区、实例规格、CPU、内存、镜像 ID。
-- 网络信息：网络类型、公网/私网 IP 列表、VPC、交换机、NAT IP。
-- 公网配置：公网入/出带宽上限、计费方式、EIP 地址/带宽/分配 ID。
-- 其他配置：计费类型、安全组、I/O 优化、停机模式、突发性能模式、宿主机信息、锁定原因、Jumbo Frame。
-- 操作系统：通过 `DescribeInstances` 返回 `OSName`、`OSNameEn`、`OSType`，映射到 `attributes.os_instances[]`（单实例查询正常应只有一项）。
-- 磁盘明细：通过 `DescribeDisks` 返回磁盘 ID、名称、系统盘/数据盘类型、容量、状态、性能等级、加密、挂载设备、创建/挂载/卸载时间及 IOPS 等，合并到 `attributes.disks[]`。
-
-所有产品字段都由 `resource_get.yaml` 映射到动态 `attributes`，Runtime 不认识或硬编码这些字段。
-
-## 当前边界
-
-
-- 磁盘明细通过通用 `response_enrichments` 能力查询；若 RAM 账号没有 `ecs:DescribeDisks` 权限，资源查询会明确报错。
-- 登录密码不会由实例属性查询接口返回；不要期待查询接口返回创建时的密码。
-- IP 字段按阿里云响应原样返回为数组/对象，不在 Runtime 中擅自挑选或转换成单个 IP。
-- 查询需要对应实例所在地域及实例 ID的 RAM 读取权限；本工作流的 DescribeInstanceAttribute 请求本身只需要 InstanceId。
+如果 RAM 账号没有 `ecs:DescribeDisks` 权限，资源查询会明确失败。实例属性接口不会返回创建时的登录密码。IP 字段按阿里云响应原样保留为数组或对象，不擅自挑选单个 IP。
 
 ## 凭证
 
-在仓库根目录的 `config/credentials.yaml` 中配置 `aliyun.main.access_key_id` 和 `access_key_secret`。真实凭证文件不得提交到 Git。
+在本地 `config/credentials.yaml` 中配置 `aliyun.main.access_key_id` 和 `access_key_secret`。使用权限最小化的 RAM 用户，真实凭证不得提交到 Git。

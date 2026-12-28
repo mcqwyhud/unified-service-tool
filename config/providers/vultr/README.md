@@ -1,12 +1,29 @@
 # Vultr
 
-VPS 目录发现输出遵循 [VPS 统一输出契约](../../../docs/catalog-templates/vps.md)。
-配置位于本目录。凭证通过 `config/credentials.yaml` 的 vultr/main 配置，勿提交真实密钥。
+本供应商所有工作流最终输出均使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../contracts/data.yaml)。输出字段与数据行由各 workflow YAML 声明。
 
-- discover：VPS 套餐目录，输出标准 `products` 数组，每个套餐为商品并包含 SKU；按 VPS 契约统一输出 `cpu_cores`、`memory_value/memory_unit`、`storage_value/storage_unit`、`traffic_value/traffic_unit` 和 `available_region_codes`；采购成本、币种和计价单位位于 SKU 的 `purchase_price`、`purchase_currency`、`purchase_unit`。
-- 地区代码映射依据 Vultr 文档中的 RegionID/location 示例；已知代码显示中文并归一化为稳定地区值，未知代码仍保留原始值。参考：[Vultr Regions API 使用说明](https://docs.vultr.com/how-to-establish-a-private-connection-between-vultr-and-amazon-web-services-aws) 与 [Vultr RegionID 示例](https://docs.vultr.com/vultr-server-status-json-endpoints)。
-- os_list、list、resource_get：只读查询
-- purchase：创建实例（write）
-- release：删除实例（destructive，可能不可逆）
+## 官方文档
 
-使用 `provider.call`、`provider.execute` 或 `provider.destroy`，输入字段参见对应 YAML 与 JSON 模板。删除前由调用方核实实例 ID、备份和授权。结果未知时先查询供应商，不自动重试。
+- [Vultr API Reference](https://docs.vultr.com/reference/)
+- [Vultr API 产品文档](https://docs.vultr.com/)
+- [Cloud Compute 创建实例示例](https://docs.vultr.com/how-to-deploy-a-vultr-server-with-cloudinit-userdata)
+- [删除实例说明](https://docs.vultr.com/products/compute/instances/cloud-compute/management/destroy-instance)
+
+认证使用 Bearer API Token。真实凭证只保存在本地 `config/credentials.yaml`。
+
+## 已配置操作
+
+- `discover`：GET `/plans` 读取套餐和规格，最终输出 `data` 稀疏目录；保留 CPU、内存、磁盘、流量、可用地区和采购价格。
+- `list`：GET `/instances` 查询实例列表，输出统一资源记录集合。
+- `resource_get`：GET `/instances/{instance_id}` 查询单个实例。
+- `os_list`：GET `/os` 查询可用操作系统目录。
+- `purchase`：POST `/instances` 创建实例，输出实例 ID 和 provisioning 状态。
+- `release`：DELETE `/instances/{instance_id}` 删除实例；这是 destructive 操作，可能永久删除文件系统和 IP 信息。
+
+地区代码保留 Vultr API 原始 region ID；已知地区可在 YAML 中配置中文展示标签，未知代码不猜测或改写。
+
+## 操作语义
+
+采购结果中的 provisioning 表示实例正在创建，不等于实例已可用。调用方应继续通过 `resource_get` 或 `list` 查询实例状态。删除操作不可逆，调用前必须确认实例 ID、备份和授权；结果未知时先查询供应商，不自动重放。
+
+本目录配置验证不等于真实 Vultr 账户端到端验证。
