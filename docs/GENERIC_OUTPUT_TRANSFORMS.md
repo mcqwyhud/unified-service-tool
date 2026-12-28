@@ -59,6 +59,32 @@ $index:
 
 返回 `value` 在 `values` 中的从零开始的位置。值比较区分字符串、数字和布尔值；找不到时执行失败，不会静默写入错误索引。
 
+### 安全取值：$get
+
+```yaml
+value:
+  $get:
+    from: "{{record}}"
+    path: attributes.optional_field.value
+    default: null
+```
+
+读取对象中的字段路径。路径不存在时，返回显式声明的 `default`；未声明默认值时则报错。默认值可以是字符串、数字、布尔值、数组、对象或 null。
+
+### 字典映射：$lookup
+
+```yaml
+value:
+  $lookup:
+    from:
+      US: 美国
+      DE: 德国
+    key: "{{record.region_code}}"
+    default: "{{record.region_code}}"
+```
+
+按字符串键从 YAML 字典读取映射值。未命中时可提供默认值；没有默认值则报错。适用于明确的展示名称或标准化映射，不能猜测供应商枚举的含义。
+
 ### 数组与对象
 
 普通 YAML 数组和对象就是数组/对象构造器，可以嵌套表达式：
@@ -124,6 +150,8 @@ output:
 - `$map.from` 必须解析为数组。
 - `$unique.from` 必须解析为数组；`select` 必须在每条记录上解析成功。
 - `$index.values` 必须为数组，且必须找到目标值。
+- `$get.from` 必须是对象或数组；`path` 是点分隔路径。
+- `$lookup.from` 必须是对象，`key` 必须解析为字符串。
 - 局部变量只在其映射表达式内部有效，不泄漏到其他元素或 workflow 步骤。
 - 表达式不执行脚本、不访问网络、不调用任意函数，也不支持动态代码。
 - 变换结果仍受 workflow 的输入大小、请求数量和运行时资源限制。
