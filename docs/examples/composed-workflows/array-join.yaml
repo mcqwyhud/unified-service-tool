@@ -16,4 +16,22 @@ steps:
       cardinality: many
       target: price_options
 output:
-  resources: "{{steps.attach_prices}}"
+  data:
+    - 编号: resource_catalog
+      类型: resource_catalog
+      名称: 资源目录
+      字段定义:
+        - 编号: resource_id
+          名称: 资源编号
+        - 编号: term_days
+          名称: 计费时长
+        - 编号: price_options
+          名称: 匹配的价格选项
+      数据:
+        $map:
+          from: "{{steps.attach_prices}}"
+          as: resource
+          value:
+            - "{{resource.resource_id}}"
+            - "{{resource.term_days}}"
+            - "{{resource.price_options}}"
