@@ -69,6 +69,8 @@ type Step struct {
 	Collect string `json:"collect,omitempty" yaml:"collect,omitempty"`
 	CollectItemFields map[string]string `json:"collect_item_fields,omitempty" yaml:"collect_item_fields,omitempty"`
 	CollectItemIDFrom []string `json:"collect_item_id_from,omitempty" yaml:"collect_item_id_from,omitempty"`
+	// CollectRootFields preserves invariant fields from each response once beside collected items.
+	CollectRootFields map[string]string `json:"collect_root_fields,omitempty" yaml:"collect_root_fields,omitempty"`
 	// Group collected items into parent records and attach source results as configurable child variants.
 	CollectGroupBy []string `json:"collect_group_by,omitempty" yaml:"collect_group_by,omitempty"`
 	CollectGroupIDFrom []string `json:"collect_group_id_from,omitempty" yaml:"collect_group_id_from,omitempty"`
@@ -260,6 +262,14 @@ func (d Definition) Validate() error {
                 return fmt.Errorf("step %s cannot ignore errors while collecting a complete result", step.ID)
             }
         }
+        if len(step.CollectRootFields) > 0 {
+            if step.Collect == "" { return fmt.Errorf("step %s collect_root_fields requires collect", step.ID) }
+            for target, source := range step.CollectRootFields {
+                if !validContextPath(target) || !validContextPath(source) {
+                    return fmt.Errorf("step %s has an invalid collect_root_fields mapping", step.ID)
+                }
+            }
+        }
         if len(step.CollectItemFields) > 0 || len(step.CollectItemIDFrom) > 0 {
             if step.Collect == "" {
                 return fmt.Errorf("step %s collect_item_fields and collect_item_id_from require collect", step.ID)
@@ -391,6 +401,8 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
             }
             results := make([]any, 0, len(items))
             collected := make([]any, 0)
+            rootFields := make(map[string]any, len(step.CollectRootFields))
+            rootFieldsSet := false
             grouped := make(map[string]map[string]any)
             groupOrder := make([]string, 0)
             for index, item := range items {
@@ -410,7 +422,19 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
                 var decoded any
                 if err := json.Unmarshal(result, &decoded); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("invalid JSON result: %w", err)} }
                 if step.Collect != "" {
-                    collection, found := lookup(decoded, step.Collect)
+                    if len(step.CollectRootFields) > 0 {
+                        for target, source := range step.CollectRootFields {
+                            value, found := lookup(decoded, source)
+                            if !found { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_root_fields source %q was not found", source)} }
+                            if rootFieldsSet {
+                                if !equalJSON(rootFields[target], value) { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect_root_fields value %q changed between responses", target)} }
+                            } else {
+                                rootFields[target] = value
+                            }
+                        }
+                        rootFieldsSet = true
+                    }
+                    collection, found := lookup(decoded, step.Collect);
                     entries, isArray := collection.([]any)
                     if !found || !isArray {
                         return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: fmt.Errorf("collect path %q must resolve to an array", step.Collect)}
@@ -511,7 +535,11 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
                     collected = make([]any, 0, len(groupOrder))
                     for _, key := range groupOrder { collected = append(collected, grouped[key]) }
                 }
-                root["steps"].(map[string]any)[step.ID] = collected
+                if len(step.CollectRootFields) > 0 {
+                    root["steps"].(map[string]any)[step.ID] = map[string]any{"items": collected, "root_fields": rootFields}
+                } else {
+                    root["steps"].(map[string]any)[step.ID] = collected
+                }
             } else {
                 root["steps"].(map[string]any)[step.ID] = results
             }
