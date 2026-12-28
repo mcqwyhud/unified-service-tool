@@ -39,7 +39,7 @@ UST 的请求定义不绑定商品或任何固定业务动作。供应商目录�
       id: id
       label: name
 
-effect 为 read、write 或 destructive；调用入口必须与声明匹配。输入路径统一从 input 开始。支持 path_parameters、query_mapping、header_mapping、request_mapping、optional_request_mapping、body_file、response_mapping、response_defaults、response_collection_path、response_item_mapping 和 response_collection_name。集合默认输出 items。只读操作可选配置 pagination，在单次操作内部按有界分页策略获取所有页面，再将集合合并后执行统一响应映射。
+effect 为 read、write 或 destructive；调用入口必须与声明匹配。输入路径统一从 input 开始。支持 path_parameters、query_mapping、header_mapping、request_mapping、optional_request_mapping、body_file、response_mapping、response_defaults、response_collection_path、response_item_mapping 和 response_collection_name。`response_mapping` 与 `response_collection_path` 可以同时声明：前者映射原始响应根级字段，后者提取并映射集合；两者合并为同一个对象，集合放在 response_collection_name（默认 items）下，路径冲突会在配置校验时拒绝。未同时配置时保持原有行为。集合默认输出 items。只读操作可选配置 pagination，在单次操作内部按有界分页策略获取所有页面，再将集合合并后执行统一响应映射。
 
 JSON 模板通过 {{input.field}} 引用输入；{{input.field?}} 在对象字段缺失时省略该字段。模板只做数据替换，不执行代码。
 
@@ -146,7 +146,7 @@ field_metadata 在 workflow 根级声明字段展示和标准化语义，适用�
 - for_each_values: [...]：直接在供应商 YAML 中声明固定参数组合，最多 1000 项；不能与 for_each 同时使用。
 - for_each_matrix: {dimension: [values, ...]}：声明多个参数维度，由 Runtime 按维度笛卡尔积生成请求项，最多 1000 个组合；不能与 for_each 或 for_each_values 同时使用。维度名按字典序展开，执行顺序稳定。它只减少手写组合配置，不会减少供应商 API 本身要求的请求次数，也不会根据其他组合推算价格。
 
-遍历步骤的 input 可引用 item、item.field 和 index。可选 collect: offers 从每次调用的响应中提取指定数组并平铺合并，最多 10000 条；offers 只是一个可编辑的中间变量名，不是最终输出协议。未配置 collect 时保留原行为，将每次完整响应收集为数组。可选 collect_item_fields 将当前循环上下文中的值补充到每个收集项。
+遍历步骤的 input 可引用 item、item.field 和 index。可选 collect: offers 从每次调用的响应中提取指定数组并平铺合并，最多 10000 条；offers 只是一个可编辑的中间变量名，不是最终输出协议。未配置 collect 时保留原行为，将每次完整响应收集为数组。可选 collect_item_fields 将当前循环上下文中的值补充到每个收集项。若响应同时包含需要保留的根级元数据，可配置 collect_root_fields（目标字段名到响应根路径的映射）；循环收集结果将变为 `{items: [...], root_fields: {...}}`。同一根字段在每次响应中必须完全一致，否则工作流失败，避免静默选择某一次响应或把全局元数据重复复制到每条记录。未配置 collect_root_fields 时，collect 的旧数组输出保持不变。
 
 当业务需要按稳定维度归并记录时，可使用 collect_group_by、collect_group_id_from、collect_variant_path、collect_variant_id_from 和 collect_variant_fields。它们是通用数据组织能力，不意味着 Runtime 理解商品或 SKU 语义；目标字段路径和对象含义完全由 YAML 输出契约决定。重复对象 ID 若内容一致会去重，内容冲突则让工作流失败，避免静默覆盖。
 
