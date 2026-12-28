@@ -28,113 +28,113 @@ steps:
       - offer.attributes.traffic_gib.value
       - offer.attributes.duration_days.value
 output:
-  data:
-    - 编号: onesproxy_dynamic_residential
-      类型: residential_proxy
-      名称: 动态住宅代理
-      规格定义:
-        - 编号: proxy_mode
-          名称: 代理模式
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_packages}}"
-                  select: attributes.proxy_mode.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称: 动态住宅
-        - 编号: proxy_format
-          名称: 代理格式
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_packages}}"
-                  select: attributes.proxy_format.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称: 动态住宅代理
-        - 编号: traffic_gib
-          名称: 流量
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_packages}}"
-                  select: attributes.traffic_gib.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称: "{{option}}"
-        - 编号: duration_days
-          名称: 使用期限
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_packages}}"
-                  select: attributes.duration_days.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称: "{{option}}"
-      字段定义:
-        - 编号: id
-          名称: 供应商套餐编号
-        - 编号: purchase_price
-          名称: 采购价格
-        - 编号: purchase_currency
-          名称: 采购币种
-        - 编号: purchase_unit
-          名称: 采购计价单位
-        - 编号: price_role
-          名称: 价格角色
-        - 编号: setup_fee
-          名称: 安装费
-      数据:
-        $map:
-          from: "{{steps.discover_packages}}"
-          as: record
-          value:
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_packages}}"
-                    select: attributes.proxy_mode.value
-                value: "{{record.attributes.proxy_mode.value}}"
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_packages}}"
-                    select: attributes.proxy_format.value
-                value: "{{record.attributes.proxy_format.value}}"
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_packages}}"
-                    select: attributes.traffic_gib.value
-                value: "{{record.attributes.traffic_gib.value}}"
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_packages}}"
-                    select: attributes.duration_days.value
-                value: "{{record.attributes.duration_days.value}}"
-            - "{{record.id}}"
-            - "{{record.attributes.purchase_price.value}}"
-            - $get:
-                from: "{{record}}"
-                path: attributes.purchase_currency.value
-                default: USD
-            - $get:
-                from: "{{record}}"
-                path: attributes.purchase_unit.value
-                default: package
-            - supplier_purchase_cost
-            - $get:
-                from: "{{record}}"
-                path: attributes.setup_fee.value
-                default: null
+  $let:
+    as: records
+    value: "{{steps.discover_packages}}"
+    in:
+      $let:
+        as: dimensions
+        value:
+          proxy_mode:
+            $unique:
+              from: "{{records}}"
+              select: attributes.proxy_mode.value
+          proxy_format:
+            $unique:
+              from: "{{records}}"
+              select: attributes.proxy_format.value
+          traffic_gib:
+            $unique:
+              from: "{{records}}"
+              select: attributes.traffic_gib.value
+          duration_days:
+            $unique:
+              from: "{{records}}"
+              select: attributes.duration_days.value
+        in:
+          data:
+            - 编号: onesproxy_dynamic_residential
+              类型: residential_proxy
+              名称: 动态住宅代理
+              规格定义:
+                - 编号: proxy_mode
+                  名称: 代理模式
+                  选项:
+                    $map:
+                      from: "{{dimensions.proxy_mode}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: 动态住宅
+                - 编号: proxy_format
+                  名称: 代理格式
+                  选项:
+                    $map:
+                      from: "{{dimensions.proxy_format}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: 动态住宅代理
+                - 编号: traffic_gib
+                  名称: 流量
+                  选项:
+                    $map:
+                      from: "{{dimensions.traffic_gib}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: duration_days
+                  名称: 使用期限
+                  选项:
+                    $map:
+                      from: "{{dimensions.duration_days}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+              字段定义:
+                - 编号: id
+                  名称: 供应商套餐编号
+                - 编号: purchase_price
+                  名称: 采购价格
+                - 编号: purchase_currency
+                  名称: 采购币种
+                - 编号: purchase_unit
+                  名称: 采购计价单位
+                - 编号: price_role
+                  名称: 价格角色
+                - 编号: setup_fee
+                  名称: 安装费
+              数据:
+                $map:
+                  from: "{{records}}"
+                  as: record
+                  value:
+                    - $index:
+                        values: "{{dimensions.proxy_mode}}"
+                        value: "{{record.attributes.proxy_mode.value}}"
+                    - $index:
+                        values: "{{dimensions.proxy_format}}"
+                        value: "{{record.attributes.proxy_format.value}}"
+                    - $index:
+                        values: "{{dimensions.traffic_gib}}"
+                        value: "{{record.attributes.traffic_gib.value}}"
+                    - $index:
+                        values: "{{dimensions.duration_days}}"
+                        value: "{{record.attributes.duration_days.value}}"
+                    - "{{record.id}}"
+                    - "{{record.attributes.purchase_price.value}}"
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.purchase_currency.value
+                        default: USD
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.purchase_unit.value
+                        default: package
+                    - supplier_purchase_cost
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.setup_fee.value
+                        default: null
