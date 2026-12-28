@@ -43,7 +43,7 @@ type Step struct {
 	Collect string `json:"collect,omitempty" yaml:"collect,omitempty"`
 	CollectItemFields map[string]string `json:"collect_item_fields,omitempty" yaml:"collect_item_fields,omitempty"`
 	CollectItemIDFrom []string `json:"collect_item_id_from,omitempty" yaml:"collect_item_id_from,omitempty"`
-	// Group collected items into product-level records and attach each source result as a SKU/variant.
+	// Group collected items into parent records and attach source results as configurable child variants.
 	CollectGroupBy []string `json:"collect_group_by,omitempty" yaml:"collect_group_by,omitempty"`
 	CollectGroupIDFrom []string `json:"collect_group_id_from,omitempty" yaml:"collect_group_id_from,omitempty"`
 	CollectGroupExcludeFields []string `json:"collect_group_exclude_fields,omitempty" yaml:"collect_group_exclude_fields,omitempty"`
