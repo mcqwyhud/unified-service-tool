@@ -23,137 +23,139 @@ steps:
       - offer.id
       - item.days
 output:
-  data:
-    - 编号: rainproxy_dedicated_isp
-      类型: residential_proxy
-      名称: Rainproxy Dedicated ISP
-      属性定义:
-        - 编号: currency
-          名称: 价格币种
-        - 编号: prices
-          名称: 价格表
-        - 编号: volume_discounts
-          名称: 批量折扣
-      属性值:
-        - - "{{steps.discover_all_terms.root_fields.currency}}"
-          - "{{steps.discover_all_terms.root_fields.prices}}"
-          - "{{steps.discover_all_terms.root_fields.volume_discounts}}"
-      规格定义:
-        - 编号: proxy_mode
-          名称: 代理模式
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_all_terms.items}}"
-                  select: attributes.proxy_mode.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称:
-                  $lookup:
-                    from:
-                      static: 静态住宅
-                    key: "{{option}}"
-                    default: "{{option}}"
-        - 编号: resource_pool
-          名称: 资源池
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_all_terms.items}}"
-                  select: attributes.resource_pool.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称: "{{option}}"
-        - 编号: duration_days
-          名称: 使用期限
-          选项:
-            $map:
-              from:
-                $unique:
-                  from: "{{steps.discover_all_terms.items}}"
-                  select: attributes.duration_days.value
-              as: option
-              value:
-                值: "{{option}}"
-                名称: "{{option}}"
-      字段定义:
-        - 编号: id
-          名称: 供应商规格编号
-        - 编号: available
-          名称: 是否可用
-        - 编号: country_name
-          名称: 国家或地区（供应商原始名称）
-        - 编号: country_code
-          名称: 国家或地区代码
-        - 编号: country_display_name
-          名称: 国家或地区中文名称
-        - 编号: cities
-          名称: 城市
-        - 编号: isp
-          名称: ISP
-        - 编号: asn
-          名称: ASN
-      数据:
-        $map:
-          from: "{{steps.discover_all_terms.items}}"
-          as: record
-          value:
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_all_terms.items}}"
-                    select: attributes.proxy_mode.value
-                value: "{{record.attributes.proxy_mode.value}}"
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_all_terms.items}}"
-                    select: attributes.resource_pool.value
-                value: "{{record.attributes.resource_pool.value}}"
-            - $index:
-                values:
-                  $unique:
-                    from: "{{steps.discover_all_terms.items}}"
-                    select: attributes.duration_days.value
-                value: "{{record.attributes.duration_days.value}}"
-            - "{{record.id}}"
-            - $get:
-                from: "{{record}}"
-                path: available
-                default: null
-            - $get:
-                from: "{{record}}"
-                path: attributes.country_name.value
-                default: null
-            - $lookup:
-                from:
-                  United States: US
-                  Germany: DE
-                  Japan: JP
-                  United Kingdom: GB
-                key: "{{record.attributes.country_name.value}}"
-                default: null
-            - $lookup:
-                from:
-                  United States: 美国
-                  Germany: 德国
-                  Japan: 日本
-                  United Kingdom: 英国
-                key: "{{record.attributes.country_name.value}}"
-                default: "{{record.attributes.country_name.value}}"
-            - $get:
-                from: "{{record}}"
-                path: attributes.cities.value
-                default: null
-            - $get:
-                from: "{{record}}"
-                path: attributes.isp.value
-                default: null
-            - $get:
-                from: "{{record}}"
-                path: attributes.asn.value
-                default: null
+  $let:
+    as: records
+    value: "{{steps.discover_all_terms.items}}"
+    in:
+      $let:
+        as: dimensions
+        value:
+          proxy_mode:
+            $unique:
+              from: "{{records}}"
+              select: attributes.proxy_mode.value
+          resource_pool:
+            $unique:
+              from: "{{records}}"
+              select: attributes.resource_pool.value
+          duration_days:
+            $unique:
+              from: "{{records}}"
+              select: attributes.duration_days.value
+        in:
+          data:
+            - 编号: rainproxy_dedicated_isp
+              类型: residential_proxy
+              名称: Rainproxy Dedicated ISP
+              属性定义:
+                - 编号: currency
+                  名称: 价格币种
+                - 编号: prices
+                  名称: 价格表
+                - 编号: volume_discounts
+                  名称: 批量折扣
+              属性值:
+                - - "{{steps.discover_all_terms.root_fields.currency}}"
+                  - "{{steps.discover_all_terms.root_fields.prices}}"
+                  - "{{steps.discover_all_terms.root_fields.volume_discounts}}"
+              规格定义:
+                - 编号: proxy_mode
+                  名称: 代理模式
+                  选项:
+                    $map:
+                      from: "{{dimensions.proxy_mode}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称:
+                          $lookup:
+                            from:
+                              static: 静态住宅
+                            key: "{{option}}"
+                            default: "{{option}}"
+                - 编号: resource_pool
+                  名称: 资源池
+                  选项:
+                    $map:
+                      from: "{{dimensions.resource_pool}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: duration_days
+                  名称: 使用期限
+                  选项:
+                    $map:
+                      from: "{{dimensions.duration_days}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+              字段定义:
+                - 编号: id
+                  名称: 供应商规格编号
+                - 编号: available
+                  名称: 是否可用
+                - 编号: country_name
+                  名称: 国家或地区（供应商原始名称）
+                - 编号: country_code
+                  名称: 国家或地区代码
+                - 编号: country_display_name
+                  名称: 国家或地区中文名称
+                - 编号: cities
+                  名称: 城市
+                - 编号: isp
+                  名称: ISP
+                - 编号: asn
+                  名称: ASN
+              数据:
+                $map:
+                  from: "{{records}}"
+                  as: record
+                  value:
+                    - $index:
+                        values: "{{dimensions.proxy_mode}}"
+                        value: "{{record.attributes.proxy_mode.value}}"
+                    - $index:
+                        values: "{{dimensions.resource_pool}}"
+                        value: "{{record.attributes.resource_pool.value}}"
+                    - $index:
+                        values: "{{dimensions.duration_days}}"
+                        value: "{{record.attributes.duration_days.value}}"
+                    - "{{record.id}}"
+                    - $get:
+                        from: "{{record}}"
+                        path: available
+                        default: null
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.country_name.value
+                        default: null
+                    - $lookup:
+                        from:
+                          United States: US
+                          Germany: DE
+                          Japan: JP
+                          United Kingdom: GB
+                        key: "{{record.attributes.country_name.value}}"
+                        default: null
+                    - $lookup:
+                        from:
+                          United States: 美国
+                          Germany: 德国
+                          Japan: 日本
+                          United Kingdom: 英国
+                        key: "{{record.attributes.country_name.value}}"
+                        default: "{{record.attributes.country_name.value}}"
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.cities.value
+                        default: null
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.isp.value
+                        default: null
+                    - $get:
+                        from: "{{record}}"
+                        path: attributes.asn.value
+                        default: null
