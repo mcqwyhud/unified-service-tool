@@ -13,30 +13,6 @@ import (
 
 // Definition describes a provider-neutral workflow. It contains no business-specific
 // operation names; those are supplied by provider configuration.
-type FieldOption struct {
-	Value any `json:"value" yaml:"value"`
-	Label string `json:"label" yaml:"label"`
-	StandardValue any `json:"standard_value,omitempty" yaml:"standard_value,omitempty"`
-}
-
-type FieldMetadata struct {
-	Label string `json:"label" yaml:"label"`
-	Type string `json:"type" yaml:"type"`
-	Unit string `json:"unit,omitempty" yaml:"unit,omitempty"`
-	Normalization string `json:"normalization,omitempty" yaml:"normalization,omitempty"`
-	Options []FieldOption `json:"options,omitempty" yaml:"options,omitempty"`
-}
-
-type OutputDimension struct {
-	Name string `json:"name" yaml:"name"`
-	Path string `json:"path" yaml:"path"`
-}
-
-type OutputField struct {
-	Name string `json:"name" yaml:"name"`
-	Path string `json:"path" yaml:"path"`
-}
-
 type Definition struct {
  InputSchema map[string]any `json:"input_schema,omitempty" yaml:"input_schema,omitempty"`
  FieldMetadata map[string]FieldMetadata `json:"field_metadata,omitempty" yaml:"field_metadata,omitempty"`
