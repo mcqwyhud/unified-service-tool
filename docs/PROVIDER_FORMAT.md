@@ -158,53 +158,6 @@ output:
 
 当业务需要按稳定维度归并记录时，可使用 collect_group_by、collect_group_id_from、collect_variant_path、collect_variant_id_from 和 collect_variant_fields。它们是通用数据组织能力，不意味着 Runtime 理解商品或 SKU 语义；目标字段路径和对象含义完全由 YAML 输出契约决定。重复对象 ID 若内容一致会去重，内容冲突则让工作流失败，避免静默覆盖。
 
-## 可选的稀疏索引输出编码
-
-组合工作流可选择在最终输出阶段声明 output_encoding，将一个记录数组编码为稀疏索引行结构。该能力完全可选；不配置时输出保持原样。它与 for_each_matrix 不同：for_each_matrix 只负责生成 API 请求参数组合，output_encoding 只负责组织已经取得的输出数据，不会增加或减少 API 请求。
-
-```yaml
-output:
-  result:
-    records: "{{steps.collect_records}}"
-
-output_encoding:
-  format: sparse_index_rows
-  source_path: steps.collect_records
-  target_path: result.records
-  field_definitions:
-    region:
-      label: 地区
-      type: string
-      options:
-        - value: US
-          label: 美国
-    amount:
-      label: 金额
-      type: number
-  dimensions:
-    - name: region
-      path: region_code
-    - name: term
-      path: term_days
-  fields:
-    - name: id
-      path: id
-    - name: amount
-      path: amount
-    - name: currency
-      path: currency
-  defaults:
-    currency: USD
-```
-
-- dimensions 是可选机制；只有显式声明 output_encoding 时才编码维度。维度名称、数量和源字段路径全部由 YAML 决定。
-- field_definitions 是可选字段定义表，描述字段标签、类型、单位和枚举选项；每个 option 必须显式提供 value 与 label。
-- fields 声明每条记录需要保留的字段及其源路径。未配置默认值的字段进入 combination_fields，并按声明顺序写入每条组合行。
-- defaults 声明记录之间共享的默认值。对应字段与默认值相同则不重复写入组合行；不同值写入 overrides，格式为 `[record_index, field_name, value]`。
-- 输出包含 dimension_order、dimensions、combination_fields、combinations 和 overrides；配置 defaults 或 field_definitions 时才包含对应字段。每条组合行先写各维度索引，再写 combination_fields 对应的值。
-- 维度值按首次出现顺序收集；重复坐标会报错，避免覆盖或丢失记录。维度值必须是 JSON 标量。
-- 该编码不包含商品、SKU、地区、价格或其他业务判断。字段含义和默认值由 YAML 决定，调用方按同一 YAML 定义还原数据。
-
 ## 可配置认证
 
 传统认证类型继续兼容：bearer、api_key、basic、headers 和专用的 alibaba_rpc。API Key 可放在 Header、Query 或 Form Body。需要多个自定义凭证字段或不同注入位置时使用 custom；需要 HMAC 请求签名时使用 hmac。
