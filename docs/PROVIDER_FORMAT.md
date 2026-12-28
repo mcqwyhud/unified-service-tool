@@ -144,6 +144,7 @@ field_metadata 在 workflow 根级声明字段展示和标准化语义，适用�
 只读步骤支持两种声明式遍历来源：
 - for_each: input.items：遍历工作流输入或前序步骤中的数组。
 - for_each_values: [...]：直接在供应商 YAML 中声明固定参数组合，最多 1000 项；不能与 for_each 同时使用。
+- for_each_matrix: {dimension: [values, ...]}：声明多个参数维度，由 Runtime 按维度笛卡尔积生成请求项，最多 1000 个组合；不能与 for_each 或 for_each_values 同时使用。维度名按字典序展开，执行顺序稳定。它只减少手写组合配置，不会减少供应商 API 本身要求的请求次数，也不会根据其他组合推算价格。
 
 遍历步骤的 input 可引用 item、item.field 和 index。可选 collect: offers 从每次调用的响应中提取指定数组并平铺合并，最多 10000 条；offers 只是一个可编辑的中间变量名，不是最终输出协议。未配置 collect 时保留原行为，将每次完整响应收集为数组。可选 collect_item_fields 将当前循环上下文中的值补充到每个收集项。
 
