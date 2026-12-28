@@ -352,7 +352,13 @@ func (c Config) Validate() error {
 		if op.QueryParameter!="" && (op.Effect!="read" || strings.TrimSpace(op.QueryParameter)!=op.QueryParameter) { return fmt.Errorf("operation %s: query_parameter is allowed only for read operations",name) }
 		if op.QueryParameter!="" && len(op.QueryMapping)>0 { return fmt.Errorf("operation %s: use query_parameter or query_mapping, not both",name) }
 		if len(op.QueryMapping)>0 && (len(op.RequestMapping)>0 || len(op.OptionalRequestMapping)>0) { return fmt.Errorf("operation %s: use query_mapping or request body mappings, not both",name) }
-		if op.ResponseCollectionPath!="" && len(op.ResponseMapping)>0 { return fmt.Errorf("operation %s: use response_mapping or response_collection_path, not both",name) }
+        if op.ResponseCollectionPath!="" {
+            collectionName:=op.ResponseCollectionName
+            if collectionName=="" { collectionName="items" }
+            for target:=range op.ResponseMapping {
+                if pathsOverlap(target,collectionName) { return fmt.Errorf("operation %s: response_mapping target %q conflicts with response collection name %q",name,target,collectionName) }
+            }
+        }
 		for _,parameter:=range op.AllowedQueryParameters { if !validParameterName(parameter) { return fmt.Errorf("operation %s: invalid allowed query parameter",name) } }
 		for target,source:=range op.QueryMapping { if !validParameterName(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid query_mapping",name) } }
 		for target,source:=range op.RequestMapping { if !validFieldPath(target) || !validFieldPath(source) { return fmt.Errorf("operation %s: invalid request_mapping path",name) } }
