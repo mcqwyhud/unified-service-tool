@@ -1,0 +1,34 @@
+input_schema:
+  type: object
+  title: Undo dedicated ISP renewal cancellation
+  properties:
+    plan_id:
+      type: integer
+      title: ISP 套餐编号
+      minimum: 1
+  required: [plan_id]
+  additionalProperties: false
+effect: write
+method: DELETE
+path: /isp/ips/{id}/cancel
+path_parameters:
+  id: input.plan_id
+response_mapping:
+  id: id
+  cancelled: cancelled
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_isp_cancellation_undo
+      类型: operation_result
+      名称: Rainproxy ISP 续费取消撤销结果
+      字段定义:
+        - 编号: plan_id
+          名称: ISP 套餐编号
+        - 编号: cancelled
+          名称: 是否仍为取消状态
+      数据:
+        - - "{{response.id}}"
+          - "{{response.cancelled}}"
