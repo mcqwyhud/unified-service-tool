@@ -529,3 +529,20 @@ func TestExecuteRejectsChangingCollectedRootFields(t *testing.T) {
 		t.Fatal("expected inconsistent root fields to fail")
 	}
 }
+
+
+func TestGenericOutputExpressionLetBindsOnceAndScopesLocally(t *testing.T) {
+	root := map[string]any{"steps": map[string]any{"items": []any{map[string]any{"region": "US", "id": "a"}, map[string]any{"region": "JP", "id": "b"}, map[string]any{"region": "US", "id": "c"}}}}
+	expression := map[string]any{"$let": map[string]any{"as": "records", "value": map[string]any{"$map": map[string]any{"from": "{{steps.items}}", "as": "item", "value": map[string]any{"region": "{{item.region}}", "id": "{{item.id}}"}}}, "in": map[string]any{"rows": map[string]any{"$map": map[string]any{"from": "{{records}}", "as": "record", "value": "{{record.id}}"}}, "regions": map[string]any{"$unique": map[string]any{"from": "{{records}}", "select": "region"}}}}}
+	got, err := render(expression, root); if err != nil { t.Fatal(err) }
+	result := got.(map[string]any); rows := result["rows"].([]any); regions := result["regions"].([]any)
+	if len(rows) != 3 || rows[0] != "a" || rows[2] != "c" { t.Fatalf("unexpected rows: %#v", rows) }
+	if len(regions) != 2 || regions[0] != "US" || regions[1] != "JP" { t.Fatalf("unexpected regions: %#v", regions) }
+	if _, err := render("{{records}}", root); err == nil { t.Fatal("let binding must not leak outside its expression") }
+}
+
+func TestGenericOutputExpressionLetRejectsInvalidBindings(t *testing.T) {
+	for _, spec := range []map[string]any{{"as": "bad-name", "value": 1, "in": "{{bad-name}}"}, {"as": "value", "in": "{{value}}"}, {"as": "value", "value": 1}} {
+		if _, err := render(map[string]any{"$let": spec}, map[string]any{}); err == nil { t.Fatalf("expected invalid let expression to fail: %#v", spec) }
+	}
+}
