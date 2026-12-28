@@ -71,7 +71,7 @@ Go SDK：
     client, err := ust.New(ust.Options{ConfigDir: "./config", DatabasePath: "./data/state.db"})
     if err != nil { return err }
     defer client.Close()
-    result, err := client.Call(ctx, "provider.call", json.RawMessage("{\\"provider_id\\":\\"vultr\\",\\"operation\\":\\"discover\\",\\"input\\":{}}"))
+    result, err := client.Call(ctx, "provider.call", json.RawMessage("{\"provider_id\":\"vultr\",\"operation\":\"discover\",\"input\":{}}"))
 
 CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状态。缓存与幂等记录是不同的数据。
 
