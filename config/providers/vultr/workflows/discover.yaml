@@ -32,7 +32,7 @@ response_item_defaults:
   attributes.disk.unit: GB
   attributes.bandwidth.label: 月流量
   attributes.bandwidth.type: number
-  attributes.bandwidth.unit: GB
+  attributes.bandwidth.unit: GB/month
   attributes.region.label: 可用地区
   attributes.region.type: array
   attributes.purchase_price.label: 采购价格

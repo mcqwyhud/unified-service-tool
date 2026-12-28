@@ -24,18 +24,20 @@
 |---|---|---|---|---|
 | proxy_mode | 代理类型 | string | dynamic / static | 建议必需 |
 | proxy_format | 代理格式 | string | 供应商支持的格式 | 可作为 SKU 规格 |
-| country_name | 国家名称 | string | 供应商原始国家名称 | 可选 |\n| country_code | 国家代码 | string | ISO 3166-1 alpha-2，仅限确认的国家代码 | 可选 |
-| country_code | 国家代码 | string | ISO 3166-1 alpha-2，仅限真实 ISO 代码 | 可选 |
+| country_name | 国家名称 | string | 供应商原始国家名称 | 可选 |
+| country_code | 国家代码 | string | ISO 3166-1 alpha-2，仅限确认的国家代码 | 可选 |
 | region_code | 供应商地区代码 | string | 原始地区/城市标识，不要求是 ISO 代码 | 可作为 SKU 规格 |
 | region_name | 供应商地区名称 | string | 供应商返回的展示名称 | 可选展示属性 |
-| city_name | 城市名称 | string | 供应商原始城市名称 | 可选 |\n| cities | 城市列表 | array[string] | 供应商原始城市值 | 可选 |
+| city_name | 城市名称 | string | 供应商原始城市名称 | 可选 |
+| cities | 城市列表 | array[string] | 供应商原始城市值 | 可选 |
 | isp | ISP | string | 供应商原始值 | 可选 |
-| asn | ASN | string 或 number | 供应商原始值 | 可选 |
+| asn | ASN | string | 供应商原始值统一输出 string | 可选 |
 | resource_pool | 资源池 | string | 供应商资源池标识 | 可选 |
 | traffic_gib | 流量 | number | GiB | 规格或权益 |
-| duration_days | 使用天数 | number | 天 | 可作为 SKU 规格 |
+| duration_days | 使用天数 | integer | 天 | 可作为 SKU 规格 |
 | ip_count | IP 数量 | number | 个 | 可作为 SKU 规格 |
 | bandwidth_mbps | 带宽 | number | Mbps | 可作为 SKU 规格 |
+| udp_status | UDP 支持状态 | integer | 供应商原始值 0/1；标准化值为 boolean | 可作为 SKU 规格 |
 | session_type | 会话类型 | string | 供应商原始值 | 可选 |
 | protocols | 支持协议 | array | 供应商原始值 | 可选 |
 | is_allowed_direct | 是否允许直连 | boolean | — | 可选 |

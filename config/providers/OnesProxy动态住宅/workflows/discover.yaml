@@ -44,7 +44,7 @@ response_item_defaults:
   attributes.traffic_gib.type: number
   attributes.traffic_gib.unit: GiB
   attributes.duration_days.label: 使用天数
-  attributes.duration_days.type: number
+  attributes.duration_days.type: integer
   attributes.duration_days.unit: 天
   attributes.purchase_price.label: 采购价格
   attributes.purchase_price.type: number
