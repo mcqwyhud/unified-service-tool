@@ -7,6 +7,7 @@ response_mapping:
   id: data.order_no
   provider_order_id: data.order_no
   amount: data.amount
+  balance: data.balance
   total_count: data.total_count
   success_count: data.success_count
   fail_count: data.fail_count
@@ -32,6 +33,8 @@ output:
           名称: 供应商订单编号
         - 编号: amount
           名称: 订单金额
+        - 编号: balance
+          名称: 账户余额
         - 编号: total_count
           名称: 续费总数
         - 编号: success_count
@@ -44,6 +47,7 @@ output:
         - - "{{response.id}}"
           - "{{response.provider_order_id}}"
           - "{{response.amount}}"
+          - "{{response.balance}}"
           - "{{response.total_count}}"
           - "{{response.success_count}}"
           - "{{response.fail_count}}"
