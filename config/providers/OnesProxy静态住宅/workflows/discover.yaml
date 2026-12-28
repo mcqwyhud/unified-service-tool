@@ -74,7 +74,7 @@ response_item_defaults:
   attributes.setup_fee.type: number
   attributes.setup_fee.unit: USD
   attributes.is_allowed_direct.label: 是否允许直连
-  attributes.is_allowed_direct.type: boolean
+  attributes.is_allowed_direct.type: integer
   attributes.purchase_price.label: 采购价格
   attributes.purchase_price.type: number
   attributes.purchase_currency.label: 币种
@@ -87,6 +87,16 @@ field_metadata:
   offers[].attributes.region_code:
     label: 地区
     type: string
+  offers[].attributes.is_allowed_direct:
+    label: 是否允许直连
+    type: integer
+    options:
+      - value: 0
+        label: 不支持
+        standard_value: false
+      - value: 1
+        label: 支持
+        standard_value: true
     options:
       - value: "ID"
         label: "印度尼西亚"

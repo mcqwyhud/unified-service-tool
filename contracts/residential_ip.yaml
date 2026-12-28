@@ -50,7 +50,7 @@ contract:
       asn: {type: string}
       resource_pool: {type: string}
       protocols: {type: array, items: string}
-      is_allowed_direct: {type: boolean}
+      is_allowed_direct: {type: integer, values: [0, 1], meaning: 供应商原始值；0 不支持，1 支持}
       purchase_price: {type: number, meaning: 供应商采购成本}
       purchase_currency: {type: string, meaning: ISO 4217 币种代码}
       purchase_unit: {type: string, meaning: 真实计价单位}

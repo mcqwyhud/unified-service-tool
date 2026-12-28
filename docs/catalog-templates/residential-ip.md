@@ -61,7 +61,7 @@ catalog
 | udp_status | integer | 供应商原始 UDP 状态，通常为 0/1；可通过 standard_value 表达 boolean |
 | session_type | string | 会话模式 |
 | protocols | array[string] | 支持的协议 |
-| is_allowed_direct | boolean | 是否允许直连 |
+| is_allowed_direct | integer | 是否允许直连，供应商原始值 0/1，可通过 standard_value 表达 boolean |
 | available | boolean | 供应商明确返回的可购买/库存状态 |
 | purchase_price | number | 供应商采购成本 |
 | purchase_currency | string | ISO 4217 币种 |

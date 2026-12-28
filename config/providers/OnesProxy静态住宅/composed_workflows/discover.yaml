@@ -203,6 +203,16 @@ output_encoding:
       label: 安装费
       type: number
       unit: USD
+    is_allowed_direct:
+      label: 是否允许直连
+      type: integer
+      options:
+        - value: 0
+          label: 不支持
+          standard_value: false
+        - value: 1
+          label: 支持
+          standard_value: true
   dimensions:
     - name: region_code
       path: attributes.region_code.value
