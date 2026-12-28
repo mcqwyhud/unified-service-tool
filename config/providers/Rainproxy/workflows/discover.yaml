@@ -55,40 +55,6 @@ response_item_defaults:
   attributes.proxy_mode.value: static
   attributes.proxy_mode.label: 代理类型
   attributes.proxy_mode.type: string
-field_metadata:
-  offers[].attributes.resource_pool:
-    label: 资源池
-    type: string
-  offers[].attributes.isp:
-    label: ISP
-    type: string
-  offers[].attributes.country_name:
-    label: 国家或地区
-    type: string
-    normalization: region
-    options:
-      - value: United States
-        label: 美国
-        standard_value: US
-      - value: Germany
-        label: 德国
-        standard_value: DE
-      - value: Japan
-        label: 日本
-        standard_value: JP
-      - value: United Kingdom
-        label: 英国
-        standard_value: GB
-  offers[].attributes.asn:
-    label: ASN
-    type: string
-  offers[].attributes.cities:
-    label: 城市
-    type: array
-  offers[].attributes.duration_days:
-    label: 使用期限
-    type: integer
-    unit: 天
 auth_profile: main
 success_status: [200]
 max_response_bytes: 4194304
