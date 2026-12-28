@@ -32,7 +32,7 @@ response_item_mapping:
   available: in_stock
   attributes.resource_pool.value: pool
   attributes.isp.value: isp
-  attributes.country_name.value: country
+  attributes.country_code.value: country
   attributes.asn.value: asn
   attributes.cities.value: cities
 response_item_defaults:
@@ -42,8 +42,8 @@ response_item_defaults:
   attributes.resource_pool.type: string
   attributes.isp.label: ISP
   attributes.isp.type: string
-  attributes.country_name.label: 国家
-  attributes.country_name.type: string
+  attributes.country_code.label: 国家或地区代码
+  attributes.country_code.type: string
   attributes.asn.label: ASN
   attributes.asn.type: string
   attributes.cities.label: 城市
