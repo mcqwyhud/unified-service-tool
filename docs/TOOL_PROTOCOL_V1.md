@@ -19,5 +19,5 @@ UST 的协议无关工具清单由 `ust tools list` 输出，包含工具 ID、e
 
 单次操作使用 `provider_id`、`operation`；组合流程使用 `provider_id`、`workflow`。写入和破坏性调用必须提供稳定的 `idempotency_key`。同一键和同一请求返回已保存结果；不同请求复用同一键会报冲突。正在执行或结果未知时不自动重新提交。
 
-缓存只用于单次只读调用：prefer、refresh、bypass；无 TTL。业务含义和响应结构由供应商配置决定。调用方应自行负责授权、用户确认、跨供应商选择、业务规则与结果对账。
+单次操作的公开结果由该操作 YAML 的 `output` 表达式组织为统一 `data` 契约；若同名 composed workflow 接管调用，则由 composed workflow 的 `output` 组织最终结果。组合步骤内部仍使用未包装的中间响应。缓存只用于单次只读调用：prefer、refresh、bypass；无 TTL。业务含义和响应结构由供应商配置决定。调用方应自行负责授权、用户确认、跨供应商选择、业务规则与结果对账。
 
