@@ -85,3 +85,19 @@ response_enrichments:
       attributes.iops_read: IOPSRead
       attributes.iops_write: IOPSWrite
     target_path: attributes.disks
+output:
+  data:
+    - 编号: aliyun_ecs_resource
+      类型: compute_resource
+      名称: 阿里云 ECS 实例资源详情
+      字段定义:
+        - 编号: id
+          名称: 实例编号
+        - 编号: status
+          名称: 资源状态
+        - 编号: attributes
+          名称: 实例属性
+      数据:
+        - - "{{response.id}}"
+          - "{{response.status}}"
+          - "{{response.attributes}}"
