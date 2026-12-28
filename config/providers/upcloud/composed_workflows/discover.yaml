@@ -47,8 +47,6 @@ steps:
       purchase_currency: offer.attributes.purchase_currency.value
       purchase_unit: offer.attributes.purchase_unit.value
 output:
-  products: "{{steps.discover_plans}}"
-output:
   data:
     - 编号: upcloud_compute_plans
       类型: compute_plan
