@@ -461,15 +461,16 @@ func TestGenericOutputExpressionsFlatMapFlattensNestedArrays(t *testing.T) {
 }
 
 func TestGenericOutputExpressionsGetAndLookup(t *testing.T) {
-	root:=map[string]any{"record":map[string]any{"region":"US","price":12}}
+	root:=map[string]any{"record":map[string]any{"region":"US","price":12,"status":float64(0)}}
 	value:=map[string]any{
 		"present":map[string]any{"$get":map[string]any{"from":"{{record}}","path":"price","default":0}},
 		"missing":map[string]any{"$get":map[string]any{"from":"{{record}}","path":"unknown","default":nil}},
 		"label":map[string]any{"$lookup":map[string]any{"from":map[string]any{"US":"美国"},"key":"{{record.region}}","default":"{{record.region}}"}},
+		"numeric":map[string]any{"$lookup":map[string]any{"from":map[string]any{"0":"不支持"},"key":"{{record.status}}"}},
 	}
 	got,err:=render(value,root);if err!=nil{t.Fatal(err)}
 	result:=got.(map[string]any)
-	if result["present"]!=12 || result["missing"]!=nil || result["label"]!="美国" { t.Fatalf("unexpected get/lookup result: %#v",result) }
+	if result["present"]!=12 || result["missing"]!=nil || result["label"]!="美国" || result["numeric"]!="不支持" { t.Fatalf("unexpected get/lookup result: %#v",result) }
 }
 
 func TestGenericOutputExpressionsRejectMissingIndexAndInvalidMapSource(t *testing.T) {
