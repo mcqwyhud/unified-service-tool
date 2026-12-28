@@ -7,26 +7,26 @@ products:
     name: "${product_name}"
     template: vps
     type: vps
-    attributes: {}
+    attributes: ${product_attributes}
     skus:
       - id: "${sku_id}"
         specs:
-          cpu_cores: "${cpu_cores}"
-          memory_value: "${memory_value}"
+          cpu_cores: ${cpu_cores}
+          memory_value: ${memory_value}
           memory_unit: "${memory_unit}"
-          storage_value: "${storage_value}"
+          storage_value: ${storage_value}
           storage_unit: "${storage_unit}"
           storage_type: "${storage_type}"
-          traffic_value: "${traffic_value}"
+          traffic_value: ${traffic_value}
           traffic_unit: "${traffic_unit}"
-          network_speed_mbps: "${network_speed_mbps}"
+          network_speed_mbps: ${network_speed_mbps}
           region_code: "${region_code}"
-          available_region_codes: ["${region_code}"]
+          available_region_codes: ${available_region_codes}
           instance_family: "${instance_family}"
-          ipv4_count: "${ipv4_count}"
-          operating_systems: ["${operating_system}"]
+          ipv4_count: ${ipv4_count}
+          operating_systems: ${operating_systems}
           billing_period: "${billing_period}"
-        purchase_price: "${purchase_price}"
+        purchase_price: ${purchase_price}
         purchase_currency: "${purchase_currency}"
         purchase_unit: "${purchase_unit}"
 
