@@ -22,3 +22,23 @@ success_status: [200]
 success_response:
   path: code
   equals: "200"
+output:
+  data:
+    - 编号: dynamic_proxy_areas
+      类型: proxy_area
+      名称: 动态住宅代理地区目录
+      字段定义:
+        - 编号: id
+          名称: 地区编号
+        - 编号: name
+          名称: 英文名称
+        - 编号: attributes
+          名称: 地区属性
+      数据:
+        $map:
+          from: "{{response.offers}}"
+          as: record
+          value:
+            - "{{record.id}}"
+            - "{{record.name}}"
+            - "{{record.attributes}}"
