@@ -39,7 +39,7 @@
 
 ## 重要字段语义
 
-- discover 的 `data.results[].country_code` 在静态住宅价格接口中实际是供应商地区标识，例如 `newyork`、`losangeles`，并非 ISO 3166-1 alpha-2 国家代码。UST 将其保留为 `region_code`，不能写入 `country_code`；完整组合工作流将地区代码作为唯一地区 SKU 规格，即使该地区当前只有一个值也保留在 SKU。地区代码始终保留供应商原始值；中文名称只通过 field_definitions 的 options.label 展示，不另建 region_name 维度或重复字段。
+- discover 的 `data.results[].country_code` 在静态住宅价格接口中实际是供应商地区标识，例如 `newyork`、`losangeles`，并非 ISO 3166-1 alpha-2 国家代码。UST 将其保留为 `region_code`，不能写入 `country_code`；完整组合工作流将地区代码作为稀疏索引维度，即使该地区当前只有一个值也保留在维度定义中。地区代码始终保留供应商原始值；中文名称只通过 field_definitions 的 options.label 展示，不另建 region_name 维度或重复字段。
 - 因此，转换为总控 SKU 时必须保留 region_code；如果没有独立 ISO 国家代码，countryCode 保持待补充，SKU 不得自动启用。
 - `per_proxy_price` 是单 IP 价格，官方说明在启用 UDP 时该价格已包含 UDP 费用；不要再次叠加 UDP 价格。
 - 价格接口支持 30、90、180、360 天；带宽和业务标签是可选筛选条件；UDP 默认关闭，可通过 `udp_status=0/1` 分别查询关闭/开启状态。开启 UDP 时 `per_proxy_price` 已包含 UDP 费用，不得重复加价。
