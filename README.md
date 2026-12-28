@@ -1,8 +1,8 @@
 # UST · Unified Service Tool
 
-UST 是通用的数据接入、处理与标准化引擎。它通过 YAML 配置 HTTP 请求、认证、响应映射、分页、数据关联、循环和聚合，将不同数据源的数据转换为调用方定义的输出契约。数据源可以是商品供应商 API、爬虫、物流、支付、云资源或其他服务；UST 核心不内置特定业务对象，也不强制所有工作流输出 products。
+UST 是通用的数据接入、处理与标准化引擎。它通过 YAML 配置 HTTP 请求、认证、响应映射、分页、数据关联、循环和聚合，将不同数据源的数据转换为调用方定义的输出契约。数据源可以是商品供应商 API、爬虫、物流、支付、云资源或其他服务；UST 核心不内置特定业务对象。
 
-**统一的是同一业务类型的输出契约，而不是所有业务共用一个数据模型。** 同一使用者接入 N 家供应商时，可为同一业务类型定义一份契约，并让每家供应商的 YAML 将原始响应映射为该结构。其他业务类型可以定义不同契约。契约模板用于 AI 生成和维护配置时遵循，不由 Runtime 加载或执行。
+**所有业务共用一套通用数据输出结构。** UST 的统一输出入口为 `data`，通过数据集合、属性定义和值、可选规格定义、字段定义及稀疏数组行表达不同业务数据。商品、VPS、住宅 IP、域名、支付交易、爬虫任务和未来新增的数据类型不需要各自建立独立输出根结构。具体业务字段由调用方和供应商 YAML 定义；统一契约供人和 AI 参考，不由 Runtime 加载或执行。
 
 UST 面向任意业务场景下可由当前 HTTP Runtime 表达的 API 请求，不限于商品发现、购买或续费。可为供应商任意 API 端点定义 operation，例如账户查询、余额查询、创建/修改/删除资源、启动/停止任务、订单与状态查询、批量操作及异步任务轮询；具体可用操作取决于供应商 API、权限和当前 Runtime 能力。
 
@@ -71,15 +71,14 @@ Go SDK：
     client, err := ust.New(ust.Options{ConfigDir: "./config", DatabasePath: "./data/state.db"})
     if err != nil { return err }
     defer client.Close()
-    result, err := client.Call(ctx, "provider.call", json.RawMessage("{\"provider_id\":\"vultr\",\"operation\":\"discover\",\"input\":{}}"))
+    result, err := client.Call(ctx, "provider.call", json.RawMessage("{\\"provider_id\\":\\"vultr\\",\\"operation\\":\\"discover\\",\\"input\\":{}}"))
 
 CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状态。缓存与幂等记录是不同的数据。
 
 ## 文档
 
 - [配置格式](docs/PROVIDER_FORMAT.md)
-- [输出契约模板](docs/OUTPUT_CONTRACT_TEMPLATES.md)
-- [旧目录模板索引兼容入口](docs/CATALOG_TEMPLATES.md)
+- [统一输出契约](docs/OUTPUT_CONTRACT_TEMPLATES.md)
 - [AI 供应商配置生成指南](docs/AI_PROVIDER_BUILDER.md)
 - [AI 开发协作](docs/AI_DEVELOPMENT.md)
 - [工具契约](docs/TOOL_CONTRACT.md)
@@ -88,9 +87,9 @@ CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状�
 - [安全边界](docs/SECURITY.md)
 - [开发验证](docs/DEVELOPMENT.md)
 
-### OnesProxy 静态住宅输出示例
+## 统一输出结构
 
-静态住宅 discover 选择由 YAML 声明的稀疏索引组合结构：规格维度分别保存原始选项，组合行保存维度索引、稳定记录 ID 和采购价格；共享采购属性使用默认值，少数差异通过 overrides 保存。地区展示选项使用 output_encoding.field_definitions.options 中明确的 value 与 label。该结构只是此供应商配置的选择，不是 UST Runtime 的强制输出格式。
+完整字段规则与示例见 [contracts/data.yaml](contracts/data.yaml)。所有业务都通过 `data` 表达；稀疏数组只保存真实记录和真实组合。住宅 IP 的维度、VPS 的规格、域名对象、支付交易和爬虫任务只是该通用结构的不同数据定义，不是不同的输出协议。
 
 ## 许可
 
