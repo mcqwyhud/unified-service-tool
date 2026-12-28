@@ -7,7 +7,7 @@ request_format: form
 body_file: workflows/templates/purchase.json
 response_mapping:
   id: InstanceIdSets.InstanceIdSet.0
-  provider_order_id: InstanceIdSets.InstanceIdSet.0.InstanceId
+  provider_order_id: InstanceIdSets.InstanceIdSet.0
   request_id: RequestId
   instance_ids: InstanceIdSets.InstanceIdSet
 response_defaults:
