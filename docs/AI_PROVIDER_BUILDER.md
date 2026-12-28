@@ -98,7 +98,7 @@ UST Runtime 提供通用数据处理能力，不内置任何业务模板、字�
 - normalization：可声明 enum、region 或 boolean；具体映射由 values 提供。
 - values.<raw> 可同时声明 label 和 standard_value。原始值永远保留；标准值用于跨来源归一化，展示值用于界面。
 - 未知代码或枚举值必须保留原始值并回退显示，不能让数据发现失败。
-- 元数据路径必须指向最终契约结构。例如商品契约可以使用 products[].skus[].specs.region；爬虫契约可使用 articles[].published_at。
+- 元数据路径必须指向最终契约结构。例如任意记录结构可使用 records[].region；爬虫契约可使用 articles[].published_at。不要添加 placement 等业务位置标记。枚举必须使用 options 对象数组，每项同时包含 value 和 label。
 - _display 是可选展示元数据，不应替代业务原始字段。展示元数据变化不得改变对象或 SKU 身份。
 
 地区映射必须区分供应商自定义区域 ID、ISO 国家代码和城市/数据中心代码。只有官方资料或真实响应能够确认的映射才可写入 YAML；不能确认时只保留原始值，不伪造标准值。

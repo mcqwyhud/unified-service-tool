@@ -19,26 +19,21 @@ field_metadata:
     label: CPU 核心
     type: integer
     unit: 核
-    placement: sku_spec
   products[].skus[].specs.memory_value:
     label: 内存
     type: number
     unit: GiB
-    placement: sku_spec
   products[].skus[].specs.instance_family:
     label: 实例规格族
     type: string
-    placement: sku_spec
   products[].skus[].specs.region_code:
     label: 地域
     type: string
-    placement: sku_spec
     normalization: region
-    values:
-      cn-hangzhou:
+    options:
+      - value: cn-hangzhou
         label: 中国杭州
         standard_value: CN-HGH
-
 steps:
   - id: discover_instance_types
     operation: discover

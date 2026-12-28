@@ -55,42 +55,36 @@ field_metadata:
   offers[].attributes.resource_pool:
     label: 资源池
     type: string
-    placement: product_attribute
   offers[].attributes.isp:
     label: ISP
     type: string
-    placement: sku_spec
   offers[].attributes.country_name:
     label: 国家或地区
     type: string
-    placement: sku_spec
     normalization: region
-    values:
-      United States:
+    options:
+      - value: United States
         label: 美国
         standard_value: US
-      Germany:
+      - value: Germany
         label: 德国
         standard_value: DE
-      Japan:
+      - value: Japan
         label: 日本
         standard_value: JP
-      United Kingdom:
+      - value: United Kingdom
         label: 英国
         standard_value: GB
   offers[].attributes.asn:
     label: ASN
     type: string
-    placement: sku_spec
   offers[].attributes.cities:
     label: 城市
     type: array
-    placement: sku_spec
   offers[].attributes.duration_days:
     label: 使用期限
     type: integer
     unit: 天
-    placement: sku_spec
 auth_profile: main
 success_status: [200]
 max_response_bytes: 4194304

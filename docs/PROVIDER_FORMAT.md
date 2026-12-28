@@ -82,18 +82,18 @@ field_metadata 在 workflow 根级声明字段展示和标准化语义，适用�
       articles[].tags:
         label: 标签
         type: array
-      products[].skus[].specs.region_code:
+      records[].region_code:
         label: 地区
         type: string
-        placement: sku_spec
         normalization: region
-        values:
-          newyork:
+        options:
+          - value: newyork
             label: 美国·纽约
 
 - label 是字段展示名称；type 支持 string、number、integer、boolean、array、object；unit 为可选单位。
-- placement 可声明 product_attribute、sku_spec 或 resource_attribute。它是语义元数据，不依赖字段当前有几个取值，也不会自动改变聚合。
-- normalization 可声明 enum、region 或 boolean；values 中每个原始值可配置 label 和 standard_value。
+- 字段路径本身决定元数据应用的位置；Runtime 不使用 product_attribute、sku_spec、resource_attribute 等业务位置标记。
+- options 必须是对象数组，每个选项必须同时提供 value 和 label；可选 standard_value 仅在有明确标准化依据时使用。value 保留原始值，不得用 label 替代。
+- normalization 是由配置者声明的描述性标记，不触发任何业务类型判断或隐式转换。
 - _display 是可选展示元数据。只有配置 field_metadata 且目标原始字段存在时，UST 才输出相应元数据。未配置不影响结果有效性。
 - 原始业务值始终保留，不会被中文展示值或标准值覆盖。采购请求、对象身份和供应商参数必须读取原始值。
 - 未命中的枚举、未知地区和未知字段保留原始值，不阻断数据发现，也不会猜测标准值。
@@ -149,6 +149,53 @@ field_metadata 在 workflow 根级声明字段展示和标准化语义，适用�
 遍历步骤的 input 可引用 item、item.field 和 index。可选 collect: offers 从每次调用的响应中提取指定数组并平铺合并，最多 10000 条；offers 只是一个可编辑的中间变量名，不是最终输出协议。未配置 collect 时保留原行为，将每次完整响应收集为数组。可选 collect_item_fields 将当前循环上下文中的值补充到每个收集项。
 
 当业务需要按稳定维度归并记录时，可使用 collect_group_by、collect_group_id_from、collect_variant_path、collect_variant_id_from 和 collect_variant_fields。它们是通用数据组织能力，不意味着 Runtime 理解商品或 SKU 语义；目标字段路径和对象含义完全由 YAML 输出契约决定。重复对象 ID 若内容一致会去重，内容冲突则让工作流失败，避免静默覆盖。
+
+## 可选的稀疏索引输出编码
+
+组合工作流可选择在最终输出阶段声明 output_encoding，将一个记录数组编码为稀疏索引行结构。该能力完全可选；不配置时输出保持原样。它与 for_each_matrix 不同：for_each_matrix 只负责生成 API 请求参数组合，output_encoding 只负责组织已经取得的输出数据，不会增加或减少 API 请求。
+
+```yaml
+output:
+  result:
+    records: "{{steps.collect_records}}"
+
+output_encoding:
+  format: sparse_index_rows
+  source_path: steps.collect_records
+  target_path: result.records
+  field_definitions:
+    region:
+      label: 地区
+      type: string
+      options:
+        - value: US
+          label: 美国
+    amount:
+      label: 金额
+      type: number
+  dimensions:
+    - name: region
+      path: region_code
+    - name: term
+      path: term_days
+  fields:
+    - name: id
+      path: id
+    - name: amount
+      path: amount
+    - name: currency
+      path: currency
+  defaults:
+    currency: USD
+```
+
+- dimensions 是可选机制；只有显式声明 output_encoding 时才编码维度。维度名称、数量和源字段路径全部由 YAML 决定。
+- field_definitions 是可选字段定义表，描述字段标签、类型、单位和枚举选项；每个 option 必须显式提供 value 与 label。
+- fields 声明每条记录需要保留的字段及其源路径。未配置默认值的字段进入 combination_fields，并按声明顺序写入每条组合行。
+- defaults 声明记录之间共享的默认值。对应字段与默认值相同则不重复写入组合行；不同值写入 overrides，格式为 `[record_index, field_name, value]`。
+- 输出包含 dimension_order、dimensions、combination_fields、combinations 和 overrides；配置 defaults 或 field_definitions 时才包含对应字段。每条组合行先写各维度索引，再写 combination_fields 对应的值。
+- 维度值按首次出现顺序收集；重复坐标会报错，避免覆盖或丢失记录。维度值必须是 JSON 标量。
+- 该编码不包含商品、SKU、地区、价格或其他业务判断。字段含义和默认值由 YAML 决定，调用方按同一 YAML 定义还原数据。
 
 ## 可配置认证
 

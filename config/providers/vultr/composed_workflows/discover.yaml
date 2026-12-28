@@ -9,80 +9,74 @@ field_metadata:
     label: CPU 核心
     type: integer
     unit: 核
-    placement: sku_spec
   products[].skus[].specs.memory_value:
     label: 内存
     type: number
     unit: MB
-    placement: sku_spec
   products[].skus[].specs.storage_value:
     label: 磁盘
     type: number
     unit: GB
-    placement: sku_spec
   products[].skus[].specs.traffic_value:
     label: 月流量
     type: number
     unit: GB/month
-    placement: sku_spec
   products[].skus[].specs.available_region_codes:
     label: 可用地区
     type: array
-    placement: sku_spec
     normalization: region
-    values:
-      atl:
+    options:
+      - value: atl
         label: 美国亚特兰大
         standard_value: US-ATL
-      ord:
+      - value: ord
         label: 美国芝加哥
         standard_value: US-CHI
-      dfw:
+      - value: dfw
         label: 美国达拉斯
         standard_value: US-DFW
-      lax:
+      - value: lax
         label: 美国洛杉矶
         standard_value: US-LAX
-      mia:
+      - value: mia
         label: 美国迈阿密
         standard_value: US-MIA
-      ewr:
+      - value: ewr
         label: 美国新泽西
         standard_value: US-NJ
-      sea:
+      - value: sea
         label: 美国西雅图
         standard_value: US-SEA
-      sjc:
+      - value: sjc
         label: 美国硅谷
         standard_value: US-SJC
-      sgp:
+      - value: sgp
         label: 新加坡
         standard_value: SG-SIN
-      ams:
+      - value: ams
         label: 荷兰阿姆斯特丹
         standard_value: NL-AMS
-      icn:
+      - value: icn
         label: 韩国首尔
         standard_value: KR-SEL
-      nrt:
+      - value: nrt
         label: 日本东京
         standard_value: JP-TYO
-      lhr:
+      - value: lhr
         label: 英国伦敦
         standard_value: GB-LON
-      cdg:
+      - value: cdg
         label: 法国巴黎
         standard_value: FR-PAR
-      fra:
+      - value: fra
         label: 德国法兰克福
         standard_value: DE-FRA
-      yto:
+      - value: yto
         label: 加拿大多伦多
         standard_value: CA-YTO
-      syd:
+      - value: syd
         label: 澳大利亚悉尼
         standard_value: AU-SYD
-
 steps:
   - id: discover_plans
     operation: discover

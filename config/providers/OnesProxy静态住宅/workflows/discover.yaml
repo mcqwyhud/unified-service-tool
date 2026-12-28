@@ -87,113 +87,112 @@ field_metadata:
   offers[].attributes.region_code:
     label: 地区
     type: string
-    placement: sku_spec
-    values:
-      "ID":
+    options:
+      - value: "ID"
         label: "印度尼西亚"
-      "JP":
+      - value: "JP"
         label: "日本"
-      "KR":
+      - value: "KR"
         label: "韩国"
-      "PH":
+      - value: "PH"
         label: "菲律宾"
-      "SG":
+      - value: "SG"
         label: "新加坡"
-      "VN":
+      - value: "VN"
         label: "越南"
-      "TH":
+      - value: "TH"
         label: "泰国"
-      "MY":
+      - value: "MY"
         label: "马来西亚"
-      "GB":
+      - value: "GB"
         label: "英国"
-      "FR":
+      - value: "FR"
         label: "法国"
-      "IT":
+      - value: "IT"
         label: "意大利"
-      "frankfurt":
+      - value: "frankfurt"
         label: "德国·法兰克福"
-      "ES":
+      - value: "ES"
         label: "西班牙"
-      "NL":
+      - value: "NL"
         label: "荷兰"
-      "US":
+      - value: "US"
         label: "美国"
-      "CA":
+      - value: "CA"
         label: "加拿大"
-      "MX":
+      - value: "MX"
         label: "墨西哥"
-      "BR":
+      - value: "BR"
         label: "巴西"
-      "AU":
+      - value: "AU"
         label: "澳大利亚"
-      "ZA":
+      - value: "ZA"
         label: "南非"
-      "HK":
+      - value: "HK"
         label: "中国香港"
-      "TW":
+      - value: "TW"
         label: "中国台湾"
-      "virginia":
+      - value: "virginia"
         label: "美国·弗吉尼亚"
-      "saltlakecity":
+      - value: "saltlakecity"
         label: "美国·盐湖城"
-      "phenixcity":
+      - value: "phenixcity"
         label: "美国·凤凰城"
-      "newyork":
+      - value: "newyork"
         label: "美国·纽约"
-      "losangeles":
+      - value: "losangeles"
         label: "美国·洛杉矶"
-      "chicago":
+      - value: "chicago"
         label: "美国·芝加哥"
-      "washington":
+      - value: "washington"
         label: "美国·华盛顿"
-      "dallas":
+      - value: "dallas"
         label: "美国·达拉斯"
-      "berlin":
+      - value: "berlin"
         label: "德国·柏林"
-      "dubai":
+      - value: "dubai"
         label: "阿联酋·迪拜"
-      "DEEY":
+      - value: "DEEY"
         label: "德国·优享"
-      "HKEY":
+      - value: "HKEY"
         label: "中国香港·优享"
-      "JPEY":
+      - value: "JPEY"
         label: "日本·优享"
-      "KREY":
+      - value: "KREY"
         label: "韩国·优享"
-      "FREY":
+      - value: "FREY"
         label: "法国·优享"
-      "GBEY":
+      - value: "GBEY"
         label: "英国·优享"
-      "SGEY":
+      - value: "SGEY"
         label: "新加坡·优享"
-      "USEY":
+      - value: "USEY"
         label: "美国·优享"
-      "seattle":
+      - value: "seattle"
         label: "美国·西雅图"
-      "milan":
+      - value: "milan"
         label: "意大利·米兰"
-      "Miami":
+      - value: "Miami"
         label: "美国·迈阿密"
-      "Atlanta":
+      - value: "Atlanta"
         label: "美国·亚特兰大"
-      "USSFO":
+      - value: "USSFO"
         label: "美国·旧金山"
-      "Orleans":
+      - value: "Orleans"
         label: "美国·新奥尔良"
-      "Boston":
+      - value: "Boston"
         label: "美国·波士顿"
-      "Minneapolis":
+      - value: "Minneapolis"
         label: "美国·明尼阿波利斯"
-      "LasVegas":
+      - value: "LasVegas"
         label: "美国·拉斯维加斯"
-      "Philly":
+      - value: "Philly"
         label: "美国·费城"
-      "IN":
+      - value: "IN"
         label: "印度"
-      "NG":
+      - value: "NG"
         label: "尼日利亚"
-      "Detroit":
+      - value: "Detroit"
         label: "美国·底特律"
 auth_profile: main
 success_status: [200]

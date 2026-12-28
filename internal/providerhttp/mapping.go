@@ -222,90 +222,83 @@ func normalizeResponse(operation providerconfig.Operation,raw []byte,collection 
 }
 
 func applyFieldMetadataJSON(body []byte, metadata map[string]providerconfig.FieldMetadata) ([]byte, error) {
-	if len(metadata)==0 { return body,nil }
+	if len(metadata) == 0 { return body, nil }
 	var root any
-	if err:=json.Unmarshal(body,&root); err!=nil { return nil,err }
+	if err := json.Unmarshal(body, &root); err != nil { return nil, err }
 	for path, field := range metadata {
-		parts := strings.Split(path, ".")
-		if len(parts)==0 { continue }
-		fieldName := parts[len(parts)-1]
-		rawSection := ""
-		ownerPath := parts[:len(parts)-1]
-		if len(parts)>=2 && (parts[len(parts)-2]=="attributes" || parts[len(parts)-2]=="specs") {
-			rawSection = parts[len(parts)-2]
-			ownerPath = parts[:len(parts)-2]
-		}
-		displaySection := rawSection
-		switch field.Placement {
-		case "sku_spec": displaySection = "specs"
-		case "product_attribute", "resource_attribute": displaySection = "attributes"
-		}
-		if displaySection=="" { displaySection = "attributes" }
-		applyFieldMetadataToOwners(root, ownerPath, fieldName, displaySection, rawSection, field)
+		applyFieldMetadataAt(root, strings.Split(path, "."), field)
 	}
 	return json.Marshal(root)
 }
 
-func applyFieldMetadataToOwners(source any, ownerPath []string, fieldName, displaySection, rawSection string, metadata providerconfig.FieldMetadata) {
-	if len(ownerPath)==0 {
-		attachFieldMetadata(source, fieldName, displaySection, rawSection, metadata)
-		return
-	}
-	part:=ownerPath[0]
-	iterate:=strings.HasSuffix(part,"[]")
-	key:=strings.TrimSuffix(part,"[]")
-	object,ok:=source.(map[string]any); if !ok { return }
-	value,exists:=object[key]; if !exists { return }
+func applyFieldMetadataAt(source any, parts []string, field providerconfig.FieldMetadata) {
+	if len(parts) == 0 { return }
+	part := parts[0]
+	iterate := strings.HasSuffix(part, "[]")
+	key := strings.TrimSuffix(part, "[]")
+	object, ok := source.(map[string]any)
+	if !ok { return }
+	value, exists := object[key]
+	if !exists { return }
 	if iterate {
-		items,ok:=value.([]any); if !ok { return }
-		for _,item:=range items { applyFieldMetadataToOwners(item,ownerPath[1:],fieldName,displaySection,rawSection,metadata) }
+		items, ok := value.([]any)
+		if !ok { return }
+		for _, item := range items { applyFieldMetadataAt(item, parts[1:], field) }
 		return
 	}
-	applyFieldMetadataToOwners(value,ownerPath[1:],fieldName,displaySection,rawSection,metadata)
+	if len(parts) > 1 { applyFieldMetadataAt(value, parts[1:], field); return }
+	attachFieldMetadata(object, key, field)
 }
 
-func attachFieldMetadata(owner any, fieldName, displaySection, rawSection string, metadata providerconfig.FieldMetadata) {
-	object,ok:=owner.(map[string]any); if !ok { return }
-	display,ok:=object["_display"].(map[string]any)
-	if !ok { display=map[string]any{}; object["_display"]=display }
-	fields,ok:=display[displaySection].(map[string]any)
-	if !ok { fields=map[string]any{}; display[displaySection]=fields }
-	raw:=any(nil)
-	if rawSection!="" {
-		if source,ok:=object[rawSection].(map[string]any); ok { raw=source[fieldName] }
-	} else {
-		raw=object[fieldName]
+func attachFieldMetadata(owner map[string]any, fieldName string, metadata providerconfig.FieldMetadata) {
+	display, ok := owner["_display"].(map[string]any)
+	if !ok { display = map[string]any{}; owner["_display"] = display }
+	raw := owner[fieldName]
+	if wrapper, ok := raw.(map[string]any); ok { if value, exists := wrapper["value"]; exists { raw = value } }
+	entry := map[string]any{"label": metadata.Label, "type": metadata.Type}
+	if metadata.Unit != "" { entry["unit"] = metadata.Unit }
+	if metadata.Normalization != "" { entry["normalization"] = metadata.Normalization }
+	if len(metadata.Options) > 0 {
+		options := make([]any, 0, len(metadata.Options))
+		for _, option := range metadata.Options {
+			item := map[string]any{"value": option.Value, "label": option.Label}
+			if option.StandardValue != nil { item["standard_value"] = option.StandardValue }
+			options = append(options, item)
+		}
+		entry["options"] = options
 	}
-	if wrapper,ok:=raw.(map[string]any); ok { if value,exists:=wrapper["value"]; exists { raw=value } }
-	entry:=map[string]any{"label":metadata.Label,"type":metadata.Type}
-	if metadata.Unit!="" { entry["unit"]=metadata.Unit }
-	if metadata.Placement!="" { entry["placement"]=metadata.Placement }
-	if metadata.Normalization!="" { entry["normalization"]=metadata.Normalization }
-	if items,ok:=raw.([]any); ok {
-		displays:=make([]any,len(items)); standards:=make([]any,len(items))
-		for i,item:=range items {
-			displays[i],standards[i]=item,item
-			if key,valid:=displayLabelKey(item); valid {
-				if mapped,found:=metadata.Values[key]; found {
-					displays[i]=mapped.Label
-					if mapped.StandardValue!=nil { standards[i]=mapped.StandardValue }
+	if values, ok := raw.([]any); ok {
+		displays := make([]any, len(values))
+		standards := make([]any, len(values))
+		for i, value := range values {
+			displays[i], standards[i] = value, value
+			for _, option := range metadata.Options {
+				if optionValueKey(option.Value) == optionValueKey(value) {
+					displays[i] = option.Label
+					if option.StandardValue != nil { standards[i] = option.StandardValue }
+					break
 				}
 			}
 		}
-		entry["display_values"]=displays
-		entry["standard_values"]=standards
-	} else if key,valid:=displayLabelKey(raw); valid {
-		if mapped,found:=metadata.Values[key]; found {
-			entry["display_value"]=mapped.Label
-			if mapped.StandardValue!=nil { entry["standard_value"]=mapped.StandardValue }
+		entry["display_values"] = displays
+		entry["standard_values"] = standards
+	} else {
+		for _, option := range metadata.Options {
+			if optionValueKey(option.Value) == optionValueKey(raw) {
+				entry["display_value"] = option.Label
+				if option.StandardValue != nil { entry["standard_value"] = option.StandardValue }
+				break
+			}
 		}
 	}
-	fields[fieldName]=entry
+	display[fieldName] = entry
 }
 
-// buildFieldDisplay creates display-only metadata without changing the source value.
-// A path segment ending in [] iterates an array (for example offers[].region).
-// A terminal array without [] is treated as a scalar-value array and emits parallel labels.
+func optionValueKey(value any) string {
+	encoded, _ := json.Marshal(value)
+	return string(encoded)
+}
+
 func buildFieldDisplay(source any,path string,values map[string]string)(map[string]any,bool) {
 	parts:=strings.Split(path,".")
 	metadata,ok:=buildFieldDisplayAt(source,parts,values)

@@ -2,155 +2,9 @@ version: "1"
 input_schema:
   type: object
   title: 静态住宅完整目录发现
-  description: 自动遍历官方支持的代理格式、使用期限及 UDP 状态，按本项目住宅 IP 输出契约归并为一个 Product 和多个 SKU；地区原始代码是唯一地区规格。
+  description: 自动遍历供应商支持的参数组合，将返回记录按 YAML 声明的维度编码为稀疏索引结构；Runtime 不预设商品或 SKU 模型。
   properties: {}
   additionalProperties: false
-field_metadata:
-  products[].skus[].specs.proxy_format:
-    label: 代理格式
-    type: string
-    placement: sku_spec
-    values:
-      StaticNativeISPIP:
-        label: 原生 ISP
-        standard_value: native_isp
-      StaticBroadcastISPIP:
-        label: 广播 ISP
-        standard_value: broadcast_isp
-  products[].skus[].specs.duration_days:
-    label: 使用期限
-    type: integer
-    unit: 天
-    placement: sku_spec
-  products[].skus[].specs.bandwidth_mbps:
-    label: 带宽
-    type: number
-    unit: Mbps
-    placement: sku_spec
-  products[].skus[].specs.udp_status:
-    label: UDP 支持
-    type: integer
-    placement: sku_spec
-    normalization: boolean
-    values:
-      "0":
-        label: 不支持
-        standard_value: false
-      "1":
-        label: 支持
-        standard_value: true
-  products[].skus[].specs.region_code:
-    label: 地区
-    type: string
-    placement: sku_spec
-    values:
-      "ID":
-        label: "印度尼西亚"
-      "JP":
-        label: "日本"
-      "KR":
-        label: "韩国"
-      "PH":
-        label: "菲律宾"
-      "SG":
-        label: "新加坡"
-      "VN":
-        label: "越南"
-      "TH":
-        label: "泰国"
-      "MY":
-        label: "马来西亚"
-      "GB":
-        label: "英国"
-      "FR":
-        label: "法国"
-      "IT":
-        label: "意大利"
-      "frankfurt":
-        label: "德国·法兰克福"
-      "ES":
-        label: "西班牙"
-      "NL":
-        label: "荷兰"
-      "US":
-        label: "美国"
-      "CA":
-        label: "加拿大"
-      "MX":
-        label: "墨西哥"
-      "BR":
-        label: "巴西"
-      "AU":
-        label: "澳大利亚"
-      "ZA":
-        label: "南非"
-      "HK":
-        label: "中国香港"
-      "TW":
-        label: "中国台湾"
-      "virginia":
-        label: "美国·弗吉尼亚"
-      "saltlakecity":
-        label: "美国·盐湖城"
-      "phenixcity":
-        label: "美国·凤凰城"
-      "newyork":
-        label: "美国·纽约"
-      "losangeles":
-        label: "美国·洛杉矶"
-      "chicago":
-        label: "美国·芝加哥"
-      "washington":
-        label: "美国·华盛顿"
-      "dallas":
-        label: "美国·达拉斯"
-      "berlin":
-        label: "德国·柏林"
-      "dubai":
-        label: "阿联酋·迪拜"
-      "DEEY":
-        label: "德国·优享"
-      "HKEY":
-        label: "中国香港·优享"
-      "JPEY":
-        label: "日本·优享"
-      "KREY":
-        label: "韩国·优享"
-      "FREY":
-        label: "法国·优享"
-      "GBEY":
-        label: "英国·优享"
-      "SGEY":
-        label: "新加坡·优享"
-      "USEY":
-        label: "美国·优享"
-      "seattle":
-        label: "美国·西雅图"
-      "milan":
-        label: "意大利·米兰"
-      "Miami":
-        label: "美国·迈阿密"
-      "Atlanta":
-        label: "美国·亚特兰大"
-      "USSFO":
-        label: "美国·旧金山"
-      "Orleans":
-        label: "美国·新奥尔良"
-      "Boston":
-        label: "美国·波士顿"
-      "Minneapolis":
-        label: "美国·明尼阿波利斯"
-      "LasVegas":
-        label: "美国·拉斯维加斯"
-      "Philly":
-        label: "美国·费城"
-      "IN":
-        label: "印度"
-      "NG":
-        label: "尼日利亚"
-      "Detroit":
-        label: "美国·底特律"
-
 steps:
   - id: discover_all_combinations
     operation: discover
@@ -169,39 +23,205 @@ steps:
       attributes.term_days.value: item.days
       attributes.bandwidth_mbps.value: item.bandwidth
       attributes.udp_status.value: item.udp_status
-    collect_group_by:
-      - offer.type
-    collect_group_id_from:
-      - offer.type
-    collect_group_exclude_fields:
-      - attributes.purchase_price
-      - attributes.purchase_currency
-      - attributes.purchase_unit
-      - attributes.price_role
-      - attributes.proxy_format
-      - attributes.term_days
-      - attributes.bandwidth_mbps
-      - attributes.udp_status
-      - attributes.setup_fee
-      - attributes.region_code
-    collect_variant_path: skus
-    collect_variant_id_from:
+    collect_item_id_from:
       - offer.attributes.region_code.value
       - item.proxy_format
       - item.days
       - item.bandwidth
       - item.udp_status
-    collect_variant_fields:
-      specs.proxy_format: item.proxy_format
-      specs.duration_days: item.days
-      specs.bandwidth_mbps: item.bandwidth
-      specs.udp_status: item.udp_status
-      specs.region_code: offer.attributes.region_code.value
-      purchase_price: offer.attributes.purchase_price
-      purchase_currency: offer.attributes.purchase_currency
-      purchase_unit: offer.attributes.purchase_unit
-      price_role: offer.attributes.price_role
-      setup_fee: offer.attributes.setup_fee
 output:
-  # 本项目选择住宅 IP 输出契约；products 不是 UST Runtime 的全局强制根节点。
-  products: "{{steps.discover_all_combinations}}"
+  catalog:
+    id: residential_ip
+    name: 静态住宅代理
+    data: {}
+
+output_encoding:
+  format: sparse_index_rows
+  source_path: steps.discover_all_combinations
+  target_path: catalog.data
+  field_definitions:
+    proxy_format:
+      label: 代理格式
+      type: string
+      options:
+        - value: StaticNativeISPIP
+          label: 原生 ISP
+          standard_value: native_isp
+        - value: StaticBroadcastISPIP
+          label: 广播 ISP
+          standard_value: broadcast_isp
+    duration_days:
+      label: 使用期限
+      type: integer
+      unit: 天
+    bandwidth_mbps:
+      label: 带宽
+      type: number
+      unit: Mbps
+    udp_status:
+      label: UDP 支持
+      type: integer
+      normalization: boolean
+      options:
+        - value: 0
+          label: 不支持
+          standard_value: false
+        - value: 1
+          label: 支持
+          standard_value: true
+    region_code:
+      label: 地区
+      type: string
+      options:
+        - value: "ID"
+          label: "印度尼西亚"
+        - value: "JP"
+          label: "日本"
+        - value: "KR"
+          label: "韩国"
+        - value: "PH"
+          label: "菲律宾"
+        - value: "SG"
+          label: "新加坡"
+        - value: "VN"
+          label: "越南"
+        - value: "TH"
+          label: "泰国"
+        - value: "MY"
+          label: "马来西亚"
+        - value: "GB"
+          label: "英国"
+        - value: "FR"
+          label: "法国"
+        - value: "IT"
+          label: "意大利"
+        - value: "frankfurt"
+          label: "德国·法兰克福"
+        - value: "ES"
+          label: "西班牙"
+        - value: "NL"
+          label: "荷兰"
+        - value: "US"
+          label: "美国"
+        - value: "CA"
+          label: "加拿大"
+        - value: "MX"
+          label: "墨西哥"
+        - value: "BR"
+          label: "巴西"
+        - value: "AU"
+          label: "澳大利亚"
+        - value: "ZA"
+          label: "南非"
+        - value: "HK"
+          label: "中国香港"
+        - value: "TW"
+          label: "中国台湾"
+        - value: "virginia"
+          label: "美国·弗吉尼亚"
+        - value: "saltlakecity"
+          label: "美国·盐湖城"
+        - value: "phenixcity"
+          label: "美国·凤凰城"
+        - value: "newyork"
+          label: "美国·纽约"
+        - value: "losangeles"
+          label: "美国·洛杉矶"
+        - value: "chicago"
+          label: "美国·芝加哥"
+        - value: "washington"
+          label: "美国·华盛顿"
+        - value: "dallas"
+          label: "美国·达拉斯"
+        - value: "berlin"
+          label: "德国·柏林"
+        - value: "dubai"
+          label: "阿联酋·迪拜"
+        - value: "DEEY"
+          label: "德国·优享"
+        - value: "HKEY"
+          label: "中国香港·优享"
+        - value: "JPEY"
+          label: "日本·优享"
+        - value: "KREY"
+          label: "韩国·优享"
+        - value: "FREY"
+          label: "法国·优享"
+        - value: "GBEY"
+          label: "英国·优享"
+        - value: "SGEY"
+          label: "新加坡·优享"
+        - value: "USEY"
+          label: "美国·优享"
+        - value: "seattle"
+          label: "美国·西雅图"
+        - value: "milan"
+          label: "意大利·米兰"
+        - value: "Miami"
+          label: "美国·迈阿密"
+        - value: "Atlanta"
+          label: "美国·亚特兰大"
+        - value: "USSFO"
+          label: "美国·旧金山"
+        - value: "Orleans"
+          label: "美国·新奥尔良"
+        - value: "Boston"
+          label: "美国·波士顿"
+        - value: "Minneapolis"
+          label: "美国·明尼阿波利斯"
+        - value: "LasVegas"
+          label: "美国·拉斯维加斯"
+        - value: "Philly"
+          label: "美国·费城"
+        - value: "IN"
+          label: "印度"
+        - value: "NG"
+          label: "尼日利亚"
+        - value: "Detroit"
+          label: "美国·底特律"
+    purchase_price:
+      label: 采购价格
+      type: number
+      unit: USD
+    purchase_currency:
+      label: 币种
+      type: string
+    purchase_unit:
+      label: 计价单位
+      type: string
+    price_role:
+      label: 价格角色
+      type: string
+    setup_fee:
+      label: 安装费
+      type: number
+      unit: USD
+  dimensions:
+    - name: region_code
+      path: attributes.region_code.value
+    - name: proxy_format
+      path: attributes.proxy_format.value
+    - name: duration_days
+      path: attributes.term_days.value
+    - name: bandwidth_mbps
+      path: attributes.bandwidth_mbps.value
+    - name: udp_status
+      path: attributes.udp_status.value
+  fields:
+    - name: id
+      path: id
+    - name: purchase_price
+      path: attributes.purchase_price.value
+    - name: purchase_currency
+      path: attributes.purchase_currency.value
+    - name: purchase_unit
+      path: attributes.purchase_unit.value
+    - name: price_role
+      path: attributes.price_role.value
+    - name: setup_fee
+      path: attributes.setup_fee.value
+  defaults:
+    purchase_currency: USD
+    purchase_unit: per_proxy_per_selected_term
+    price_role: supplier_purchase_cost
+    setup_fee: 0

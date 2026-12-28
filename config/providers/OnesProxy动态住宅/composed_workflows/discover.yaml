@@ -18,21 +18,18 @@ field_metadata:
   products[].skus[].specs.proxy_format:
     label: 代理格式
     type: string
-    placement: sku_spec
-    values:
-      DynamicResidentialF:
+    options:
+      - value: DynamicResidentialF
         label: 动态住宅代理
         standard_value: dynamic_residential
   products[].skus[].specs.traffic_gib:
     label: 流量
     type: number
     unit: GiB
-    placement: sku_spec
   products[].skus[].specs.duration_days:
     label: 使用期限
     type: integer
     unit: 天
-    placement: sku_spec
 
 steps:
   - id: discover_packages

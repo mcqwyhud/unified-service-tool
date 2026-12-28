@@ -59,16 +59,13 @@ field_metadata:
     label: 流量
     type: number
     unit: GiB
-    placement: sku_spec
   offers[].attributes.duration_days:
     label: 使用期限
     type: integer
     unit: 天
-    placement: sku_spec
   offers[].attributes.proxy_format:
     label: 代理格式
     type: string
-    placement: sku_spec
 auth_profile: main
 success_status: [200]
 success_response:

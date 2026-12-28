@@ -175,7 +175,7 @@ type PaginationConfig struct {
 
 // Field metadata is shared by operation and composed workflows so any configured
 // output contract can use the same provider-neutral YAML metadata.
-type FieldValueMetadata = workflow.FieldValueMetadata
+type FieldOption = workflow.FieldOption
 type FieldMetadata = workflow.FieldMetadata
 
 type Operation struct {
@@ -327,6 +327,7 @@ func (c Config) Validate() error {
 	}
 	
 	for name,op:=range c.Operations {
+		if err := workflow.ValidateFieldMetadata(op.FieldMetadata); err != nil { return fmt.Errorf("operation %s: %w", name, err) }
 		if op.InputSchema != nil { if err := ValidateInputSchemaDefinition(op.InputSchema); err != nil { return fmt.Errorf("operation %s input_schema: %w", name, err) } }
 		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid operation name %q",name) }
 		if op.Effect!="read" && op.Effect!="write" && op.Effect!="destructive" { return fmt.Errorf("operation %s: invalid effect",name) }

@@ -20,76 +20,70 @@ field_metadata:
     label: CPU 核心
     type: integer
     unit: 核
-    placement: sku_spec
   products[].skus[].specs.memory_value:
     label: 内存
     type: number
     unit: MB
-    placement: sku_spec
   products[].skus[].specs.storage_value:
     label: 存储容量
     type: number
     unit: GB
-    placement: sku_spec
   products[].skus[].specs.storage_type:
     label: 存储类型
     type: string
-    placement: sku_spec
   products[].skus[].specs.region_code:
     label: 数据中心地区
     type: string
-    placement: sku_spec
     normalization: region
-    values:
-      au-syd1:
+    options:
+      - value: au-syd1
         label: 澳大利亚悉尼
         standard_value: AU-SYD
-      de-fra1:
+      - value: de-fra1
         label: 德国法兰克福
         standard_value: DE-FRA
-      dk-cph1:
+      - value: dk-cph1
         label: 丹麦哥本哈根
         standard_value: DK-CPH
-      es-mad1:
+      - value: es-mad1
         label: 西班牙马德里
         standard_value: ES-MAD
-      fi-hel1:
+      - value: fi-hel1
         label: 芬兰赫尔辛基
         standard_value: FI-HEL
-      fi-hel2:
+      - value: fi-hel2
         label: 芬兰赫尔辛基
         standard_value: FI-HEL
-      nl-ams1:
+      - value: nl-ams1
         label: 荷兰阿姆斯特丹
         standard_value: NL-AMS
-      no-svg1:
+      - value: no-svg1
         label: 挪威斯塔万格
         standard_value: NO-SVG
-      pl-waw1:
+      - value: pl-waw1
         label: 波兰华沙
         standard_value: PL-WAW
-      se-pit1:
+      - value: se-pit1
         label: 瑞典皮特奥
         standard_value: SE-PIT
-      se-sto1:
+      - value: se-sto1
         label: 瑞典斯德哥尔摩
         standard_value: SE-STO
-      sg-sin1:
+      - value: sg-sin1
         label: 新加坡
         standard_value: SG-SIN
-      uk-lon1:
+      - value: uk-lon1
         label: 英国伦敦
         standard_value: GB-LON
-      us-chi1:
+      - value: us-chi1
         label: 美国芝加哥
         standard_value: US-CHI
-      us-nyc1:
+      - value: us-nyc1
         label: 美国纽约
         standard_value: US-NYC
-      us-sjo1:
+      - value: us-sjo1
         label: 美国圣何塞
         standard_value: US-SJO
-
 steps:
   - id: discover_plans
     operation: discover
