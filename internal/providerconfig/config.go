@@ -173,8 +173,8 @@ type PaginationConfig struct {
 	MaxTotalResponseBytes int64 `yaml:"max_total_response_bytes"`
 }
 
-// Field metadata is shared with composed workflows so both operation and final
-// catalog outputs use one provider-neutral YAML contract.
+// Field metadata is shared by operation and composed workflows so any configured
+// output contract can use the same provider-neutral YAML metadata.
 type FieldValueMetadata = workflow.FieldValueMetadata
 type FieldMetadata = workflow.FieldMetadata
 

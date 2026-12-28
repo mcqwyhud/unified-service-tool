@@ -2,7 +2,7 @@ version: "1"
 input_schema:
   type: object
   title: 静态住宅完整目录发现
-  description: 自动遍历官方支持的代理格式、使用期限及 UDP 状态，将静态住宅代理归并为单一商品，并将地区和报价组合收敛为 SKU。
+  description: 自动遍历官方支持的代理格式、使用期限及 UDP 状态，按本项目住宅 IP 输出契约归并为一个 Product 和多个 SKU；地区原始代码是唯一地区规格。
   properties: {}
   additionalProperties: false
 field_metadata:
@@ -48,10 +48,6 @@ field_metadata:
         label: 美国·纽约
       losangeles:
         label: 美国·洛杉矶
-  products[].skus[].attributes.region_name:
-    label: 供应商地区名称
-    type: string
-    placement: resource_attribute
 
 steps:
   - id: discover_all_combinations
@@ -144,7 +140,6 @@ steps:
       - attributes.udp_status
       - attributes.setup_fee
       - attributes.region_code
-      - attributes.region_name
     collect_variant_path: skus
     collect_variant_id_from:
       - offer.attributes.region_code.value
@@ -158,11 +153,11 @@ steps:
       specs.bandwidth_mbps: item.bandwidth
       specs.udp_status: item.udp_status
       specs.region_code: offer.attributes.region_code.value
-      attributes.region_name: offer.attributes.region_name.value
       purchase_price: offer.attributes.purchase_price
       purchase_currency: offer.attributes.purchase_currency
       purchase_unit: offer.attributes.purchase_unit
       price_role: offer.attributes.price_role
       setup_fee: offer.attributes.setup_fee
 output:
+  # 本项目选择住宅 IP 输出契约；products 不是 UST Runtime 的全局强制根节点。
   products: "{{steps.discover_all_combinations}}"

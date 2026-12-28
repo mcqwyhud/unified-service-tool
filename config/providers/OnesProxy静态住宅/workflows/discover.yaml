@@ -43,7 +43,6 @@ response_collection_name: offers
 response_item_mapping:
   id: country_code
   attributes.region_code.value: country_code
-  attributes.region_name.value: country_name
   attributes.setup_fee.value: set_up_fee
   attributes.is_allowed_direct.value: is_allowed_direct
   attributes.purchase_price.value: per_proxy_price
@@ -61,8 +60,6 @@ response_item_defaults:
   attributes.proxy_type.type: string
   attributes.proxy_type.value: StaticResidentialProxy
   attributes.region_code.label: 供应商地区代码
-  attributes.region_name.label: 供应商地区名称
-  attributes.region_name.type: string
   attributes.proxy_format.label: 代理格式
   attributes.term_days.label: 使用天数
   attributes.term_days.type: number
@@ -96,10 +93,6 @@ field_metadata:
         label: 美国·纽约
       losangeles:
         label: 美国·洛杉矶
-  offers[].attributes.region_name:
-    label: 供应商地区名称
-    type: string
-    placement: resource_attribute
 auth_profile: main
 success_status: [200]
 success_response:
