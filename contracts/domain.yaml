@@ -26,7 +26,7 @@ tld_offers:
     purchase_options:
       - operation: registration
         period_years: ${period_years}
-        purchase_price: "${purchase_price}"
+        purchase_price: ${purchase_price}
         purchase_currency: "${purchase_currency}"
         purchase_unit: "${purchase_unit}"
 
