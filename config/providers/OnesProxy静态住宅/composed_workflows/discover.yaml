@@ -158,8 +158,8 @@ steps:
     collect_variant_option_fields:
       specs.region_code: offer.attributes.region_code.value
     collect_variant_option_value_fields:
-      purchase_prices_by_region: offer.attributes.purchase_price
-      setup_fees_by_region: offer.attributes.setup_fee
+      purchase_prices_by_region: offer.attributes.purchase_price.value
+      setup_fees_by_region: offer.attributes.setup_fee.value
 output:
   # 本项目选择住宅 IP 输出契约；products 不是 UST Runtime 的全局强制根节点。
   products: "{{steps.discover_all_combinations}}"
