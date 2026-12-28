@@ -17,3 +17,23 @@ success_status: [200]
 success_response:
   path: code
   equals: "200"
+output:
+  data:
+    - 编号: static_proxy_labels
+      类型: proxy_business_label
+      名称: 静态住宅代理业务标签
+      字段定义:
+        - 编号: id
+          名称: 标签编号
+        - 编号: name
+          名称: 标签名称
+        - 编号: attributes
+          名称: 标签属性
+      数据:
+        $map:
+          from: "{{response.offers}}"
+          as: record
+          value:
+            - "{{record.id}}"
+            - "{{record.attributes.name}}"
+            - "{{record.attributes}}"

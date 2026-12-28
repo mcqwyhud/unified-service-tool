@@ -31,3 +31,26 @@ success_response:
   path: code
   equals: "200"
 max_response_bytes: 4194304
+output:
+  data:
+    - 编号: static_proxy_resources
+      类型: proxy_resource
+      名称: 静态住宅代理资源列表
+      字段定义:
+        - 编号: id
+          名称: 代理资源编号
+        - 编号: category
+          名称: 资源分类
+        - 编号: renewable
+          名称: 是否可续费
+        - 编号: attributes
+          名称: 代理资源属性
+      数据:
+        $map:
+          from: "{{response.resources}}"
+          as: record
+          value:
+            - "{{record.id}}"
+            - "{{record.category}}"
+            - "{{record.renewable}}"
+            - "{{record.attributes}}"
