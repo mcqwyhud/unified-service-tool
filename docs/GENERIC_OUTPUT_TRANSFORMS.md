@@ -1,3 +1,13 @@
+## 单次操作的最终输出
+
+单次 HTTP 操作可在其 workflow YAML 中声明 `output`。输出表达式根作用域提供：
+
+- `input`：调用者提交的输入对象。
+- `response`：完成 `response_mapping`、集合映射、默认值、值转换和响应增强后的中间响应对象。
+
+`output` 的表达式语法与 composed workflow 的 `output` 完全相同，包括 `$let`、`$map`、`$flat_map`、`$unique`、`$index`、`$get` 和 `$lookup`。它只在公开的单次操作调用/执行边界应用；composed workflow 内部调用仍返回中间响应，避免提前包装破坏跨步骤关联和聚合。
+
+因此供应商 YAML 决定最终数据集合、属性、规格维度、字段定义及数据行；Runtime 只负责通用表达式求值，不预设业务字段或数据类型。
 # 通用输出变换语法
 
 本文定义 UST workflow 的通用输出表达式。目标是让 Go 只实现通用数据运算，不认识任何统一契约的字段名、业务类型或输出布局。
