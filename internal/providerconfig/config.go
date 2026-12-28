@@ -175,8 +175,8 @@ type PaginationConfig struct {
 
 // Field metadata is shared by operation and composed workflows so any configured
 // output contract can use the same provider-neutral YAML metadata.
-type FieldOption = workflow.FieldOption
-type FieldMetadata = workflow.FieldMetadata
+type FieldOption struct { Value any `yaml:"value"`; Label string `yaml:"label"`; StandardValue any `yaml:"standard_value,omitempty"` }
+type FieldMetadata struct { Label string `yaml:"label"`; Type string `yaml:"type"`; Unit string `yaml:"unit,omitempty"`; Normalization string `yaml:"normalization,omitempty"`; Options []FieldOption `yaml:"options,omitempty"` }
 
 type Operation struct {
 	Effect string `yaml:"effect"`
@@ -327,7 +327,6 @@ func (c Config) Validate() error {
 	}
 	
 	for name,op:=range c.Operations {
-		if err := workflow.ValidateFieldMetadata(op.FieldMetadata); err != nil { return fmt.Errorf("operation %s: %w", name, err) }
 		if op.InputSchema != nil { if err := ValidateInputSchemaDefinition(op.InputSchema); err != nil { return fmt.Errorf("operation %s input_schema: %w", name, err) } }
 		if !operationPattern.MatchString(name) { return fmt.Errorf("invalid operation name %q",name) }
 		if op.Effect!="read" && op.Effect!="write" && op.Effect!="destructive" { return fmt.Errorf("operation %s: invalid effect",name) }
@@ -368,9 +367,6 @@ func (c Config) Validate() error {
 			if !validFieldPath(target) || len(values)==0 { return fmt.Errorf("operation %s: response_value_mappings requires a valid target and non-empty values",name) }
 			if _,mapped:=op.ResponseMapping[target]; !mapped { return fmt.Errorf("operation %s: response_value_mappings target %q must exist in response_mapping",name,target) }
 			for source,value:=range values { if strings.TrimSpace(source)=="" || strings.TrimSpace(value)=="" { return fmt.Errorf("operation %s: response_value_mappings entries must be non-empty",name) } }
-		}
-		if err := workflow.ValidateFieldMetadata(op.FieldMetadata); err != nil {
-			return fmt.Errorf("operation %s: %w", name, err)
 		}
 		for target,values:=range op.FieldLabels {
 			if !validDisplayFieldPath(target) || len(values)==0 { return fmt.Errorf("operation %s: field_labels requires a valid path and non-empty values",name) }
