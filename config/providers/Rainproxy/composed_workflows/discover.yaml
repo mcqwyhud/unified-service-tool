@@ -47,6 +47,10 @@ steps:
       parameters:
         days: "{{item.days}}"
     collect: offers
+    collect_root_fields:
+      currency: currency
+      prices: prices
+      volume_discounts: volume_discounts
     collect_group_by:
       - offer.id
     collect_group_id_from:
@@ -68,4 +72,5 @@ steps:
       specs.isp: offer.attributes.isp.value
       specs.asn: offer.attributes.asn.value
 output:
-  products: "{{steps.discover_all_terms}}"
+  products: "{{steps.discover_all_terms.items}}"
+  pricing: "{{steps.discover_all_terms.root_fields}}"
