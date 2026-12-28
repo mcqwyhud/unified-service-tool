@@ -24,10 +24,8 @@ steps:
     collect: offers
     collect_item_fields:
       attributes.region.value: input.requirements.region
-    collect_group_by:
-      - offer.id
-    collect_group_id_from:
-      - offer.id
+    collect_group_by: [offer.id]
+    collect_group_id_from: [offer.id]
     collect_variant_path: skus
     collect_variant_id_from:
       - offer.id
@@ -39,283 +37,127 @@ steps:
       specs.instance_family: offer.attributes.family.value
       specs.region_code: offer.attributes.region.value
 output:
-  data:
-    - 编号: aliyun_ecs_instance_types
-      类型: compute_plan
-      名称: 阿里云 ECS 实例规格
-      规格定义:
-        - 编号: cpu_cores
-          名称: CPU 核心
-          选项:
-            $map:
-              from:
-                $unique:
-                  from:
-                    $flat_map:
-                      from: "{{steps.discover_instance_types}}"
-                      as: product
-                      value:
-                        $map:
-                          from: "{{product.skus}}"
-                          as: sku
-                          value:
-                            product_id: "{{product.id}}"
-                            product_name:
-                              $get:
-                                from: "{{product}}"
-                                path: name
-                                default: null
-                            sku_id: "{{sku.id}}"
-                            cpu_cores: "{{sku.specs.cpu_cores}}"
-                            memory_value: "{{sku.specs.memory_value}}"
-                            memory_unit: "{{sku.specs.memory_unit}}"
-                            instance_family: "{{sku.specs.instance_family}}"
-                            region_code: "{{sku.specs.region_code}}"
-                  select: cpu_cores
-              as: option
-              value:
-                值: "{{option}}"
-                名称: "{{option}}"
-        - 编号: memory_value
-          名称: 内存容量
-          选项:
-            $map:
-              from:
-                $unique:
-                  from:
-                    $flat_map:
-                      from: "{{steps.discover_instance_types}}"
-                      as: product
-                      value:
-                        $map:
-                          from: "{{product.skus}}"
-                          as: sku
-                          value:
-                            product_id: "{{product.id}}"
-                            product_name:
-                              $get:
-                                from: "{{product}}"
-                                path: name
-                                default: null
-                            sku_id: "{{sku.id}}"
-                            cpu_cores: "{{sku.specs.cpu_cores}}"
-                            memory_value: "{{sku.specs.memory_value}}"
-                            memory_unit: "{{sku.specs.memory_unit}}"
-                            instance_family: "{{sku.specs.instance_family}}"
-                            region_code: "{{sku.specs.region_code}}"
-                  select: memory_value
-              as: option
-              value:
-                值: "{{option}}"
-                名称: "{{option}}"
-        - 编号: instance_family
-          名称: 实例规格族
-          选项:
-            $map:
-              from:
-                $unique:
-                  from:
-                    $flat_map:
-                      from: "{{steps.discover_instance_types}}"
-                      as: product
-                      value:
-                        $map:
-                          from: "{{product.skus}}"
-                          as: sku
-                          value:
-                            product_id: "{{product.id}}"
-                            product_name:
-                              $get:
-                                from: "{{product}}"
-                                path: name
-                                default: null
-                            sku_id: "{{sku.id}}"
-                            cpu_cores: "{{sku.specs.cpu_cores}}"
-                            memory_value: "{{sku.specs.memory_value}}"
-                            memory_unit: "{{sku.specs.memory_unit}}"
-                            instance_family: "{{sku.specs.instance_family}}"
-                            region_code: "{{sku.specs.region_code}}"
-                  select: instance_family
-              as: option
-              value:
-                值: "{{option}}"
-                名称: "{{option}}"
-        - 编号: region_code
-          名称: 地域
-          选项:
-            $map:
-              from:
-                $unique:
-                  from:
-                    $flat_map:
-                      from: "{{steps.discover_instance_types}}"
-                      as: product
-                      value:
-                        $map:
-                          from: "{{product.skus}}"
-                          as: sku
-                          value:
-                            product_id: "{{product.id}}"
-                            product_name:
-                              $get:
-                                from: "{{product}}"
-                                path: name
-                                default: null
-                            sku_id: "{{sku.id}}"
-                            cpu_cores: "{{sku.specs.cpu_cores}}"
-                            memory_value: "{{sku.specs.memory_value}}"
-                            memory_unit: "{{sku.specs.memory_unit}}"
-                            instance_family: "{{sku.specs.instance_family}}"
-                            region_code: "{{sku.specs.region_code}}"
-                  select: region_code
-              as: option
-              value:
-                值: "{{option}}"
-                名称:
-                  $lookup:
-                    from:
-                      cn-hangzhou: 中国杭州
-                    key: "{{option}}"
-                    default: "{{option}}"
-      字段定义:
-        - 编号: product_id
-          名称: 实例规格族套餐编号
-        - 编号: product_name
-          名称: 套餐名称
-        - 编号: sku_id
-          名称: 规格编号
-        - 编号: memory_unit
-          名称: 内存单位
-      数据:
-        $map:
-          from:
-            $flat_map:
-              from: "{{steps.discover_instance_types}}"
-              as: product
-              value:
+  $let:
+    as: records
+    value:
+      $flat_map:
+        from: "{{steps.discover_instance_types}}"
+        as: product
+        value:
+          $map:
+            from: "{{product.skus}}"
+            as: sku
+            value:
+              product_id: "{{product.id}}"
+              product_name:
+                $get:
+                  from: "{{product}}"
+                  path: name
+                  default: null
+              sku_id: "{{sku.id}}"
+              cpu_cores: "{{sku.specs.cpu_cores}}"
+              memory_value: "{{sku.specs.memory_value}}"
+              memory_unit: "{{sku.specs.memory_unit}}"
+              instance_family: "{{sku.specs.instance_family}}"
+              region_code: "{{sku.specs.region_code}}"
+    in:
+      data:
+        - 编号: aliyun_ecs_instance_types
+          类型: compute_plan
+          名称: 阿里云 ECS 实例规格
+          规格定义:
+            - 编号: cpu_cores
+              名称: CPU 核心
+              选项:
                 $map:
-                  from: "{{product.skus}}"
-                  as: sku
+                  from:
+                    $unique:
+                      from: "{{records}}"
+                      select: cpu_cores
+                  as: option
                   value:
-                    product_id: "{{product.id}}"
-                    product_name:
-                      $get:
-                        from: "{{product}}"
-                        path: name
-                        default: null
-                    sku_id: "{{sku.id}}"
-                    cpu_cores: "{{sku.specs.cpu_cores}}"
-                    memory_value: "{{sku.specs.memory_value}}"
-                    memory_unit: "{{sku.specs.memory_unit}}"
-                    instance_family: "{{sku.specs.instance_family}}"
-                    region_code: "{{sku.specs.region_code}}"
-          as: record
-          value:
-            - $index:
-                values:
-                  $unique:
-                    from:
-                        $flat_map:
-                          from: "{{steps.discover_instance_types}}"
-                          as: product
-                          value:
-                            $map:
-                              from: "{{product.skus}}"
-                              as: sku
-                              value:
-                                product_id: "{{product.id}}"
-                                product_name:
-                                  $get:
-                                    from: "{{product}}"
-                                    path: name
-                                    default: null
-                                sku_id: "{{sku.id}}"
-                                cpu_cores: "{{sku.specs.cpu_cores}}"
-                                memory_value: "{{sku.specs.memory_value}}"
-                                memory_unit: "{{sku.specs.memory_unit}}"
-                                instance_family: "{{sku.specs.instance_family}}"
-                                region_code: "{{sku.specs.region_code}}"
-                    select: cpu_cores
-                value: "{{record.cpu_cores}}"
-            - $index:
-                values:
-                  $unique:
-                    from:
-                        $flat_map:
-                          from: "{{steps.discover_instance_types}}"
-                          as: product
-                          value:
-                            $map:
-                              from: "{{product.skus}}"
-                              as: sku
-                              value:
-                                product_id: "{{product.id}}"
-                                product_name:
-                                  $get:
-                                    from: "{{product}}"
-                                    path: name
-                                    default: null
-                                sku_id: "{{sku.id}}"
-                                cpu_cores: "{{sku.specs.cpu_cores}}"
-                                memory_value: "{{sku.specs.memory_value}}"
-                                memory_unit: "{{sku.specs.memory_unit}}"
-                                instance_family: "{{sku.specs.instance_family}}"
-                                region_code: "{{sku.specs.region_code}}"
-                    select: memory_value
-                value: "{{record.memory_value}}"
-            - $index:
-                values:
-                  $unique:
-                    from:
-                        $flat_map:
-                          from: "{{steps.discover_instance_types}}"
-                          as: product
-                          value:
-                            $map:
-                              from: "{{product.skus}}"
-                              as: sku
-                              value:
-                                product_id: "{{product.id}}"
-                                product_name:
-                                  $get:
-                                    from: "{{product}}"
-                                    path: name
-                                    default: null
-                                sku_id: "{{sku.id}}"
-                                cpu_cores: "{{sku.specs.cpu_cores}}"
-                                memory_value: "{{sku.specs.memory_value}}"
-                                memory_unit: "{{sku.specs.memory_unit}}"
-                                instance_family: "{{sku.specs.instance_family}}"
-                                region_code: "{{sku.specs.region_code}}"
-                    select: instance_family
-                value: "{{record.instance_family}}"
-            - $index:
-                values:
-                  $unique:
-                    from:
-                        $flat_map:
-                          from: "{{steps.discover_instance_types}}"
-                          as: product
-                          value:
-                            $map:
-                              from: "{{product.skus}}"
-                              as: sku
-                              value:
-                                product_id: "{{product.id}}"
-                                product_name:
-                                  $get:
-                                    from: "{{product}}"
-                                    path: name
-                                    default: null
-                                sku_id: "{{sku.id}}"
-                                cpu_cores: "{{sku.specs.cpu_cores}}"
-                                memory_value: "{{sku.specs.memory_value}}"
-                                memory_unit: "{{sku.specs.memory_unit}}"
-                                instance_family: "{{sku.specs.instance_family}}"
-                                region_code: "{{sku.specs.region_code}}"
-                    select: region_code
-                value: "{{record.region_code}}"
-            - "{{record.product_id}}"
-            - "{{record.product_name}}"
-            - "{{record.sku_id}}"
-            - "{{record.memory_unit}}"
+                    值: "{{option}}"
+                    名称: "{{option}}"
+            - 编号: memory_value
+              名称: 内存容量
+              选项:
+                $map:
+                  from:
+                    $unique:
+                      from: "{{records}}"
+                      select: memory_value
+                  as: option
+                  value:
+                    值: "{{option}}"
+                    名称: "{{option}}"
+            - 编号: instance_family
+              名称: 实例规格族
+              选项:
+                $map:
+                  from:
+                    $unique:
+                      from: "{{records}}"
+                      select: instance_family
+                  as: option
+                  value:
+                    值: "{{option}}"
+                    名称: "{{option}}"
+            - 编号: region_code
+              名称: 地域
+              选项:
+                $map:
+                  from:
+                    $unique:
+                      from: "{{records}}"
+                      select: region_code
+                  as: option
+                  value:
+                    值: "{{option}}"
+                    名称:
+                      $lookup:
+                        from:
+                          cn-hangzhou: 中国杭州
+                        key: "{{option}}"
+                        default: "{{option}}"
+          字段定义:
+            - 编号: product_id
+              名称: 实例规格族套餐编号
+            - 编号: product_name
+              名称: 套餐名称
+            - 编号: sku_id
+              名称: 规格编号
+            - 编号: memory_unit
+              名称: 内存单位
+          数据:
+            $map:
+              from: "{{records}}"
+              as: record
+              value:
+                - $index:
+                    values:
+                      $unique:
+                        from: "{{records}}"
+                        select: cpu_cores
+                    value: "{{record.cpu_cores}}"
+                - $index:
+                    values:
+                      $unique:
+                        from: "{{records}}"
+                        select: memory_value
+                    value: "{{record.memory_value}}"
+                - $index:
+                    values:
+                      $unique:
+                        from: "{{records}}"
+                        select: instance_family
+                    value: "{{record.instance_family}}"
+                - $index:
+                    values:
+                      $unique:
+                        from: "{{records}}"
+                        select: region_code
+                    value: "{{record.region_code}}"
+                - "{{record.product_id}}"
+                - "{{record.product_name}}"
+                - "{{record.sku_id}}"
+                - "{{record.memory_unit}}"
