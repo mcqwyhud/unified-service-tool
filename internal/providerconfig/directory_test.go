@@ -93,14 +93,14 @@ func TestOnesProxyDiscoverPricesAreExplicitPurchaseCosts(t *testing.T) {
 	if got := byID["onesproxy-dynamic"].Operations["discover"].ResponseItemDefaults["attributes.purchase_unit.value"]; got != "package" { t.Errorf("dynamic purchase unit = %v", got) }
 }
 
-func TestLoadDirectoryRejectsPublicOperationWithoutOutput(t *testing.T) {
-	root := t.TempDir()
-	dir := filepath.Join(root, "providers", "sample")
-	workflows := filepath.Join(dir, "workflows")
-	if err := os.MkdirAll(workflows, 0700); err != nil { t.Fatal(err) }
-	provider := "schema_version: \"1\"\nprovider: {id: sample, name: Sample}\napi:\n  base_url: https://api.sample.invalid\n  allowed_hosts: [api.sample.invalid]\n  timeout: 5s\n"
-	if err := os.WriteFile(filepath.Join(dir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
-	workflow := "effect: read\nmethod: GET\npath: /resource\n"
-	if err := os.WriteFile(filepath.Join(workflows, "resource_get.yaml"), []byte(workflow), 0600); err != nil { t.Fatal(err) }
-	if _, err := LoadDirectory(root); err == nil { t.Fatal("expected public operation without output to be rejected") }
+func TestRepositoryPublicOperationsHaveFinalOutput(t *testing.T) {
+	configs, err := LoadDirectory(filepath.Join("..", "..", "config"))
+	if err != nil { t.Fatal(err) }
+	for _, cfg := range configs {
+		for name, operation := range cfg.Operations {
+			if operation.Output != nil { continue }
+			if _, wrapped := cfg.Workflows[name]; wrapped { continue }
+			t.Errorf("provider %s operation %s has no final output expression or same-named composed workflow", cfg.Provider.ID, name)
+		}
+	}
 }
