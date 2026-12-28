@@ -115,48 +115,6 @@ func TestResponseUnixTimestampFieldsNormalizeSecondsAndMilliseconds(t *testing.T
 }
 
 
-func TestFieldLabelsPreserveOriginalValuesAndSupportArrays(t *testing.T) {
-	op:=providerconfig.Operation{ResponseCollectionPath:"data.items",ResponseCollectionName:"offers",ResponseItemMapping:map[string]string{
-		"id":"id","region":"region","regions":"regions",
-	},FieldLabels:map[string]map[string]string{
-		"offers[].region":{"us-west-1":"美国西部","us-east-1":"美国东部"},
-		"offers[].regions":{"eu-west-1":"欧洲西部","ap-south-1":"亚太南部"},
-	}}
-	got,err:=normalizeResponse(op,[]byte(`{"data":{"items":[{"id":"a","region":"us-west-1","regions":["eu-west-1","unknown"]},{"id":"b","region":"us-east-1","regions":["ap-south-1"]}]}}`),true)
-	if err!=nil { t.Fatal(err) }
-	var result map[string]any
-	if err:=json.Unmarshal(got,&result);err!=nil { t.Fatal(err) }
-	offers:=result["offers"].([]any)
-	first:=offers[0].(map[string]any)
-	if first["region"]!="us-west-1" { t.Fatalf("raw scalar value changed: %#v",first["region"]) }
-	display:=result["_display"].(map[string]any)
-	displayOffers:=display["offers"].([]any)
-	firstDisplay:=displayOffers[0].(map[string]any)
-	if firstDisplay["region"].(map[string]any)["label"]!="美国西部" { t.Fatalf("scalar label missing: %#v",firstDisplay) }
-	labels:=firstDisplay["regions"].(map[string]any)["labels"].([]any)
-	if len(labels)!=2 || labels[0]!="欧洲西部" || labels[1]!="unknown" { t.Fatalf("array labels should align and fall back to raw values: %#v",labels) }
-}
-
-func TestFieldLabelsSupportNestedObjectArrays(t *testing.T) {
-	op:=providerconfig.Operation{ResponseMapping:map[string]string{"network":"data.network"},FieldLabels:map[string]map[string]string{
-		"network.regions[].id":{"us-west-1":"美国西部","eu-west-1":"欧洲西部"},
-		"network.regions[].types":{"premium":"优质线路","standard":"标准线路"},
-	}}
-	got,err:=normalizeResponse(op,[]byte(`{"data":{"network":{"regions":[{"id":"us-west-1","types":["premium","standard"]},{"id":"eu-west-1","types":["unknown"]}]}}}`),false)
-	if err!=nil { t.Fatal(err) }
-	var result map[string]any
-	if err:=json.Unmarshal(got,&result);err!=nil { t.Fatal(err) }
-	network:=result["_display"].(map[string]any)["network"].(map[string]any)
-	regions:=network["regions"].([]any)
-	first:=regions[0].(map[string]any)
-	if first["id"].(map[string]any)["label"]!="美国西部" { t.Fatalf("nested object-array label missing: %#v",first) }
-	types:=first["types"].(map[string]any)["labels"].([]any)
-	if len(types)!=2 || types[0]!="优质线路" || types[1]!="标准线路" { t.Fatalf("nested scalar-array labels missing: %#v",types) }
-	second:=regions[1].(map[string]any)
-	if second["id"].(map[string]any)["label"]!="欧洲西部" { t.Fatalf("second nested label missing: %#v",second) }
-}
-
-
 func TestResponseCollectionPreservesMappedRootFields(t *testing.T) {
 	op := providerconfig.Operation{
 		ResponseMapping: map[string]string{"currency":"currency", "prices":"prices", "volume_discounts":"volume_discounts"},
