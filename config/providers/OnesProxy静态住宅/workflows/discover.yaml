@@ -87,16 +87,6 @@ field_metadata:
   offers[].attributes.region_code:
     label: 地区
     type: string
-  offers[].attributes.is_allowed_direct:
-    label: 是否允许直连
-    type: integer
-    options:
-      - value: 0
-        label: 不支持
-        standard_value: false
-      - value: 1
-        label: 支持
-        standard_value: true
     options:
       - value: "ID"
         label: "印度尼西亚"
@@ -204,6 +194,16 @@ field_metadata:
         label: "尼日利亚"
       - value: "Detroit"
         label: "美国·底特律"
+  offers[].attributes.is_allowed_direct:
+    label: 是否允许直连
+    type: integer
+    options:
+      - value: 0
+        label: 不支持
+        standard_value: false
+      - value: 1
+        label: 支持
+        standard_value: true
 auth_profile: main
 success_status: [200]
 success_response:
