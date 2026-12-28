@@ -20,6 +20,43 @@ value: "{{steps.lookup.items}}"
 
 路径引用读取 workflow 上下文中的值。数组映射时可通过局部变量访问当前元素，例如 `{{record.attributes.region.value}}`。
 
+### 局部绑定：$let
+
+`$let` 对一个表达式求值一次，将结果绑定到局部变量，再在 `in` 表达式中复用。绑定只在该表达式及其嵌套表达式中有效，不会写入 workflow 上下文，也不会泄漏到其他表达式。
+
+```yaml
+output:
+  $let:
+    as: records
+    value:
+      $flat_map:
+        from: "{{steps.catalog.products}}"
+        as: product
+        value:
+          $map:
+            from: "{{product.variants}}"
+            as: variant
+            value:
+              product_id: "{{product.id}}"
+              variant_id: "{{variant.id}}"
+    in:
+      data:
+        $map:
+          from: "{{records}}"
+          as: record
+          value:
+            - "{{record.product_id}}"
+            - "{{record.variant_id}}"
+      count:
+        $unique:
+          from: "{{records}}"
+          select: product_id
+```
+
+- `as` 是合法的局部变量名。
+- `value` 在当前作用域中计算一次。
+- `in` 可以在多个位置引用绑定值；嵌套的 `$map`、`$flat_map`、`$unique`、`$index`、`$get` 和 `$lookup` 均可读取该变量。
+- 内层绑定可遮蔽同名外层绑定；绑定不会修改原始数据或 workflow 上下文。
 ### 数组映射：$map
 
 ```yaml
