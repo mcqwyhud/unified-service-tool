@@ -6,11 +6,9 @@ rpc_version: "2014-05-26"
 request_format: form
 body_file: workflows/templates/purchase.json
 response_mapping:
-  id: InstanceIdSets.InstanceIdSet.0.InstanceId
+  id: InstanceIdSets.InstanceIdSet.0
   provider_order_id: InstanceIdSets.InstanceIdSet.0.InstanceId
   request_id: RequestId
-  order_id: OrderId
-  trade_price: TradePrice
   instance_ids: InstanceIdSets.InstanceIdSet
 response_defaults:
   status: provisioning
@@ -30,10 +28,6 @@ output:
           名称: 供应商资源编号
         - 编号: request_id
           名称: 请求编号
-        - 编号: order_id
-          名称: 订单编号
-        - 编号: trade_price
-          名称: 交易价格
         - 编号: instance_ids
           名称: 实例编号列表
         - 编号: status
@@ -42,7 +36,5 @@ output:
         - - "{{response.id}}"
           - "{{response.provider_order_id}}"
           - "{{response.request_id}}"
-          - "{{response.order_id}}"
-          - "{{response.trade_price}}"
           - "{{response.instance_ids}}"
           - "{{response.status}}"
