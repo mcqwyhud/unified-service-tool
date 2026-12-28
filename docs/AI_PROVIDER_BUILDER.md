@@ -48,7 +48,7 @@
 - 阅读 [输出契约模板](OUTPUT_CONTRACT_TEMPLATES.md)，找到匹配的具体业务模板；没有匹配模板时先定义新契约，并说明适用范围、完整输出根节点与 JSON 示例、字段类型、必选/可选、身份规则、单位、价格粒度、原始值/标准值/展示值和缺失规则。
 - 必须完整阅读所选业务模板，不能只看索引或凭模板名称推断字段。
 - 模板是 AI 生成和审查 YAML 时的规范文件，不由 UST Runtime 加载或执行。
-- 模板是该具体业务类型的规范契约，不是字段提示或可自由裁剪的参考清单。不得因某供应商缺少字段而改变契约的字段类型、层级或根节点。
+- 模板约束所选契约，但不意味着每家供应商必须采用相同的内部数据编码。只要最终契约兼容，YAML 可以选择普通对象/数组、维度组合或其他明确约定的结构。
 - 对供应商确实缺少的可选字段，遵循契约统一的省略/null 规则；不能为凑齐字段而伪造数据。必需字段缺失时按契约定义的失败/跳过规则处理。
 - 如果模板版本无法满足本次集成需求，应先升级契约版本，再同步调整该类型的所有供应商配置；不得只为单家供应商私自分叉。
 
@@ -57,7 +57,7 @@
 1. 先确认供应商响应中的真实字段和语义，再设计 response_mapping、response_item_mapping 和 defaults。
 2. 根据契约定义输出根节点和对象层级。它可以是 products、articles、shipments、transactions 或任意明确约定的结构。
 3. 对集合数据，确认唯一标识、分页和去重规则；稳定 ID 不得依赖查询顺序或临时序号。
-4. 只有业务确实存在可独立识别的规格/变体时才使用 SKU 或类似子对象。字段当前只有一个取值，也可以按业务语义保留为规格维度。对于住宅 IP，地区是采购和履约规格：SKU 中保存单个原始地区值，商品级规格选项集合由下游消费方汇总；不得将多个地区选项数组直接写入单个 SKU 字段。
+4. 是否采用 SKU、维度或其他规格表达，由业务契约和实际数据决定。一个规格只有一个取值，也可以保留为维度；反之，不要为了使用维度而把没有组合语义的数据强行拆分。住宅 IP 静态目录可将地区、代理格式、期限、带宽、UDP 等作为维度，把真实存在的合法组合保存为组合行；地区代码保留供应商原始值，中文名称通过选项元数据展示。不要把地区选项数组塞进单条组合记录。
 5. 多个 API 返回互相关联的数组时，优先使用纯数据 Join；需要循环请求时使用 for_each；需要聚合时使用 collect 能力。
 6. 采购成本、币种和计价单位按所选契约放在真实报价粒度，必须与平台销售价格分离；不同操作、期限、地区或规格的价格不得混成一个字段。
 7. 未知字段、枚举和地区代码保留原始值；标准值只能在官方依据或明确映射存在时输出。
@@ -81,9 +81,10 @@ UST Runtime 提供通用数据处理能力，不内置任何业务模板、字�
 - 请求映射、响应映射、集合映射、默认值和只读响应增强。
 - 通用分页：next_token、cursor、page、offset；必须配置最大页数和最大记录数。
 - 跨响应数组 Join：按多个标量键进行 left/inner 关联，支持 one/many 基数；重复的一对一匹配会失败。
-- 组合工作流、只读 for_each、for_each_values、collect 和分组/变体聚合。
+- 组合工作流、只读 for_each、for_each_values、for_each_matrix、collect 和分组/变体聚合。
+- 可选 output_encoding：当前支持 sparse_index_rows，将已经取得的记录按 YAML 声明的维度编码为稀疏索引行；它只改变输出组织方式，不会增加或减少 API 请求。
 - Provider-defined authentication：Bearer、Basic、API Key、自定义凭证字段注入、声明式 HMAC-SHA1/SHA256/SHA512，以及 OAuth2 Client Credentials。
-- 字段元数据：label、type、unit、placement、normalization 和 values，用于保留原始值并提供展示/标准化信息。
+- 字段元数据：label、type、unit、normalization 和 options。options 使用对象数组，每项显式提供 value 与 label，可选 standard_value；不再使用旧的 placement/values 映射格式。
 
 不要臆造配置字段。当前不支持的认证协议或任意代码转换能力必须明确报告缺口；不能写供应商专属 Go 分支来绕过通用配置边界，除非另行确认扩展范围。
 
@@ -91,15 +92,37 @@ UST Runtime 提供通用数据处理能力，不内置任何业务模板、字�
 
 ## 6. 字段元数据、枚举标准化与展示值
 
-使用 workflow 根级 field_metadata 声明字段 label、type、unit、placement、normalization 和 values。
+普通 workflow 可在根级 field_metadata 中声明最终响应字段的元数据；稀疏输出编码可在 output_encoding.field_definitions 中声明编码后维度/字段的展示元数据。
+
+示例：
+
+```yaml
+output_encoding:
+  format: sparse_index_rows
+  source_path: steps.collect_records
+  target_path: result.records
+  field_definitions:
+    region_code:
+      label: 地区
+      type: string
+      options:
+        - value: US
+          label: 美国
+          standard_value: US
+  dimensions:
+    - name: region_code
+      path: region_code
+  fields:
+    - name: id
+      path: id
+```
 
 - label：字段展示名称；type：string、number、integer、boolean、array、object；unit：真实单位。
-- placement：声明字段语义，例如 product_attribute、sku_spec 或 resource_attribute；它不会自动改变聚合。
-- normalization：可声明 enum、region 或 boolean；具体映射由 values 提供。
-- values.<raw> 可同时声明 label 和 standard_value。原始值永远保留；标准值用于跨来源归一化，展示值用于界面。
-- 未知代码或枚举值必须保留原始值并回退显示，不能让数据发现失败。
-- 元数据路径必须指向最终契约结构。例如任意记录结构可使用 records[].region；爬虫契约可使用 articles[].published_at。不要添加 placement 等业务位置标记。枚举必须使用 options 对象数组，每项同时包含 value 和 label。
-- _display 是可选展示元数据，不应替代业务原始字段。展示元数据变化不得改变对象或 SKU 身份。
+- options 必须是对象数组，每个选项必须同时提供 value 和 label；可选 standard_value 仅在有明确标准化依据时使用。value 保留原始值，不得用 label 替代。
+- normalization 是由配置者声明的描述性标记，不触发任何业务类型判断或隐式转换。
+- field_metadata 的路径指向普通 workflow 的最终输出；field_definitions 的键对应稀疏编码中的维度或字段定义。两者作用位置不同，不要混用。
+- _display 是可选展示元数据，不应替代业务原始字段。展示元数据变化不得改变对象身份或组合坐标。
+- 未命中的枚举、未知地区和未知字段保留原始值，不阻断数据发现，也不会猜测标准值。
 
 地区映射必须区分供应商自定义区域 ID、ISO 国家代码和城市/数据中心代码。只有官方资料或真实响应能够确认的映射才可写入 YAML；不能确认时只保留原始值，不伪造标准值。
 
@@ -122,7 +145,8 @@ UST Runtime 提供通用数据处理能力，不内置任何业务模板、字�
 5. 使用只读接口和测试账户核对真实响应字段、分页、价格和状态。
 6. 检查最终输出是否完整符合本次选择的具体业务契约版本，核对根节点、对象 ID、必需字段、JSON 类型、层级、数组结构、单位、缺失值和采购报价语义；不要假设结果必须是 products。
 7. 对同一业务类型的其他供应商配置做结构对比，确认契约完全一致；不要仅验证单家供应商。
-8. 对写入/破坏性操作，只在获得明确授权并具备安全测试条件时验证。
+8. 对使用 output_encoding 的工作流，核对 dimension_order、dimensions、combinations、combination_fields、defaults、overrides 和 field_definitions；确认每条真实组合均保留、坐标不重复，且解码后字段值无损。
+9. 对写入/破坏性操作，只在获得明确授权并具备安全测试条件时验证。
 
 ## 9. 完成时的交付清单
 
