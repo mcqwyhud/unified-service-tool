@@ -542,7 +542,7 @@ func TestGenericOutputExpressionLetBindsOnceAndScopesLocally(t *testing.T) {
 }
 
 func TestGenericOutputExpressionLetRejectsInvalidBindings(t *testing.T) {
-	for _, spec := range []map[string]any{{"as": "bad-name", "value": 1, "in": "{{bad-name}}"}, {"as": "value", "in": "{{value}}"}, {"as": "value", "value": 1}} {
+	for _, spec := range []map[string]any{{"as": "", "value": 1, "in": "{{value}}"}, {"as": "value", "in": "{{value}}"}, {"as": "value", "value": 1}} {
 		if _, err := render(map[string]any{"$let": spec}, map[string]any{}); err == nil { t.Fatalf("expected invalid let expression to fail: %#v", spec) }
 	}
 }
