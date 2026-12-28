@@ -76,6 +76,7 @@ response_item_mapping 将集合响应中的字段映射到中间记录；respons
 workflow output 支持通用数据表达式，完整语法见 [通用输出变换语法](GENERIC_OUTPUT_TRANSFORMS.md)：
 
 - `$map`：对数组逐项变换，并在局部作用域中引用当前元素。
+- `$flat_map`：逐项变换嵌套数组并平铺结果。
 - `$unique`：按字段路径提取去重后的值，保留首次出现顺序。
 - `$index`：查询值在指定数组中的零起始索引。
 - `$get`：读取对象路径；缺失时可返回配置的默认值。
