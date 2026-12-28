@@ -1,6 +1,7 @@
 input_schema:
   type: object
-  title: Cancel dedicated ISP renewal
+  title: 取消 ISP 自动续费
+  description: 取消后 IP 仍可使用至当前到期时间，不会立即释放，也不会退款。
   properties:
     plan_id:
       type: integer
