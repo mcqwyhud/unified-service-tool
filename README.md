@@ -1,6 +1,10 @@
 # UST · Unified Service Tool
 
-通过 YAML 配置 HTTP 请求、响应映射、组合查询、目录分组、SKU 收敛及字段元数据（中文标签、类型、单位、枚举/地区标准化和展示值）的通用服务工具。供应商 API、模板字段、聚合键和输出结构均由 YAML 决定；所有 discover 最终统一输出 `products` 商品目录；商品可按需包含 `skus`，没有可独立区分的采购规格时可直接输出商品；`_display` 展示元数据同样是可选增强信息。原始 `offers` 仅可作为工作流内部收集变量；采购、查询、续费、释放只是可配置的场景，不是 Go 业务模型。 字段元数据统一输出在商品的 `_display.attributes` 和 SKU 的 `_display.specs`，原始采购值保持不变。
+UST 是通用的数据接入、处理与标准化引擎。它通过 YAML 配置 HTTP 请求、认证、响应映射、分页、数据关联、循环和聚合，将不同数据源的数据转换为调用方定义的输出契约。数据源可以是商品供应商 API、爬虫、物流、支付、云资源或其他服务；UST 核心不内置特定业务对象，也不强制所有工作流输出 products。
+
+**统一的是同一业务类型的输出契约，而不是所有业务共用一个数据模型。** 同一使用者接入 N 家供应商时，可为同一业务类型定义一份契约，并让每家供应商的 YAML 将原始响应映射为该结构。其他业务类型可以定义不同契约。契约模板用于 AI 生成和维护配置时遵循，不由 Runtime 加载或执行。
+
+UST 的通用能力包括可编辑认证、请求与响应字段映射、响应补充查询、通用分页、跨响应数组 Join、循环、分组聚合、SKU 收敛以及字段展示元数据。上述能力按 YAML 需要组合，不要求每个供应商或工作流都使用全部能力。业务字段、输出根节点、层级和类型均由工作流配置决定。
 
 CLI、Go SDK 和协议无关的工具处理器共用同一套执行逻辑。UST 不运行 MCP 服务端；总控和 sui-mcp 可以通过 CLI 或 SDK 调用。
 
@@ -18,9 +22,9 @@ Windows（在 PowerShell 5.1 或更新版本中执行）：
 
 ### 官方供应商配置同步
 
-每次安装或更新时，安装器都会用当前 UST Release 中的版本同步同名官方供应商目录（`config/providers/<official-provider>/`）。本地新增的自定义供应商目录（名称不属于该 Release 的官方供应商）会保留；`config/credentials.yaml`、`ust.yaml`、SQLite 数据库及其他运行数据不会被覆盖。
+每次安装或更新时，安装器都会用当前 UST Release 中的版本同步同名官方供应商目录（config/providers/<official-provider>/）。本地新增的自定义供应商目录会保留；凭证、运行配置、SQLite 数据库及其他运行数据不会被覆盖。
 
-官方供应商目录属于随 UST 发布维护的配置。如果需要长期维护自己的供应商配置，请使用独立的供应商目录名称，不要直接修改官方供应商目录；更新时同名官方目录会被新版覆盖。配置同步采用临时目录替换，失败时恢复原目录。
+官方供应商目录属于随 UST 发布维护的配置。如果需要长期维护自己的供应商配置，请使用独立的供应商目录名称，不要直接修改官方供应商目录；更新时同名官方目录会被新版覆盖。
 
 ## 使用
 
@@ -41,39 +45,40 @@ Windows（在 PowerShell 5.1 或更新版本中执行）：
       "input": {}
     }
 
-以上作为 provider.call 输入。缓存模式为 prefer（有缓存则读取）、refresh（重新请求并覆盖）、bypass（不读写缓存，默认）；缓存不设过期时间。
+缓存模式为 prefer（有缓存则读取）、refresh（重新请求并覆盖）、bypass（不读写缓存，默认）；缓存不设过期时间。
 
-写入使用 provider.execute，破坏性操作使用 provider.destroy。两者要求 provider_id、operation、idempotency_key 和可选 input。使用 provider.execute.get 查询记录。多步骤工作流使用 provider.workflow（只读）、provider.workflow.execute（写入）、provider.workflow.destroy（包含破坏性操作），并用 provider.workflow.get 查询记录。写入不会自动重试；结果未知时先核对供应商状态。
+写入使用 provider.execute，破坏性操作使用 provider.destroy。两者要求 provider_id、operation、idempotency_key 和可选 input。多步骤工作流使用 provider.workflow（只读）、provider.workflow.execute（写入）、provider.workflow.destroy（包含破坏性操作）。写入不会自动重试；结果未知时先核对供应商状态。
 
 ## 配置
 
     config/
-      credentials.yaml             # 正式凭证配置，默认值全部为空
+      credentials.yaml
       providers/
         <provider>/
           provider.yaml
           workflows/
-            <operation>.yaml       # 单次 HTTP 操作
-            templates/*.json      # 可选请求体模板
+            <operation>.yaml
+            templates/*.json
           composed_workflows/
-            <workflow>.yaml        # 可选组合流程
+            <workflow>.yaml
 
-运行配置为 ust.yaml，路径以该文件所在目录为基准。凭证从供应商配置目录中的 credentials.yaml 读取；可用 ust providers configure <provider-id> <profile> - 从标准输入配置。不要将凭证写入命令行历史。
+运行配置为 ust.yaml，路径以该文件所在目录为基准。凭证从供应商配置目录中的 credentials.yaml 读取。不要将凭证写入命令行历史。
 
 Go SDK：
 
     client, err := ust.New(ust.Options{ConfigDir: "./config", DatabasePath: "./data/state.db"})
     if err != nil { return err }
     defer client.Close()
-    result, err := client.Call(ctx, "provider.call", json.RawMessage(`{"provider_id":"vultr","operation":"discover","input":{}}`))
+    result, err := client.Call(ctx, "provider.call", json.RawMessage(\`{"provider_id":"vultr","operation":"discover","input":{}}\`))
 
 CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状态。缓存与幂等记录是不同的数据。
 
 ## 文档
 
 - [配置格式](docs/PROVIDER_FORMAT.md)
-- [供应商统一目录模板](docs/CATALOG_TEMPLATES.md)
-- [AI 供应商配置生成指南](docs/AI_PROVIDER_BUILDER.md)：官方 API 网站/文档调查、AI 生成配置和验证流程
+- [输出契约模板](docs/OUTPUT_CONTRACT_TEMPLATES.md)
+- [旧目录模板索引兼容入口](docs/CATALOG_TEMPLATES.md)
+- [AI 供应商配置生成指南](docs/AI_PROVIDER_BUILDER.md)
 - [AI 开发协作](docs/AI_DEVELOPMENT.md)
 - [工具契约](docs/TOOL_CONTRACT.md)
 - [供应商清单](docs/SUPPORTED_PROVIDERS.md)
@@ -81,13 +86,10 @@ CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状�
 - [安全边界](docs/SECURITY.md)
 - [开发验证](docs/DEVELOPMENT.md)
 
-配置通过测试不等于真实供应商账户已完成端到端验证。具体操作以供应商配置为准。
+### OnesProxy 静态住宅输出契约示例
+
+静态住宅 discover 使用本项目集成所需的商品契约：一个商品聚合多个地区和规格组合，SKU 的 specs 保存原始地区代码、代理格式、期限、带宽和 UDP 状态。地区中文名称通过 field_metadata 的 values.<raw-code>.label 展示，不覆盖原始代码。该结构是此业务集成选择的契约，不是 UST Runtime 的全局输出要求。
 
 ## 许可
 
 Apache License 2.0，详见 LICENSE。
-
-
-### OnesProxy 静态住宅目录
-
-静态住宅 discover 将不同地区归并到同一个供应商商品，地区作为 SKU 的单一 `region_code` 规格；规格值始终保留供应商原始地区代码，中文名称只通过字段元数据的 `values.<raw-code>.label` 提供。当前官方文档示例中的 `newyork`、`losangeles` 分别显示为“美国·纽约”“美国·洛杉矶”；未配置的地区代码保持原值，不猜测国家或城市。当前组合发现覆盖两种代理格式、30/90/180/360 天、UDP 开/关及默认 10 Mbps 带宽；带宽扩展需结合官方带宽查询接口另行接入。
