@@ -607,6 +607,22 @@ func renderScoped(value any, root map[string]any, scope map[string]any) (any, er
 				}
 				return out, nil
 			}
+			if raw, ok := v["$flat_map"]; ok {
+				spec, ok := raw.(map[string]any); if !ok { return nil, errors.New("$flat_map requires an object") }
+				from, err := renderScoped(spec["from"], root, scope); if err != nil { return nil, err }
+				items, ok := from.([]any); if !ok { return nil, errors.New("$flat_map.from must resolve to an array") }
+				name, ok := spec["as"].(string); if !ok || !validName(name) { return nil, errors.New("$flat_map.as must be a valid local variable name") }
+				if len(items) > 10000 { return nil, errors.New("$flat_map exceeds 10000 input items") }
+				out := make([]any, 0)
+				for _, item := range items {
+					child := make(map[string]any, len(scope)+1); for key, current := range scope { child[key] = current }; child[name] = item
+					rendered, err := renderScoped(spec["value"], root, child); if err != nil { return nil, err }
+					children, ok := rendered.([]any); if !ok { return nil, errors.New("$flat_map.value must resolve to an array") }
+					if len(out)+len(children)>10000 { return nil, errors.New("$flat_map output exceeds 10000 items") }
+					out = append(out, children...)
+				}
+				return out, nil
+			}
 			if raw, ok := v["$unique"]; ok {
 				spec, ok := raw.(map[string]any); if !ok { return nil, errors.New("$unique requires an object") }
 				from, err := renderScoped(spec["from"], root, scope); if err != nil { return nil, err }
