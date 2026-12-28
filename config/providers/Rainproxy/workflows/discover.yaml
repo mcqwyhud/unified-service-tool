@@ -19,6 +19,10 @@ method: GET
 path: /isp/pools
 query_mapping:
   days: input.parameters.days
+response_mapping:
+  currency: currency
+  prices: prices
+  volume_discounts: volume_discounts
 response_collection_path: isps
 response_collection_name: offers
 response_item_mapping:
