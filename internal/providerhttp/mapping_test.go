@@ -155,3 +155,22 @@ func TestFieldLabelsSupportNestedObjectArrays(t *testing.T) {
 	second:=regions[1].(map[string]any)
 	if second["id"].(map[string]any)["label"]!="欧洲西部" { t.Fatalf("second nested label missing: %#v",second) }
 }
+
+
+func TestResponseCollectionPreservesMappedRootFields(t *testing.T) {
+	op := providerconfig.Operation{
+		ResponseMapping: map[string]string{"currency":"currency", "prices":"prices", "volume_discounts":"volume_discounts"},
+		ResponseDefaults: map[string]any{"source":"provider"},
+		ResponseCollectionPath: "isps",
+		ResponseCollectionName: "offers",
+		ResponseItemMapping: map[string]string{"id":"pool", "days":"days"},
+	}
+	got, err := normalizeResponse(op, []byte(`{"currency":"USD","prices":[{"days":1,"price_per_ip":0.99}],"volume_discounts":[{"from_ips":25,"percent_off":8}],"isps":[{"pool":"us-verizon","days":[1,7,30]}]}`), true)
+	if err != nil { t.Fatal(err) }
+	var result map[string]any
+	if err := json.Unmarshal(got, &result); err != nil { t.Fatal(err) }
+	if result["currency"] != "USD" || result["source"] != "provider" { t.Fatalf("root fields/defaults missing: %s", got) }
+	if len(result["prices"].([]any)) != 1 || len(result["volume_discounts"].([]any)) != 1 { t.Fatalf("root arrays missing: %s", got) }
+	offers := result["offers"].([]any)
+	if len(offers) != 1 || offers[0].(map[string]any)["id"] != "us-verizon" { t.Fatalf("collection mapping missing: %s", got) }
+}
