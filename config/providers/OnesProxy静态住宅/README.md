@@ -39,6 +39,13 @@
 - 新购请求使用 `buy_data: [{country_code, count}]`，其中 country_code 使用供应商 discover 返回的地区标识；`auto_extend` 为 1 或 -1。
 - list 响应中的资源字段包括 proxy_id、host、port、username、password、protocols、proxy_status、country_code 和 expired_at_unix。
 
+## 静态地区代码与中文标签
+
+- 地区代码与中文标签依据 [OnesProxy 官方静态代理国家代码表](https://docs.google.com/spreadsheets/d/1J7mVVOUiHMhRsPvAjS2FgI9UshobsQjqsO7HyC5LQXw/edit?gid=0) 配置在两个 discover 工作流的 `field_metadata.values` 中。
+- 表格包含国家代码、城市/地区代码及供应商自定义优享代码；UST 一律保留 API 返回的原始代码作为 SKU 规格值，只补充中文展示标签，不将城市代码伪装成 ISO 国家代码。
+- 官方表格注明地区可能新增、下架或变更，且以 `openApiStaticGetVersionPrice` 实时返回为准。映射表用于标签展示，不代表该地区当前一定可购买；官方表格中标记下架的 `milan` 也仅保留历史识别标签。
+- `frankfurt` 在官方表格中出现重复记录，标签按“德国·法兰克福”合并表达，避免同一代码产生冲突标签。
+
 ## 尚需真实账户验证的关联字段
 
 官方新购示例返回 `data.results.order_no`（示例前缀 TO），静态列表示例返回 `data.results[].order_id`（示例前缀 OD），文档对列表查询参数的描述又称其为购买/续费返回的订单编号。UST list 工作流按官方描述把 purchase 的 order_no 作为 list 的 order_id 查询参数，并在每条标准资源上附加 `_meta.order_filter_applied=true`，声明订单过滤已由供应商 API 执行；Master 只信任该明确标记，不会对其他供应商放宽本地订单过滤。仍必须用测试账户验证该参数确实只返回对应订单资源。未完成真实账户验证前，不应声称真实下单到资源交付已完成。
