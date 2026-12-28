@@ -61,7 +61,7 @@ UST 不规定所有业务共用一个模型。商品、爬虫文章、物流轨�
 
 | 模板 | 适用业务 | 说明 |
 |---|---|---|
-| [住宅 IP](catalog-templates/residential-ip.md) | 住宅代理资源 | 固定 Product/SKU/Specs 结构、地区原始值与采购报价规则 |
+| [住宅 IP](catalog-templates/residential-ip.md) | 住宅代理资源 | Product/SKU、维度组合或普通记录均可；说明地区原始值、枚举展示与采购报价规则 |
 | [VPS](catalog-templates/vps.md) | VPS/云服务器套餐 | 固定 Product/SKU 结构、计算/存储/网络规格和计费报价规则 |
 | [域名](catalog-templates/domain.md) | 域名注册/续费/转入 | 域名对象、TLD 报价、操作类型和年限结构 |
 | [通用资源](catalog-templates/generic.md) | 未形成专用契约的资源 | 先定义业务对象和完整 JSON 契约，不预设 Product/SKU |
