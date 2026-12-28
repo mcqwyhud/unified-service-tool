@@ -7,16 +7,16 @@ domains:
   - id: "${domain_id}"
     domain_name: "${domain_name}"
     tld: "${tld}"
-    available: "${available}"
+    available: ${available}
     status: "${domain_status}"
-    dnssec: "${dnssec_enabled}"
-    privacy_protection: "${privacy_protection_enabled}"
+    dnssec: ${dnssec_enabled}
+    privacy_protection: ${privacy_protection_enabled}
     nameservers:
       - "${nameserver}"
     purchase_options:
       - operation: registration
-        period_years: "${period_years}"
-        purchase_price: "${purchase_price}"
+        period_years: ${period_years}
+        purchase_price: ${purchase_price}
         purchase_currency: "${purchase_currency}"
         purchase_unit: "${purchase_unit}"
 
@@ -25,7 +25,7 @@ tld_offers:
     tld: "${tld}"
     purchase_options:
       - operation: registration
-        period_years: "${period_years}"
+        period_years: ${period_years}
         purchase_price: "${purchase_price}"
         purchase_currency: "${purchase_currency}"
         purchase_unit: "${purchase_unit}"
