@@ -1,0 +1,4 @@
+{
+  "reason": "{{input.reason?}}",
+  "note": "{{input.note?}}"
+}
