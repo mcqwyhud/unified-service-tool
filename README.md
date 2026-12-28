@@ -71,7 +71,7 @@ Go SDK：
     client, err := ust.New(ust.Options{ConfigDir: "./config", DatabasePath: "./data/state.db"})
     if err != nil { return err }
     defer client.Close()
-    result, err := client.Call(ctx, "provider.call", json.RawMessage("{\"provider_id\":\"vultr\",\"operation\":\"discover\",\"input\":{}}"))
+    result, err := client.Call(ctx, "provider.call", json.RawMessage("{\\"provider_id\\":\\"vultr\\",\\"operation\\":\\"discover\\",\\"input\\":{}}"))
 
 CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状态。缓存与幂等记录是不同的数据。
 
@@ -90,7 +90,7 @@ CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状�
 
 ### OnesProxy 静态住宅输出示例
 
-静态住宅 discover 选择由 YAML 声明的稀疏索引组合结构：规格维度分别保存原始选项，组合行保存维度索引、稳定记录 ID 和采购价格；共享采购属性使用默认值，少数差异通过 overrides 保存。地区展示选项使用 field_metadata.options 中明确的 value 与 label。该结构只是此供应商配置的选择，不是 UST Runtime 的强制输出格式。
+静态住宅 discover 选择由 YAML 声明的稀疏索引组合结构：规格维度分别保存原始选项，组合行保存维度索引、稳定记录 ID 和采购价格；共享采购属性使用默认值，少数差异通过 overrides 保存。地区展示选项使用 output_encoding.field_definitions.options 中明确的 value 与 label。该结构只是此供应商配置的选择，不是 UST Runtime 的强制输出格式。
 
 ## 许可
 
