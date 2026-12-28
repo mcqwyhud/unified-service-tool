@@ -46,7 +46,64 @@ output:
               as: option
               value:
                 值: "{{option}}"
-                名称: "{{option}}"
+                名称:
+                  $lookup:
+                    from:
+                                      "ID": 印度尼西亚
+                                      "JP": 日本
+                                      "KR": 韩国
+                                      "PH": 菲律宾
+                                      "SG": 新加坡
+                                      "VN": 越南
+                                      "TH": 泰国
+                                      "MY": 马来西亚
+                                      "GB": 英国
+                                      "FR": 法国
+                                      "IT": 意大利
+                                      frankfurt: 德国·法兰克福
+                                      "ES": 西班牙
+                                      "NL": 荷兰
+                                      "US": 美国
+                                      "CA": 加拿大
+                                      "MX": 墨西哥
+                                      "BR": 巴西
+                                      "AU": 澳大利亚
+                                      "ZA": 南非
+                                      "HK": 中国香港
+                                      "TW": 中国台湾
+                                      virginia: 美国·弗吉尼亚
+                                      saltlakecity: 美国·盐湖城
+                                      phenixcity: 美国·凤凰城
+                                      newyork: 美国·纽约
+                                      losangeles: 美国·洛杉矶
+                                      chicago: 美国·芝加哥
+                                      washington: 美国·华盛顿
+                                      dallas: 美国·达拉斯
+                                      berlin: 德国·柏林
+                                      dubai: 阿联酋·迪拜
+                                      DEEY: 德国·优享
+                                      HKEY: 中国香港·优享
+                                      JPEY: 日本·优享
+                                      KREY: 韩国·优享
+                                      FREY: 法国·优享
+                                      GBEY: 英国·优享
+                                      SGEY: 新加坡·优享
+                                      USEY: 美国·优享
+                                      seattle: 美国·西雅图
+                                      milan: 意大利·米兰
+                                      Miami: 美国·迈阿密
+                                      Atlanta: 美国·亚特兰大
+                                      USSFO: 美国·旧金山
+                                      Orleans: 美国·新奥尔良
+                                      Boston: 美国·波士顿
+                                      Minneapolis: 美国·明尼阿波利斯
+                                      LasVegas: 美国·拉斯维加斯
+                                      Philly: 美国·费城
+                                      "IN": 印度
+                                      "NG": 尼日利亚
+                                      Detroit: 美国·底特律
+                                    key: "{{option}}"
+                                    default: "{{option}}"
         - 编号: proxy_mode
           名称: 代理模式
           选项:
@@ -58,7 +115,13 @@ output:
               as: option
               value:
                 值: "{{option}}"
-                名称: "{{option}}"
+                名称:
+                  $lookup:
+                    from:
+                      dynamic: 动态住宅
+                      sticky: 静态住宅
+                    key: "{{option}}"
+                    default: "{{option}}"
         - 编号: proxy_format
           名称: 代理格式
           选项:
@@ -70,7 +133,13 @@ output:
               as: option
               value:
                 值: "{{option}}"
-                名称: "{{option}}"
+                名称:
+                  $lookup:
+                    from:
+                      StaticNativeISPIP: 原生 ISP
+                      StaticBroadcastISPIP: 广播 ISP
+                    key: "{{option}}"
+                    default: "{{option}}"
         - 编号: duration_days
           名称: 使用期限
           选项:
@@ -106,7 +175,13 @@ output:
               as: option
               value:
                 值: "{{option}}"
-                名称: "{{option}}"
+                名称:
+                  $lookup:
+                    from:
+                      "0": 不支持 UDP
+                      "1": 支持 UDP
+                    key: "{{option}}"
+                    default: "{{option}}"
       字段定义:
         - 编号: id
           名称: 供应商规格编号
