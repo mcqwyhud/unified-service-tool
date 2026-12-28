@@ -641,6 +641,24 @@ func renderScoped(value any, root map[string]any, scope map[string]any) (any, er
 				}
 				return out, nil
 			}
+			if raw, ok := v["$get"]; ok {
+				spec, ok := raw.(map[string]any); if !ok { return nil, errors.New("$get requires an object") }
+				from, err := renderScoped(spec["from"], root, scope); if err != nil { return nil, err }
+				path, ok := spec["path"].(string); if !ok || !validContextPath(path) { return nil, errors.New("$get.path must be a valid path") }
+				if result, found := lookup(from, path); found { return result, nil }
+				if fallback, exists := spec["default"]; exists { return renderScoped(fallback, root, scope) }
+				return nil, fmt.Errorf("$get path %q was not found and no default was provided", path)
+			}
+			if raw, ok := v["$lookup"]; ok {
+				spec, ok := raw.(map[string]any); if !ok { return nil, errors.New("$lookup requires an object") }
+				from, err := renderScoped(spec["from"], root, scope); if err != nil { return nil, err }
+				dictionary, ok := from.(map[string]any); if !ok { return nil, errors.New("$lookup.from must resolve to an object") }
+				keyValue, err := renderScoped(spec["key"], root, scope); if err != nil { return nil, err }
+				key, ok := keyValue.(string); if !ok { return nil, errors.New("$lookup.key must resolve to a string") }
+				if result, found := dictionary[key]; found { return result, nil }
+				if fallback, exists := spec["default"]; exists { return renderScoped(fallback, root, scope) }
+				return nil, fmt.Errorf("$lookup key %q was not found and no default was provided", key)
+			}
 			if raw, ok := v["$index"]; ok {
 				spec, ok := raw.(map[string]any); if !ok { return nil, errors.New("$index requires an object") }
 				valuesRaw, err := renderScoped(spec["values"], root, scope); if err != nil { return nil, err }
