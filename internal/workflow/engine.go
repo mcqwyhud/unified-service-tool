@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"sort"
 	"strings"
 	"time"
 )
@@ -40,6 +41,8 @@ type Step struct {
 	// ForEach resolves an array path in the workflow context. Only read operations may be repeated.
 	ForEach string `json:"for_each,omitempty" yaml:"for_each,omitempty"`
 	ForEachValues []any `json:"for_each_values,omitempty" yaml:"for_each_values,omitempty"`
+	// ForEachMatrix expands declared dimensions into a bounded Cartesian request matrix.
+	ForEachMatrix map[string][]any `json:"for_each_matrix,omitempty" yaml:"for_each_matrix,omitempty"`
 	Collect string `json:"collect,omitempty" yaml:"collect,omitempty"`
 	CollectItemFields map[string]string `json:"collect_item_fields,omitempty" yaml:"collect_item_fields,omitempty"`
 	CollectItemIDFrom []string `json:"collect_item_id_from,omitempty" yaml:"collect_item_id_from,omitempty"`
@@ -169,7 +172,7 @@ func (d Definition) Validate() error {
 			return fmt.Errorf("step %s has an invalid operation name", step.ID)
 		}
 		if step.Join != nil {
-			if step.Operation != "" || step.ForEach != "" || step.ForEachValues != nil || step.Collect != "" || step.Retry != nil || step.Poll != nil || step.WaitText != "" || step.OnError != "" || step.When != nil {
+			if step.Operation != "" || step.ForEach != "" || step.ForEachValues != nil || step.ForEachMatrix != nil || step.Collect != "" || step.Retry != nil || step.Poll != nil || step.WaitText != "" || step.OnError != "" || step.When != nil {
 				return fmt.Errorf("step %s join cannot be combined with an operation, iteration, collection, retry, poll, wait, or on_error", step.ID)
 			}
 			j := step.Join
@@ -183,14 +186,26 @@ func (d Definition) Validate() error {
 		if step.ForEach != "" && (strings.TrimSpace(step.ForEach) != step.ForEach || strings.Contains(step.ForEach, "..")) {
             return fmt.Errorf("step %s has an invalid for_each path", step.ID)
         }
-        if step.ForEach != "" && step.ForEachValues != nil {
-            return fmt.Errorf("step %s must use either for_each or for_each_values, not both", step.ID)
+        if step.ForEach != "" && (step.ForEachValues != nil || step.ForEachMatrix != nil) {
+            return fmt.Errorf("step %s must use only one iteration source", step.ID)
+        }
+        if step.ForEachValues != nil && step.ForEachMatrix != nil {
+            return fmt.Errorf("step %s must use either for_each_values or for_each_matrix, not both", step.ID)
         }
         if len(step.ForEachValues) > 1000 {
             return fmt.Errorf("step %s for_each_values exceeds 1000 items", step.ID)
         }
+        if step.ForEachMatrix != nil {
+            if len(step.ForEachMatrix) == 0 { return fmt.Errorf("step %s for_each_matrix must declare at least one dimension", step.ID) }
+            count := 1
+            for name, values := range step.ForEachMatrix {
+                if !validName(name) || len(values) == 0 { return fmt.Errorf("step %s for_each_matrix dimensions require valid names and non-empty values", step.ID) }
+                if count > 1000/len(values) { return fmt.Errorf("step %s for_each_matrix exceeds 1000 combinations", step.ID) }
+                count *= len(values)
+            }
+        }
         if step.Collect != "" {
-            if step.ForEach == "" && step.ForEachValues == nil {
+            if step.ForEach == "" && step.ForEachValues == nil && step.ForEachMatrix == nil {
                 return fmt.Errorf("step %s collect requires for_each or for_each_values", step.ID)
             }
             if strings.TrimSpace(step.Collect) != step.Collect || strings.HasPrefix(step.Collect, ".") || strings.HasSuffix(step.Collect, ".") || strings.Contains(step.Collect, "..") {
@@ -306,9 +321,13 @@ func Execute(ctx context.Context, definition Definition, input json.RawMessage, 
 			delay, _ := time.ParseDuration(step.WaitText)
 			if err := wait(ctx, delay); err != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: err} }
 		}
-		if step.ForEach != "" || step.ForEachValues != nil {
+		if step.ForEach != "" || step.ForEachValues != nil || step.ForEachMatrix != nil {
             var items []any
-            if step.ForEachValues != nil {
+            if step.ForEachMatrix != nil {
+                var matrixErr error
+                items, matrixErr = expandForEachMatrix(step.ForEachMatrix)
+                if matrixErr != nil { return Result{}, &ExecutionError{StepID: step.ID, WriteStarted: writeStarted, Err: matrixErr} }
+            } else if step.ForEachValues != nil {
                 items = step.ForEachValues
             } else {
                 values, ok := lookup(root, step.ForEach)
@@ -649,6 +668,41 @@ func poll(ctx context.Context, step Step, input json.RawMessage, runner Operatio
 	}
 	if err := pollCtx.Err(); err != nil { return nil, err }
 	return nil, errors.New("poll reached max_attempts before the condition was met")
+}
+
+
+func expandForEachMatrix(dimensions map[string][]any) ([]any, error) {
+	if len(dimensions) == 0 {
+		return nil, errors.New("for_each_matrix must declare at least one dimension")
+	}
+	keys := make([]string, 0, len(dimensions))
+	count := 1
+	for key, values := range dimensions {
+		if !validName(key) || len(values) == 0 {
+			return nil, fmt.Errorf("for_each_matrix dimension %q must have a valid name and non-empty values", key)
+		}
+		if count > 1000/len(values) {
+			return nil, errors.New("for_each_matrix exceeds 1000 combinations")
+		}
+		count *= len(values)
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	combinations := []any{map[string]any{}}
+	for _, key := range keys {
+		next := make([]any, 0, len(combinations)*len(dimensions[key]))
+		for _, existing := range combinations {
+			base := existing.(map[string]any)
+			for _, value := range dimensions[key] {
+				item := make(map[string]any, len(base)+1)
+				for name, current := range base { item[name] = current }
+				item[key] = value
+				next = append(next, item)
+			}
+		}
+		combinations = next
+	}
+	return combinations, nil
 }
 
 func render(value any, root map[string]any) (any, error) {
