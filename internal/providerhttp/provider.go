@@ -100,6 +100,25 @@ func (p *Provider) RunOperation(ctx context.Context, operationName string, input
  return json.RawMessage(body), nil
 }
 
+// renderOperationOutput applies the operation's final YAML output expression only
+// at public single-operation boundaries. Composed workflow steps keep the mapped
+// intermediate response so their own output expressions can combine and reshape it.
+func renderOperationOutput(operation providerconfig.Operation, input, response json.RawMessage) (json.RawMessage, error) {
+	if operation.Output == nil { return response, nil }
+	var inputValue any = map[string]any{}
+	if len(input) > 0 && string(input) != "null" {
+		if err := json.Unmarshal(input, &inputValue); err != nil { return nil, fmt.Errorf("decode operation output input: %w", err) }
+	}
+	var responseValue any
+	if len(response) > 0 {
+		if err := json.Unmarshal(response, &responseValue); err != nil { return nil, fmt.Errorf("decode mapped operation response: %w", err) }
+	}
+	rendered, err := workflow.RenderOutput(operation.Output, map[string]any{"input": inputValue, "response": responseValue})
+	if err != nil { return nil, fmt.Errorf("render operation output: %w", err) }
+	encoded, err := json.Marshal(rendered)
+	if err != nil { return nil, fmt.Errorf("encode operation output: %w", err) }
+	return encoded, nil
+}
 // ComposedWorkflowSchema returns the input contract for a named workflow.
 func (p *Provider) ComposedWorkflowSchema(name string)(json.RawMessage,error) {
  d,ok:=p.config.Workflows[name];if !ok{return nil,fmt.Errorf("unknown composed workflow %q",name)}
@@ -197,6 +216,7 @@ func (p *Provider) CallWorkflow(ctx context.Context, operationName string, input
   result,err=p.CallComposedWorkflow(ctx,operationName,encoded)
  } else {
   result,err=p.RunOperation(ctx,operationName,encoded)
+  if err == nil { result,err=renderOperationOutput(op,encoded,result) }
  }
  if err!=nil{return nil,err}
  if mode!=operations.CacheBypass { if err:=p.writeCache(key,cacheNamespace,values,result);err!=nil{return nil,fmt.Errorf("save workflow cache: %w",err)} }
@@ -237,7 +257,10 @@ func (p *Provider) ExecuteWorkflow(ctx context.Context, operationName string, in
 func (p *Provider) ExecuteDestructiveWorkflow(ctx context.Context,operationName string,input json.RawMessage)(json.RawMessage,error) { return p.executeEffect(ctx,operationName,input,"destructive") }
 func (p *Provider) executeEffect(ctx context.Context, operationName string, input json.RawMessage, effect string) (json.RawMessage,error) {
  if err:=p.validateEffect(operationName,input,effect);err!=nil{return nil,err}
- return p.RunOperation(ctx,operationName,input)
+ operation:=p.config.Operations[operationName]
+ result,err:=p.RunOperation(ctx,operationName,input)
+ if err!=nil{return nil,err}
+ return renderOperationOutput(operation,input,result)
 }
 
 
