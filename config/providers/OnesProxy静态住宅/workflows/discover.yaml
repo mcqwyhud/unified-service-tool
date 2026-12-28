@@ -42,7 +42,6 @@ response_collection_path: data.results
 response_collection_name: offers
 response_item_mapping:
   id: country_code
-  product_id: country_code
   attributes.region_code.value: country_code
   attributes.region_name.value: country_name
   attributes.setup_fee.value: set_up_fee
@@ -92,24 +91,15 @@ field_metadata:
     label: 地区
     type: string
     placement: sku_spec
+    values:
+      newyork:
+        label: 美国·纽约
+      losangeles:
+        label: 美国·洛杉矶
   offers[].attributes.region_name:
-    label: 地区名称
+    label: 供应商地区名称
     type: string
     placement: resource_attribute
-    normalization: region
-    values:
-      United States:
-        label: 美国
-      Australia:
-        label: 澳大利亚
-      Brazil:
-        label: 巴西
-      Canada:
-        label: 加拿大
-      Germany:
-        label: 德国
-      Japan:
-        label: 日本
 auth_profile: main
 success_status: [200]
 success_response:
