@@ -72,11 +72,12 @@ try {
     $archive = Join-Path $temp $assetName
     Invoke-WebRequest -UseBasicParsing -Uri $package.browser_download_url -OutFile $archive
 
-    if ($package.digest -and $package.digest -match "^sha256:([0-9a-fA-F]{64})$") {
-        $expected = $Matches[1]
-        $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
-        if ($actual -ne $expected) { throw "UST package SHA-256 mismatch." }
+    if ([string]::IsNullOrWhiteSpace($package.digest) -or $package.digest -notmatch "^sha256:([0-9a-fA-F]{64})$") {
+        throw "Release asset $assetName has no valid SHA-256 digest; refusing to install an unverifiable package."
     }
+    $expected = $Matches[1]
+    $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+    if ($actual -ne $expected) { throw "UST package SHA-256 mismatch." }
 
     Expand-Archive -LiteralPath $archive -DestinationPath $temp -Force
     $binary = Join-Path $temp "ust.exe"
