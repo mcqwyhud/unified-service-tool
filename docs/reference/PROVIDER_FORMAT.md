@@ -6,7 +6,7 @@
 
 UST Runtime 不理解商品、文章、物流、支付等具体业务语义，也不强制业务字段或业务类型。UST 使用统一数据输出契约，最终输出以 data 为唯一入口；每个数据集合通过属性定义和值、可选规格定义、字段定义及稀疏数组行表达。workflow 的 output、response_mapping、response_item_mapping 和组合步骤负责将供应商响应映射、组织为该结构。契约仅供使用者和 AI 参考，不由 Runtime 加载或执行。
 
-例如，商品、爬虫和物流数据都通过 data 数组中的不同数据集合表达；商品规格可以使用规格维度索引和稀疏数据行，文章或物流事件等无规格数据则直接按字段定义输出数组行。业务类型不同不意味着需要不同的输出根节点。详见 [统一输出契约规范](OUTPUT_CONTRACT_TEMPLATES.md) 和 [完整 YAML 示例](../contracts/data.yaml)。
+例如，商品、爬虫和物流数据都通过 data 数组中的不同数据集合表达；商品规格可以使用规格维度索引和稀疏数据行，文章或物流事件等无规格数据则直接按字段定义输出数组行。业务类型不同不意味着需要不同的输出根节点。详见 [统一输出契约规范](OUTPUT_CONTRACT.md) 和 [完整 YAML 示例](../../contracts/data.yaml)。
 
 模板是文档规范，供 AI 生成和审查 YAML 时遵循；Runtime 不读取或加载模板。YAML 中的字段路径、输出根节点、聚合键和对象层级由使用者声明。
 
@@ -94,7 +94,7 @@ response_enrichments 可配置只读 HTTP 查询。查询参数可引用 input �
 
 response_item_mapping 将集合响应中的字段映射到中间记录；response_item_defaults 可补充有明确依据的静态值。中间记录可使用对象，便于后续 Join 和数据变换。最终输出的对象层级、字段名称、属性、规格定义和数组行由 workflow 的 `output` YAML 组装。
 
-workflow output 支持通用数据表达式，完整语法见 [通用输出变换语法](GENERIC_OUTPUT_TRANSFORMS.md)：
+workflow output 支持通用数据表达式，完整语法见 [通用输出变换语法](OUTPUT_TRANSFORMS.md)：
 
 - `$let`：将一个中间表达式绑定为局部变量，在同一输出表达式内复用。
 - `$map`：对数组逐项变换，并在局部作用域中引用当前元素。

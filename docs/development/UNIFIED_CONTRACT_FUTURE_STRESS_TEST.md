@@ -4,7 +4,7 @@
 
 验证新增供应商、产品和业务数据时，是否必须修改统一输出契约或 Go 业务代码。
 
-本检查针对当前 UST 能处理的 HTTP/JSON API 与通用工作流能力，检查数据结构能否仅通过 YAML 表达。统一结构规则见 [统一输出契约规范](OUTPUT_CONTRACT_TEMPLATES.md)，完整结构示例见 [统一输出契约 YAML 示例](../contracts/data.yaml)。本检查是结构设计检查，不代替供应商真实账号的端到端 API 测试。
+本检查针对当前 UST 能处理的 HTTP/JSON API 与通用工作流能力，检查数据结构能否仅通过 YAML 表达。统一结构规则见 [统一输出契约规范](../reference/OUTPUT_CONTRACT.md)，完整结构示例见 [统一输出契约 YAML 示例](../../contracts/data.yaml)。本检查是结构设计检查，不代替供应商真实账号的端到端 API 测试。
 
 ## 结论
 

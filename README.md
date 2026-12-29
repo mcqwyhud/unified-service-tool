@@ -77,19 +77,18 @@ CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状�
 
 ## 文档
 
-- [配置格式](docs/PROVIDER_FORMAT.md)
-- [统一输出契约规范](docs/OUTPUT_CONTRACT_TEMPLATES.md)\n- [统一输出契约 YAML 示例](contracts/data.yaml)
-- [AI 供应商配置生成指南](docs/AI_PROVIDER_BUILDER.md)
-- [AI 开发协作](docs/AI_DEVELOPMENT.md)
-- [工具契约](docs/TOOL_CONTRACT.md)
-- [供应商清单](docs/SUPPORTED_PROVIDERS.md)
-- [架构](docs/ARCHITECTURE.md)
-- [安全边界](docs/SECURITY.md)
-- [开发验证](docs/DEVELOPMENT.md)
+- [文档总索引](docs/README.md)
+- [AI 供应商配置生成入口](docs/ai/PROVIDER_BUILDER.md)
+- [AI 开发协作](docs/ai/DEVELOPMENT.md)
+- [开发文档](docs/development/DEVELOPMENT.md)
+- [技术规范](docs/reference/PROVIDER_FORMAT.md)
+- [统一输出契约规范](docs/reference/OUTPUT_CONTRACT.md)
+- [统一输出契约 YAML 示例](contracts/data.yaml)
+- [工具契约](docs/reference/TOOL_CONTRACT.md)
 
 ## 统一输出结构
 
-完整字段规则见 [统一输出契约规范](docs/OUTPUT_CONTRACT_TEMPLATES.md)，可直接查看 [统一输出契约 YAML 示例](contracts/data.yaml)。所有数据集合都通过 `data` 表达；稀疏数组只保存真实记录和真实组合。
+完整字段规则见 [统一输出契约规范](docs/reference/OUTPUT_CONTRACT.md)，可直接查看 [统一输出契约 YAML 示例](contracts/data.yaml)。所有数据集合都通过 `data` 表达；稀疏数组只保存真实记录和真实组合。
 
 ## 许可
 

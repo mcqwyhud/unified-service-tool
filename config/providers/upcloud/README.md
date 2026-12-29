@@ -1,6 +1,6 @@
 # UpCloud Provider
 
-本供应商所有工作流的最终输出均使用统一数据契约：根节点为 `data`，定义见 [统一输出契约示例](../../../contracts/data.yaml)，规则见[契约规范](../../../docs/OUTPUT_CONTRACT_TEMPLATES.md)。单次操作和目录组合工作流均由 YAML 声明最终输出。
+本供应商所有工作流的最终输出均使用统一数据契约：根节点为 `data`，定义见 [统一输出契约示例](../../../contracts/data.yaml)，规则见[契约规范](../../../docs/reference/OUTPUT_CONTRACT.md)。单次操作和目录组合工作流均由 YAML 声明最终输出。
 
 ## 官方文档
 

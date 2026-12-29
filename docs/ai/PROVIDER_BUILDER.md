@@ -10,10 +10,10 @@
 
 每次接入新供应商前，至少阅读以下文件，不要只凭官网首页或其他供应商的配置猜测：
 
-1. [供应商配置格式](PROVIDER_FORMAT.md)：确认 provider.yaml、workflow、认证、分页、响应映射和组合工作流的真实语法。
-2. [统一输出契约规范](OUTPUT_CONTRACT_TEMPLATES.md)：确认统一输出结构、字段顺序、稀疏行和缺失值规则。
-3. [统一输出契约 YAML 示例](../contracts/data.yaml)：查看完整数据结构示例，理解不同数据集合如何共用 `data`。
-4. [通用输出变换语法](GENERIC_OUTPUT_TRANSFORMS.md)：确认可用表达式及其语义。
+1. [供应商配置格式](../reference/PROVIDER_FORMAT.md)：确认 provider.yaml、workflow、认证、分页、响应映射和组合工作流的真实语法。
+2. [统一输出契约规范](../reference/OUTPUT_CONTRACT.md)：确认统一输出结构、字段顺序、稀疏行和缺失值规则。
+3. [统一输出契约 YAML 示例](../../contracts/data.yaml)：查看完整数据结构示例，理解不同数据集合如何共用 `data`。
+4. [通用输出变换语法](../reference/OUTPUT_TRANSFORMS.md)：确认可用表达式及其语义。
 5. 与目标业务最接近的现有供应商目录：阅读其 `provider.yaml`、相关 `workflows/*.yaml`、必要的 `composed_workflows/*.yaml`、请求模板和 `README.md`。这些文件用于学习真实配置写法，不代表新供应商 API 语义相同。
 
 `docs/TOOL_CONTRACT.md` 描述 UST 对外工具调用协议；只有任务还涉及工具调用入口或调用方集成时才需要额外阅读，不是生成供应商 YAML 的必读规范。

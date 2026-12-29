@@ -8,7 +8,7 @@ UST 使用一套通用数据输出契约：
 
 所有业务共用相同的外层结构，具体字段和数据含义由每个数据集合自行声明。
 
-本文档说明统一输出契约的结构规则，完整 YAML 示例见 [`contracts/data.yaml`](../contracts/data.yaml)。两者均供使用者和 AI 阅读、生成及审查供应商配置；UST 工作流的最终输出为 JSON。**契约文件不由 UST Runtime 加载、解析、校验或执行。**
+本文档说明统一输出契约的结构规则，完整 YAML 示例见 [`contracts/data.yaml`](../../contracts/data.yaml)。两者均供使用者和 AI 阅读、生成及审查供应商配置；UST 工作流的最终输出为 JSON。**契约文件不由 UST Runtime 加载、解析、校验或执行。**
 
 ## 设计目标
 
