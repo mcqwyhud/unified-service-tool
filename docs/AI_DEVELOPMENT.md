@@ -6,7 +6,7 @@
 
 - UST 是通用 HTTP API 请求、响应映射和多步骤编排工具；接入范围不限于商品、采购、discover 或续费。不得把供应商、业务动作或采购场景硬编码进通用执行层。
 - 优先通过供应商 YAML、JSON 请求模板和现有 workflow 能力完成接入。
-- 所有业务共用 [统一数据输出契约](OUTPUT_CONTRACT_TEMPLATES.md)，统一输出入口为 `data`；不得为 VPS、住宅 IP、域名、支付、爬虫等业务另建互不兼容的输出根结构。
+- 所有业务共用 [统一输出契约规范](OUTPUT_CONTRACT_TEMPLATES.md)，完整 YAML 示例见 [统一输出契约示例](../contracts/data.yaml)；统一输出入口为 `data`。
 - `data` 中的数据集合、属性定义和值、可选规格定义、字段定义及稀疏数组行由供应商 YAML 组织；业务类型标记是开放值，不得在 Go 核心中枚举业务。
 - 单次操作与 composed workflow 的公开输出均由 YAML `output` 表达式组织为 `data` 契约；单次操作表达式使用 `input` 和映射后的 `response`，组合步骤内部保留中间响应。通用变换原语包括 `$let`、`$map`、`$flat_map`、`$unique`、`$index`、`$get`、`$lookup`；不得新增契约专用 Go 编码器或固定输出元数据字段。
 - 修改通用能力时，同时检查运行时、供应商配置、工具清单、测试和相关文档是否需要同步更新。
