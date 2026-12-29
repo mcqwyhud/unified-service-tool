@@ -163,6 +163,9 @@ try {
         } finally { Pop-Location }
     }
 
+    & (Join-Path $InstallDir "ust.exe") --config $runtimeConfig config update
+    if ($LASTEXITCODE -ne 0) { throw "Official provider configuration synchronization failed." }
+
     Write-Host "Installed UST release $($release.tag_name) to $InstallDir"
     Write-Host "Configuration file: $runtimeConfig"
     Write-Host "SQLite database default: $(Join-Path $InstallDir 'data/state.db')"
