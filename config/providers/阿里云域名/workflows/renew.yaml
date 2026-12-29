@@ -1,0 +1,80 @@
+input_schema:
+  type: object
+  title: 阿里云域名续费
+  properties:
+    parameters:
+      type: object
+      title: 续费参数
+      properties:
+        domain_name:
+          type: string
+          title: 域名
+          minLength: 1
+        current_expiration_date:
+          type: integer
+          title: 当前到期时间（Unix 毫秒）
+          minimum: 0
+        subscription_duration:
+          type: integer
+          title: 续费年限
+          minimum: 1
+          maximum: 10
+        user_client_ip:
+          type: string
+          title: 客户端 IP
+        lang:
+          type: string
+          title: 错误消息语言
+          enum: [zh, en]
+        coupon_no:
+          type: string
+          title: 代金券编号
+        use_coupon:
+          type: boolean
+          title: 是否使用代金券
+        promotion_no:
+          type: string
+          title: 优惠券编号
+        use_promotion:
+          type: boolean
+          title: 是否使用优惠券
+      required: [domain_name, current_expiration_date, subscription_duration]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
+effect: write
+method: POST
+path: /
+rpc_action: SaveSingleTaskForCreatingOrderRenew
+rpc_version: "2018-01-29"
+request_format: form
+body_file: workflows/templates/renew.json
+response_mapping:
+  id: taskNo
+  provider_order_id: taskNo
+  request_id: requestId
+response_defaults:
+  status: accepted
+success_status: [200]
+definitive_failure_status: [400, 401, 403, 404, 429]
+auth_profile: main
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: aliyun_domain_renewal
+      类型: operation_result
+      名称: 阿里云域名续费任务提交结果
+      字段定义:
+        - 编号: id
+          名称: 任务编号
+        - 编号: provider_order_id
+          名称: 供应商任务编号
+        - 编号: request_id
+          名称: 请求编号
+        - 编号: status
+          名称: 受理状态
+      数据:
+        - - "{{response.id}}"
+          - "{{response.provider_order_id}}"
+          - "{{response.request_id}}"
+          - "{{response.status}}"
