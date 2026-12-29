@@ -2,7 +2,7 @@
 
 UST 是通用的数据接入、处理与标准化引擎。它通过 YAML 配置 HTTP 请求、认证、响应映射、分页、数据关联、循环和聚合，将不同数据源的数据转换为调用方定义的输出契约。数据源可以是商品供应商 API、爬虫、物流、支付、云资源或其他服务；UST 核心不内置特定业务对象。
 
-**所有业务共用一套通用数据输出结构。** UST 的统一输出入口为 `data`，通过数据集合、属性定义和值、可选规格定义、字段定义及稀疏数组行表达不同业务数据。商品、VPS、住宅 IP、域名、支付交易、爬虫任务和未来新增的数据类型不需要各自建立独立输出根结构。具体业务字段由调用方和供应商 YAML 定义；统一契约供人和 AI 参考，不由 Runtime 加载或执行。
+**所有输出共用一套通用数据结构。** 统一入口为 `data`，通过数据集合、属性定义和值、可选规格定义、字段定义及稀疏数组行表达数据。具体字段和含义由调用方与供应商 YAML 定义；契约供人和 AI 参考，不由 Runtime 加载或执行。
 
 UST 面向任意业务场景下可由当前 HTTP Runtime 表达的 API 请求，不限于商品发现、购买或续费。可为供应商任意 API 端点定义 operation，例如账户查询、余额查询、创建/修改/删除资源、启动/停止任务、订单与状态查询、批量操作及异步任务轮询；具体可用操作取决于供应商 API、权限和当前 Runtime 能力。
 
@@ -78,7 +78,7 @@ CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状�
 ## 文档
 
 - [配置格式](docs/PROVIDER_FORMAT.md)
-- [统一输出契约](docs/OUTPUT_CONTRACT_TEMPLATES.md)
+- [统一输出契约规范](docs/OUTPUT_CONTRACT_TEMPLATES.md)\n- [统一输出契约 YAML 示例](contracts/data.yaml)
 - [AI 供应商配置生成指南](docs/AI_PROVIDER_BUILDER.md)
 - [AI 开发协作](docs/AI_DEVELOPMENT.md)
 - [工具契约](docs/TOOL_CONTRACT.md)
@@ -89,7 +89,7 @@ CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状�
 
 ## 统一输出结构
 
-完整字段规则与示例见 [统一输出契约](docs/OUTPUT_CONTRACT_TEMPLATES.md)。所有业务都通过 `data` 表达；稀疏数组只保存真实记录和真实组合。住宅 IP 的维度、VPS 的规格、域名对象、支付交易和爬虫任务只是该通用结构的不同数据定义，不是不同的输出协议。
+完整字段规则见 [统一输出契约规范](docs/OUTPUT_CONTRACT_TEMPLATES.md)，可直接查看 [统一输出契约 YAML 示例](contracts/data.yaml)。所有数据集合都通过 `data` 表达；稀疏数组只保存真实记录和真实组合。
 
 ## 许可
 
