@@ -10,15 +10,15 @@ input_schema:
       type: string
       title: 实例规格编号
       minLength: 1
+    destination_resource:
+      type: string
+      title: 资源查询类型（固定为 InstanceType）
+      enum: [InstanceType]
     io_optimized:
       type: string
       title: I/O 优化类型
       enum: [optimized, none]
-    instance_charge_type:
-      type: string
-      title: 计费方式
-      enum: [PostPaid, PrePaid]
-  required: [region_id, instance_type, io_optimized]
+  required: [region_id, instance_type, destination_resource, io_optimized]
   additionalProperties: false
 effect: read
 method: GET
@@ -30,7 +30,6 @@ query_mapping:
   DestinationResource: input.destination_resource
   IoOptimized: input.io_optimized
   InstanceType: input.instance_type
-  ResourceType: input.resource_type
 response_collection_path: AvailableZones.AvailableZone
 response_collection_name: zones
 response_item_mapping:
