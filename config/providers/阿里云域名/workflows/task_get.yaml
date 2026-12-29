@@ -42,7 +42,7 @@ response_item_mapping:
   try_count: TryCount
 auth_profile: main
 success_status: [200]
-max_response_bytes: 33554432
+max_response_bytes: 16777216
 output:
   data:
     - 编号: aliyun_domain_task_details
