@@ -164,7 +164,9 @@ try {
     }
 
     & (Join-Path $InstallDir "ust.exe") --config $runtimeConfig config update
-    if ($LASTEXITCODE -ne 0) { throw "Official provider configuration synchronization failed." }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Official provider configuration could not be synchronized; the bundled configuration remains available."
+    }
 
     Write-Host "Installed UST release $($release.tag_name) to $InstallDir"
     Write-Host "Configuration file: $runtimeConfig"
