@@ -155,8 +155,10 @@ func getURL(ctx context.Context, client *http.Client, address, accept string, li
 func providerArchivePath(archiveName string, isDir bool) (string, bool, error) {
  parts := strings.Split(strings.TrimPrefix(archiveName, "./"), "/")
  at := -1
- for i := 0; i+2 < len(parts); i++ {
-  if parts[i] == "config" && parts[i+1] == "providers" { at = i+2; break }
+ // Config releases contain providers/ directly; source ZIPs from older program releases
+ // contain <repository-root>/config/providers/. Accept both layouts.
+ for i := 0; i < len(parts); i++ {
+  if parts[i] == "providers" && (i == 0 || parts[i-1] == "config") { at = i+1; break }
  }
  if at < 0 || at >= len(parts) { return "", false, nil }
  name := parts[at]
