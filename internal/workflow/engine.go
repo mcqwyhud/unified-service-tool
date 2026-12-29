@@ -704,9 +704,37 @@ func renderScoped(value any, root map[string]any, scope map[string]any) (any, er
 			path := strings.TrimSpace(v[2:len(v)-2]); if scope != nil { if local, ok := lookup(scope, path); ok { return local, nil } }
 			result, ok := lookup(root, path); if !ok { return nil, fmt.Errorf("template path %q was not found", path) }; return result, nil
 		}
-		return v, nil
+		return renderInterpolatedString(v, root, scope)
 	default: return value, nil
 	}
+}
+
+// renderInterpolatedString replaces placeholders embedded in a larger string.
+// A placeholder occupying the entire string is handled above so its native type is preserved.
+func renderInterpolatedString(value string, root map[string]any, scope map[string]any) (string, error) {
+	var out strings.Builder
+	for len(value) > 0 {
+		start := strings.Index(value, "{{")
+		if start < 0 { out.WriteString(value); break }
+		out.WriteString(value[:start])
+		value = value[start+2:]
+		end := strings.Index(value, "}}")
+		if end < 0 { out.WriteString("{{"); out.WriteString(value); break }
+		path := strings.TrimSpace(value[:end])
+		if path == "" { return "", errors.New("template path cannot be empty") }
+		var resolved any
+		var found bool
+		if scope != nil { resolved, found = lookup(scope, path) }
+		if !found { resolved, found = lookup(root, path) }
+		if !found { return "", fmt.Errorf("template path %q was not found", path) }
+		switch resolved.(type) {
+		case nil, map[string]any, []any:
+			return "", fmt.Errorf("template path %q must resolve to a scalar when embedded in text", path)
+		}
+		out.WriteString(fmt.Sprint(resolved))
+		value = value[end+2:]
+	}
+	return out.String(), nil
 }
 
 func lookup(root any, path string) (any, bool) {
