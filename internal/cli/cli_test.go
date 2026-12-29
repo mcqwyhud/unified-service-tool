@@ -33,11 +33,7 @@ func TestProvidersValidateShippedConfigurationAndIgnoresLegacyEnvironment(t *tes
 	configDir, err := filepath.Abs(filepath.Join("..", "..", "config"))
 	if err != nil { t.Fatal(err) }
 	configPath := filepath.Join(t.TempDir(), "ust.yaml")
-	data := "schema_version: 1
-paths:
-  provider_config_dir: " + configDir + "
-  database: state.db
-"
+	data := "schema_version: 1\npaths:\n  provider_config_dir: " + configDir + "\n  database: state.db\n"
 	if err := os.WriteFile(configPath, []byte(data), 0600); err != nil { t.Fatal(err) }
 	t.Setenv("UST_CONFIG_DIR", filepath.Join(t.TempDir(), "must-be-ignored"))
 	t.Setenv("UST_DB_PATH", filepath.Join(t.TempDir(), "must-be-ignored.db"))
