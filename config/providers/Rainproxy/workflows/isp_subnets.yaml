@@ -1,0 +1,41 @@
+input_schema:
+  type: object
+  title: 查询 Rainproxy 共享 ISP 子网
+  properties: {}
+  additionalProperties: false
+effect: read
+method: GET
+path: /isp/subnets
+response_collection_path: subnets
+response_collection_name: subnets
+response_item_mapping:
+  subnet: subnet
+  isp: isp
+  city: city
+  ips: ips
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_shared_isp_subnets
+      类型: proxy_subnet
+      名称: Rainproxy 共享 ISP 子网
+      字段定义:
+        - 编号: subnet
+          名称: 子网
+        - 编号: isp
+          名称: 互联网服务提供商
+        - 编号: city
+          名称: 城市
+        - 编号: ips
+          名称: 子网 IP 数量
+      数据:
+        $map:
+          from: "{{response.subnets}}"
+          as: subnet
+          value:
+            - "{{subnet.subnet}}"
+            - "{{subnet.isp}}"
+            - "{{subnet.city}}"
+            - "{{subnet.ips}}"
