@@ -1,3 +1,18 @@
+input_schema:
+  type: object
+  title: 查询动态住宅代理子账户详情
+  properties:
+    parameters:
+      type: object
+      properties:
+        subaccount_id:
+          type: string
+          title: 子账户编号
+          minLength: 1
+      required: [subaccount_id]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
 effect: read
 method: POST
 path: /v1/openApi/openApiDynamicSubDetail
