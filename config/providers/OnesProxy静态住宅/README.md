@@ -11,6 +11,7 @@
 - [批量续费](https://help.onesproxy.com/docs/pi-liang-xu-fei-jing-tai-lei-xing-dai-li)
 - [静态代理列表与业务标签](https://help.onesproxy.com/docs/huo-qu-jing-tai-lei-xing-label-lie-biao-ye-wu-biao-qian-ID-xin-xi)
 - [静态代理详情](https://help.onesproxy.com/docs/huo-qu-jing-tai-lei-xing-dai-li-xiang-xi-xin-xi)
+- [静态代理自动续费开关](https://help.onesproxy.com/docs/jing-tai-lei-xing-dai-li-zi-dong-xu-fei-shi-fou-kai-qi)
 
 生产 API Base URL：`https://thirdapi.onesproxy.com`
 
