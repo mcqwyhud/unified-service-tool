@@ -1,3 +1,18 @@
+input_schema:
+  type: object
+  title: 查询动态住宅代理地区
+  properties:
+    parameters:
+      type: object
+      properties:
+        country_code:
+          type: string
+          title: 国家或地区代码
+        state_code:
+          type: string
+          title: 州或省代码
+      additionalProperties: false
+  additionalProperties: false
 effect: read
 method: POST
 path: /v1/openApi/openApiDynamicGetResidentialAreaList
