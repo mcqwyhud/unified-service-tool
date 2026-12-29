@@ -25,13 +25,12 @@ query_mapping:
   country: input.country
   all: input.all
 pagination:
-  strategy: offset
+  strategy: next_token
   request_parameter: offset
+  next_token_path: paging.next_offset
   page_size_parameter: limit
   page_size: 1000
   response_collection_path: zips
-  start: 0
-  has_more_path: paging.has_more
   max_pages: 100
   max_items: 100000
   max_total_response_bytes: 33554432
