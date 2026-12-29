@@ -24,9 +24,11 @@ Windows（在 PowerShell 5.1 或更新版本中执行）：
 
 ### 官方供应商配置同步
 
-使用 `ust config update` 可从 GitHub 最新正式 Release 下载并校验官方供应商配置，再同步到当前 `paths.provider_config_dir/providers/`。安装器在安装或升级程序时也会同步随 Release 发布的官方供应商目录。本地新增的自定义供应商目录会保留；凭证、运行配置、SQLite 数据库及其他运行数据不会被覆盖。更新以供应商目录为单位整体替换：与官方目录同名的本地修改会被覆盖，因此自定义供应商应使用独立目录名称。配置更新不需要重新构建或替换 UST 程序。
+使用 `ust config update` 可从同一仓库的独立配置 Release 下载并校验官方供应商配置，再同步到当前 `paths.provider_config_dir/providers/`。配置 Release 使用 `config-v<CONFIG_VERSION>` Tag，并标记为 GitHub prerelease，因此不会改变程序安装器查询的最新正式 Release。修改官方供应商 YAML 后，只需递增仓库根目录的 `CONFIG_VERSION`；配置专属 GitHub Actions 会验证配置并发布配置包，不会编译或发布 UST 程序。
 
-官方供应商目录属于随 UST 发布维护的配置。如果需要长期维护自己的供应商配置，请使用独立的供应商目录名称，不要直接修改官方供应商目录；更新时同名官方目录会被新版覆盖。
+程序版本由 `VERSION` 管理，官方供应商配置版本由 `CONFIG_VERSION` 管理，两者独立。程序安装包仍包含一份随程序构建的配置初始副本；安装器初始化后会再执行 `ust config update`，同步最新独立配置。日常配置更新不需要重新构建或替换 UST 程序。
+
+本地新增的自定义供应商目录会保留；凭证、运行配置、SQLite 数据库及其他运行数据不会被覆盖。更新以供应商目录为单位整体替换：与官方目录同名的本地修改会被覆盖，因此自定义供应商应使用独立目录名称。官方供应商目录由仓库中的 `config/` 维护，不要直接在本地修改官方目录并期待更新时保留。
 
 ## 使用
 
