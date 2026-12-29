@@ -2,40 +2,26 @@ version: "1"
 input_schema:
   type: object
   title: 阿里云 ECS 实例规格目录发现
-  properties:
-    requirements:
-      type: object
-      properties:
-        region:
-          type: string
-          title: 地域 ID
-          description: 阿里云地域标识，例如 cn-hangzhou。
-      required: [region]
-      additionalProperties: false
-  required: [requirements]
+  properties: {}
   additionalProperties: false
 steps:
   - id: discover_instance_types
     operation: discover
     for_each_values:
       - {}
-    input:
-      requirements: "{{input.requirements}}"
+    input: {}
     collect: offers
-    collect_item_fields:
-      attributes.region.value: input.requirements.region
     collect_group_by: [offer.id]
     collect_group_id_from: [offer.id]
     collect_variant_path: skus
-    collect_variant_id_from:
-      - offer.id
-      - input.requirements.region
+    collect_variant_id_from: [offer.id]
     collect_variant_fields:
       specs.cpu_cores: offer.attributes.cpu.value
       specs.memory_value: offer.attributes.memory.value
       specs.memory_unit: offer.attributes.memory.unit
       specs.instance_family: offer.attributes.family.value
-      specs.region_code: offer.attributes.region.value
+      specs.cpu_architecture: offer.attributes.cpu_architecture.value
+      specs.gpu_amount: offer.attributes.gpu_amount.value
 output:
   $let:
     as: records
@@ -59,105 +45,113 @@ output:
               memory_value: "{{sku.specs.memory_value}}"
               memory_unit: "{{sku.specs.memory_unit}}"
               instance_family: "{{sku.specs.instance_family}}"
-              region_code: "{{sku.specs.region_code}}"
+              cpu_architecture: "{{sku.specs.cpu_architecture}}"
+              gpu_amount: "{{sku.specs.gpu_amount}}"
     in:
-      data:
-        - 编号: aliyun_ecs_instance_types
-          类型: compute_plan
-          名称: 阿里云 ECS 实例规格
-          规格定义:
-            - 编号: cpu_cores
-              名称: CPU 核心
-              选项:
-                $map:
-                  from:
-                    $unique:
-                      from: "{{records}}"
-                      select: cpu_cores
-                  as: option
-                  value:
-                    值: "{{option}}"
-                    名称: "{{option}}"
-            - 编号: memory_value
-              名称: 内存容量
-              选项:
-                $map:
-                  from:
-                    $unique:
-                      from: "{{records}}"
-                      select: memory_value
-                  as: option
-                  value:
-                    值: "{{option}}"
-                    名称: "{{option}}"
-            - 编号: instance_family
-              名称: 实例规格族
-              选项:
-                $map:
-                  from:
-                    $unique:
-                      from: "{{records}}"
-                      select: instance_family
-                  as: option
-                  value:
-                    值: "{{option}}"
-                    名称: "{{option}}"
-            - 编号: region_code
-              名称: 地域
-              选项:
-                $map:
-                  from:
-                    $unique:
-                      from: "{{records}}"
-                      select: region_code
-                  as: option
-                  value:
-                    值: "{{option}}"
-                    名称:
-                      $lookup:
-                        from:
-                          cn-hangzhou: 中国杭州
-                        key: "{{option}}"
-                        default: "{{option}}"
-          字段定义:
-            - 编号: product_id
-              名称: 实例规格族套餐编号
-            - 编号: product_name
-              名称: 套餐名称
-            - 编号: sku_id
-              名称: 规格编号
-            - 编号: memory_unit
-              名称: 内存单位
-          数据:
-            $map:
+      $let:
+        as: dimensions
+        value:
+          cpu_cores:
+            $unique:
               from: "{{records}}"
-              as: record
-              value:
-                - $index:
-                    values:
-                      $unique:
-                        from: "{{records}}"
-                        select: cpu_cores
-                    value: "{{record.cpu_cores}}"
-                - $index:
-                    values:
-                      $unique:
-                        from: "{{records}}"
-                        select: memory_value
-                    value: "{{record.memory_value}}"
-                - $index:
-                    values:
-                      $unique:
-                        from: "{{records}}"
-                        select: instance_family
-                    value: "{{record.instance_family}}"
-                - $index:
-                    values:
-                      $unique:
-                        from: "{{records}}"
-                        select: region_code
-                    value: "{{record.region_code}}"
-                - "{{record.product_id}}"
-                - "{{record.product_name}}"
-                - "{{record.sku_id}}"
-                - "{{record.memory_unit}}"
+              select: cpu_cores
+          memory_value:
+            $unique:
+              from: "{{records}}"
+              select: memory_value
+          instance_family:
+            $unique:
+              from: "{{records}}"
+              select: instance_family
+          cpu_architecture:
+            $unique:
+              from: "{{records}}"
+              select: cpu_architecture
+          gpu_amount:
+            $unique:
+              from: "{{records}}"
+              select: gpu_amount
+        in:
+          data:
+            - 编号: aliyun_ecs_instance_types
+              类型: compute_plan
+              名称: 阿里云 ECS 实例规格目录
+              规格定义:
+                - 编号: cpu_cores
+                  名称: CPU 核心
+                  选项:
+                    $map:
+                      from: "{{dimensions.cpu_cores}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: memory_value
+                  名称: 内存容量（GiB）
+                  选项:
+                    $map:
+                      from: "{{dimensions.memory_value}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: instance_family
+                  名称: 实例规格族
+                  选项:
+                    $map:
+                      from: "{{dimensions.instance_family}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: cpu_architecture
+                  名称: CPU 架构
+                  选项:
+                    $map:
+                      from: "{{dimensions.cpu_architecture}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: gpu_amount
+                  名称: GPU 数量
+                  选项:
+                    $map:
+                      from: "{{dimensions.gpu_amount}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+              字段定义:
+                - 编号: product_id
+                  名称: 实例规格编号
+                - 编号: product_name
+                  名称: 实例规格名称
+                - 编号: sku_id
+                  名称: SKU 编号
+                - 编号: memory_unit
+                  名称: 内存单位
+              数据:
+                $map:
+                  from: "{{records}}"
+                  as: record
+                  value:
+                    - $index:
+                        values: "{{dimensions.cpu_cores}}"
+                        value: "{{record.cpu_cores}}"
+                    - $index:
+                        values: "{{dimensions.memory_value}}"
+                        value: "{{record.memory_value}}"
+                    - $index:
+                        values: "{{dimensions.instance_family}}"
+                        value: "{{record.instance_family}}"
+                    - $index:
+                        values: "{{dimensions.cpu_architecture}}"
+                        value: "{{record.cpu_architecture}}"
+                    - $index:
+                        values: "{{dimensions.gpu_amount}}"
+                        value: "{{record.gpu_amount}}"
+                    - "{{record.product_id}}"
+                    - "{{record.product_name}}"
+                    - "{{record.sku_id}}"
+                    - "{{record.memory_unit}}"
