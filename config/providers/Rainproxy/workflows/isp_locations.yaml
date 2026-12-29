@@ -1,0 +1,96 @@
+input_schema:
+  type: object
+  title: 查询 Rainproxy 静态 ISP 地区和城市价格
+  properties:
+    country:
+      type: string
+      title: 国家或地区代码
+      minLength: 2
+      maxLength: 2
+  additionalProperties: false
+effect: read
+method: GET
+path: /isp/locations
+query_mapping:
+  country: input.country
+response_mapping:
+  currency: currency
+  days: days
+  max_ips: max_ips
+  reseller: reseller
+  countries: countries
+  cities: cities
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_isp_country_offers
+      类型: proxy_offer
+      名称: Rainproxy 静态 ISP 国家报价
+      字段定义:
+        - 编号: category
+          名称: 资源类别
+        - 编号: country
+          名称: 国家或地区代码
+        - 编号: name
+          名称: 地区名称
+        - 编号: price_per_ip
+          名称: 单 IP 价格
+        - 编号: stock
+          名称: 可用库存
+        - 编号: currency
+          名称: 币种
+        - 编号: days
+          名称: 套餐天数
+        - 编号: max_ips
+          名称: 单次最大购买数量
+      数据:
+        $map:
+          from: "{{response.countries}}"
+          as: item
+          value:
+            - "{{item.category}}"
+            - "{{item.country}}"
+            - "{{item.name}}"
+            - "{{item.price_per_ip}}"
+            - "{{item.stock}}"
+            - "{{response.currency}}"
+            - "{{response.days}}"
+            - "{{response.max_ips}}"
+    - 编号: rainproxy_isp_city_offers
+      类型: proxy_offer
+      名称: Rainproxy 静态 ISP 城市报价
+      字段定义:
+        - 编号: category
+          名称: 资源类别
+        - 编号: city
+          名称: 城市代码
+        - 编号: country
+          名称: 国家或地区代码
+        - 编号: name
+          名称: 城市名称
+        - 编号: price_per_ip
+          名称: 单 IP 价格
+        - 编号: stock
+          名称: 可用库存
+        - 编号: currency
+          名称: 币种
+        - 编号: days
+          名称: 套餐天数
+        - 编号: max_ips
+          名称: 单次最大购买数量
+      数据:
+        $map:
+          from: "{{response.cities}}"
+          as: item
+          value:
+            - "{{item.category}}"
+            - "{{item.city}}"
+            - "{{item.country}}"
+            - "{{item.name}}"
+            - "{{item.price_per_ip}}"
+            - "{{item.stock}}"
+            - "{{response.currency}}"
+            - "{{response.days}}"
+            - "{{response.max_ips}}"
