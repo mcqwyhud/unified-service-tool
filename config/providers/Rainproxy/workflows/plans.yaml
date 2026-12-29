@@ -1,0 +1,81 @@
+input_schema:
+  type: object
+  title: 查询 Rainproxy 当前账户套餐
+  properties: {}
+  additionalProperties: false
+effect: read
+method: GET
+path: /plans
+response_collection_path: plans
+response_collection_name: plans
+response_item_mapping:
+  id: id
+  product: product
+  plan_name: plan_name
+  billing: billing
+  data_gb: data_gb
+  used_gb: used_gb
+  remaining_gb: remaining_gb
+  usage_percent: usage_percent
+  active_since: active_since
+  expires_at: expires_at
+  days_left: days_left
+  status: status
+  auto_renew: auto_renew
+  free_trial: free_trial
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_active_plans
+      类型: proxy_plan
+      名称: Rainproxy 当前账户套餐
+      字段定义:
+        - 编号: id
+          名称: 套餐编号
+        - 编号: product
+          名称: 产品类型
+        - 编号: plan_name
+          名称: 套餐名称
+        - 编号: billing
+          名称: 计费方式
+        - 编号: data_gb
+          名称: 套餐流量（GB）
+        - 编号: used_gb
+          名称: 已使用流量（GB）
+        - 编号: remaining_gb
+          名称: 剩余流量（GB）
+        - 编号: usage_percent
+          名称: 流量使用百分比
+        - 编号: active_since
+          名称: 生效日期
+        - 编号: expires_at
+          名称: 到期日期
+        - 编号: days_left
+          名称: 剩余天数
+        - 编号: status
+          名称: 套餐状态
+        - 编号: auto_renew
+          名称: 是否自动续费
+        - 编号: free_trial
+          名称: 是否试用套餐
+      数据:
+        $map:
+          from: "{{response.plans}}"
+          as: plan
+          value:
+            - "{{plan.id}}"
+            - "{{plan.product}}"
+            - "{{plan.plan_name}}"
+            - "{{plan.billing}}"
+            - "{{plan.data_gb}}"
+            - "{{plan.used_gb}}"
+            - "{{plan.remaining_gb}}"
+            - "{{plan.usage_percent}}"
+            - "{{plan.active_since}}"
+            - "{{plan.expires_at}}"
+            - "{{plan.days_left}}"
+            - "{{plan.status}}"
+            - "{{plan.auto_renew}}"
+            - "{{plan.free_trial}}"
