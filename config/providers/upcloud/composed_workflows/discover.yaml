@@ -78,169 +78,161 @@ output:
               purchase_currency: "{{sku.purchase_currency}}"
               purchase_unit: "{{sku.purchase_unit}}"
     in:
-      data:
-        - 编号: upcloud_compute_plans
-          类型: compute_plan
-          名称: UpCloud 云服务器套餐
-          规格定义:
-            - 编号: region_code
-              名称: 数据中心地区
-              选项:
-                $map:
-                  from:
-                    $unique:
-                      from: "{{records}}"
-                      select: region_code
-                  as: option
-                  value:
-                    值: "{{option}}"
-                    名称:
-                      $lookup:
-                        from:
-                          au-syd1: 澳大利亚悉尼
-                          de-fra1: 德国法兰克福
-                          dk-cph1: 丹麦哥本哈根
-                          es-mad1: 西班牙马德里
-                          fi-hel1: 芬兰赫尔辛基
-                          fi-hel2: 芬兰赫尔辛基
-                          nl-ams1: 荷兰阿姆斯特丹
-                          no-svg1: 挪威斯塔万格
-                          pl-waw1: 波兰华沙
-                          se-pit1: 瑞典皮特奥
-                          se-sto1: 瑞典斯德哥尔摩
-                          sg-sin1: 新加坡
-                          uk-lon1: 英国伦敦
-                          us-chi1: 美国芝加哥
-                          us-nyc1: 美国纽约
-                          us-sjo1: 美国圣何塞
-                        key: "{{option}}"
-                        default: "{{option}}"
-            - 编号: cpu_cores
-              名称: CPU 核心
-              选项:
-                $map:
-                  from:
-                    $unique:
-                      from: "{{records}}"
-                      select: cpu_cores
-                  as: option
-                  value:
-                    值: "{{option}}"
-                    名称: "{{option}}"
-            - 编号: memory_value
-              名称: 内存容量
-              选项:
-                $map:
-                  from:
-                    $unique:
-                      from: "{{records}}"
-                      select: memory_value
-                  as: option
-                  value:
-                    值: "{{option}}"
-                    名称: "{{option}}"
-            - 编号: storage_value
-              名称: 存储容量
-              选项:
-                $map:
-                  from:
-                    $unique:
-                      from: "{{records}}"
-                      select: storage_value
-                  as: option
-                  value:
-                    值: "{{option}}"
-                    名称: "{{option}}"
-            - 编号: traffic_value
-              名称: 公网流量额度（GB）
-              选项:
-                $map:
-                  from:
-                    $unique:
-                      from: "{{records}}"
-                      select: traffic_value
-                  as: option
-                  value:
-                    值: "{{option}}"
-                    名称: "{{option}}"
-            - 编号: storage_type
-              名称: 存储类型
-              选项:
-                $map:
-                  from:
-                    $unique:
-                      from: "{{records}}"
-                      select: storage_type
-                  as: option
-                  value:
-                    值: "{{option}}"
-                    名称: "{{option}}"
-          字段定义:
-            - 编号: product_id
-              名称: 套餐编号
-            - 编号: product_name
-              名称: 套餐名称
-            - 编号: sku_id
-              名称: 规格编号
-            - 编号: memory_unit
-              名称: 内存单位
-            - 编号: storage_unit
-              名称: 存储单位
-            - 编号: traffic_unit
-              名称: 流量单位
-            - 编号: purchase_price
-              名称: 采购价格
-            - 编号: purchase_currency
-              名称: 采购币种
-            - 编号: purchase_unit
-              名称: 采购计价单位
-          数据:
-            $map:
+      $let:
+        as: dimensions
+        value:
+          region_code:
+            $unique:
               from: "{{records}}"
-              as: record
-              value:
-                - $index:
-                    values:
-                      $unique:
-                        from: "{{records}}"
-                        select: region_code
-                    value: "{{record.region_code}}"
-                - $index:
-                    values:
-                      $unique:
-                        from: "{{records}}"
-                        select: cpu_cores
-                    value: "{{record.cpu_cores}}"
-                - $index:
-                    values:
-                      $unique:
-                        from: "{{records}}"
-                        select: memory_value
-                    value: "{{record.memory_value}}"
-                - $index:
-                    values:
-                      $unique:
-                        from: "{{records}}"
-                        select: storage_value
-                    value: "{{record.storage_value}}"
-                - $index:
-                    values:
-                      $unique:
-                        from: "{{records}}"
-                        select: traffic_value
-                    value: "{{record.traffic_value}}"
-                - $index:
-                    values:
-                      $unique:
-                        from: "{{records}}"
-                        select: storage_type
-                    value: "{{record.storage_type}}"
-                - "{{record.product_id}}"
-                - "{{record.product_name}}"
-                - "{{record.sku_id}}"
-                - "{{record.memory_unit}}"
-                - "{{record.storage_unit}}"
-                - "{{record.traffic_unit}}"
-                - "{{record.purchase_price}}"
-                - "{{record.purchase_currency}}"
-                - "{{record.purchase_unit}}"
+              select: region_code
+          cpu_cores:
+            $unique:
+              from: "{{records}}"
+              select: cpu_cores
+          memory_value:
+            $unique:
+              from: "{{records}}"
+              select: memory_value
+          storage_value:
+            $unique:
+              from: "{{records}}"
+              select: storage_value
+          traffic_value:
+            $unique:
+              from: "{{records}}"
+              select: traffic_value
+          storage_type:
+            $unique:
+              from: "{{records}}"
+              select: storage_type
+        in:
+          data:
+            - 编号: upcloud_compute_plans
+              类型: compute_plan
+              名称: UpCloud 云服务器套餐
+              规格定义:
+                - 编号: region_code
+                  名称: 数据中心地区
+                  选项:
+                    $map:
+                      from: "{{dimensions.region_code}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称:
+                          $lookup:
+                            from:
+                              au-syd1: 澳大利亚悉尼
+                              de-fra1: 德国法兰克福
+                              dk-cph1: 丹麦哥本哈根
+                              es-mad1: 西班牙马德里
+                              fi-hel1: 芬兰赫尔辛基
+                              fi-hel2: 芬兰赫尔辛基
+                              nl-ams1: 荷兰阿姆斯特丹
+                              no-svg1: 挪威斯塔万格
+                              pl-waw1: 波兰华沙
+                              se-pit1: 瑞典皮特奥
+                              se-sto1: 瑞典斯德哥尔摩
+                              sg-sin1: 新加坡
+                              uk-lon1: 英国伦敦
+                              us-chi1: 美国芝加哥
+                              us-nyc1: 美国纽约
+                              us-sjo1: 美国圣何塞
+                            key: "{{option}}"
+                            default: "{{option}}"
+                - 编号: cpu_cores
+                  名称: CPU 核心
+                  选项:
+                    $map:
+                      from: "{{dimensions.cpu_cores}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: memory_value
+                  名称: 内存容量
+                  选项:
+                    $map:
+                      from: "{{dimensions.memory_value}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: storage_value
+                  名称: 存储容量
+                  选项:
+                    $map:
+                      from: "{{dimensions.storage_value}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: traffic_value
+                  名称: 公网流量额度（GB）
+                  选项:
+                    $map:
+                      from: "{{dimensions.traffic_value}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+                - 编号: storage_type
+                  名称: 存储类型
+                  选项:
+                    $map:
+                      from: "{{dimensions.storage_type}}"
+                      as: option
+                      value:
+                        值: "{{option}}"
+                        名称: "{{option}}"
+              字段定义:
+                - 编号: product_id
+                  名称: 套餐编号
+                - 编号: product_name
+                  名称: 套餐名称
+                - 编号: sku_id
+                  名称: 规格编号
+                - 编号: memory_unit
+                  名称: 内存单位
+                - 编号: storage_unit
+                  名称: 存储单位
+                - 编号: traffic_unit
+                  名称: 流量单位
+                - 编号: purchase_price
+                  名称: 采购价格
+                - 编号: purchase_currency
+                  名称: 采购币种
+                - 编号: purchase_unit
+                  名称: 采购计价单位
+              数据:
+                $map:
+                  from: "{{records}}"
+                  as: record
+                  value:
+                    - $index:
+                        values: "{{dimensions.region_code}}"
+                        value: "{{record.region_code}}"
+                    - $index:
+                        values: "{{dimensions.cpu_cores}}"
+                        value: "{{record.cpu_cores}}"
+                    - $index:
+                        values: "{{dimensions.memory_value}}"
+                        value: "{{record.memory_value}}"
+                    - $index:
+                        values: "{{dimensions.storage_value}}"
+                        value: "{{record.storage_value}}"
+                    - $index:
+                        values: "{{dimensions.traffic_value}}"
+                        value: "{{record.traffic_value}}"
+                    - $index:
+                        values: "{{dimensions.storage_type}}"
+                        value: "{{record.storage_type}}"
+                    - "{{record.product_id}}"
+                    - "{{record.product_name}}"
+                    - "{{record.sku_id}}"
+                    - "{{record.memory_unit}}"
+                    - "{{record.storage_unit}}"
+                    - "{{record.traffic_unit}}"
+                    - "{{record.purchase_price}}"
+                    - "{{record.purchase_currency}}"
+                    - "{{record.purchase_unit}}"
