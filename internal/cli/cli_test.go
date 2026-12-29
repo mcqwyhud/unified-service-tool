@@ -92,26 +92,10 @@ func TestProvidersConfigureWritesCredentialsWithoutEchoingSecret(t *testing.T) {
 	configDir := filepath.Join(dir, "config")
 	providerDir := filepath.Join(configDir, "providers", "vultr")
 	if err := os.MkdirAll(providerDir, 0700); err != nil { t.Fatal(err) }
-	provider := "schema_version: \"1\"
-provider:
-  id: vultr
-  name: Vultr
-api:
-  base_url: https://api.vultr.com/v2
-  allowed_hosts: [api.vultr.com]
-  timeout: 30s
-auth_profiles:
-  main:
-    type: bearer
-    credential_ref: main
-"
+	provider := "schema_version: \"1\"\nprovider:\n  id: vultr\n  name: Vultr\napi:\n  base_url: https://api.vultr.com/v2\n  allowed_hosts: [api.vultr.com]\n  timeout: 30s\nauth_profiles:\n  main:\n    type: bearer\n    credential_ref: main\n"
 	if err := os.WriteFile(filepath.Join(providerDir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
 	configPath := filepath.Join(dir, "ust.yaml")
-	config := "schema_version: 1
-paths:
-  provider_config_dir: " + configDir + "
-  database: state.db
-"
+	config := "schema_version: 1\npaths:\n  provider_config_dir: " + configDir + "\n  database: state.db\n"
 	if err := os.WriteFile(configPath, []byte(config), 0600); err != nil { t.Fatal(err) }
 	secret := "local-test-secret"
 	var stdout, stderr bytes.Buffer
@@ -128,11 +112,7 @@ paths:
 func TestConfigFlagCanFollowCommand(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "ust.yaml")
-	if err := os.WriteFile(configPath, []byte("schema_version: 1
-paths:
-  provider_config_dir: config
-  database: state.db
-"), 0600); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(configPath, []byte("schema_version: 1\npaths:\n  provider_config_dir: config\n  database: state.db\n"), 0600); err != nil { t.Fatal(err) }
 	output, err := runCLI(t, "info", "--config", configPath, "--json")
 	if err != nil { t.Fatal(err) }
 	if !strings.Contains(output, "ust.yaml") { t.Fatalf("config path missing from info: %s", output) }
