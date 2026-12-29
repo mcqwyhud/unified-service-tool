@@ -19,6 +19,12 @@ API Base URL：`https://b2.rainproxy.io/api/v1`。认证使用 Bearer Public API
 | `discover` | GET `/isp/pools`，按 1、7、30 天查询 ISP 池、库存和价格 |
 | `isp_locations` | GET `/isp/locations`，查询国家/城市类别、价格和库存 |
 | `plans` | GET `/plans`，查询当前账户套餐、用量、到期和自动续费状态 |
+| `account_get` | GET `/account`，查询钱包余额和币种 |
+| `locations` | GET `/locations`，查询套餐可用国家 |
+| `locations_by_country` | GET `/locations`，查询指定国家的州和城市 |
+| `locations_postcodes` | GET `/locations/postcodes`，按国家和地点前缀搜索可定位邮编 |
+| `locations_zips` | GET `/locations/zips`，按偏移分页查询当前在线邮编区域库存 |
+| `isp_subnets` | GET `/isp/subnets`，查询共享 ISP 子网和 IP 数量 |
 | `purchase` | POST `/isp/orders`，支持 pool、country 或 city 方式下单 |
 | `order_get` | GET `/isp/orders/{id}`，查询订单状态 |
 | `generate` | POST `/proxy-strings`，为已有 plan_id 生成代理连接字符串 |
@@ -37,7 +43,7 @@ API Base URL：`https://b2.rainproxy.io/api/v1`。认证使用 Bearer Public API
 
 ## 尚未配置的官方 API
 
-当前尚未接入账户信息、套餐用量历史、邮编位置查询、共享 ISP 子网和子用户管理等端点。需要这些能力时应按官方 OpenAPI 增加独立 YAML 操作，不在 Go 中增加 Rainproxy 专用逻辑。
+当前尚未接入套餐历史用量曲线、套餐密码重置和子用户管理等端点。密码重置会使旧代理连接失效，属于有影响的凭证变更；子用户操作涉及创建、邀请、停用和删除，后续应按明确的权限与风险策略单独接入。
 
 ## 商业使用限制
 
