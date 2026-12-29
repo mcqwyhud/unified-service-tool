@@ -13,11 +13,11 @@
 
 ## 已配置操作
 
-- `discover`：GET `/plans` 读取套餐和规格，最终输出 `data` 稀疏目录；保留 CPU、内存、磁盘、流量、可用地区和采购价格。
+- `discover`：GET `/plans` 读取套餐和规格，最终输出 `data` 稀疏目录；保留 CPU、内存、磁盘、流量、可用地区、基础月价和 API 返回的地区价格映射对象。地区价格映射作为原生对象保留，不把基础月价冒充为每个地区的最终价格。
 - `list`：GET `/instances` 查询实例列表，输出统一资源记录集合。
 - `resource_get`：GET `/instances/{instance_id}` 查询单个实例。
 - `os_list`：GET `/os` 查询可用操作系统目录。
-- `purchase`：POST `/instances` 创建实例，输出实例 ID 和 provisioning 状态。
+- `purchase`：POST `/instances` 创建实例，输出实例 ID 和 provisioning 状态；输入支持 OS、ISO、应用/Marketplace 镜像、快照、SSH 密钥、IPv6、User Data、标签、备份和 DDoS 等常用官方参数。
 - `release`：DELETE `/instances/{instance_id}` 删除实例；这是 destructive 操作，可能永久删除文件系统和 IP 信息。
 
 地区代码保留 Vultr API 原始 region ID；已知地区可在 YAML 中配置中文展示标签，未知代码不猜测或改写。
