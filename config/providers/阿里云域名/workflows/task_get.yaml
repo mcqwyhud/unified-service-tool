@@ -40,6 +40,8 @@ response_item_mapping:
   task_status: TaskStatus
   task_type_description: TaskTypeDescription
   try_count: TryCount
+  error_message: ErrorMsg
+  fail_reason: FailReason
 auth_profile: main
 success_status: [200]
 max_response_bytes: 16777216
@@ -71,6 +73,10 @@ output:
           名称: 创建时间
         - 编号: update_time
           名称: 最后更新时间
+        - 编号: error_message
+          名称: 错误信息
+        - 编号: fail_reason
+          名称: 失败原因
       数据:
         $map:
           from: "{{response.tasks}}"
@@ -87,3 +93,5 @@ output:
             - "{{task.try_count}}"
             - "{{task.create_time}}"
             - "{{task.update_time}}"
+            - "{{task.error_message}}"
+            - "{{task.fail_reason}}"
