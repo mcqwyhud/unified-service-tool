@@ -91,8 +91,16 @@ output:
                   名称: 采购币种
                 - 编号: purchase_unit
                   名称: 采购计价单位
+                  选项:
+                    - 值: package
+                      编码: 0
+                      名称: 套餐
                 - 编号: price_role
                   名称: 价格角色
+                  选项:
+                    - 值: supplier_purchase_cost
+                      编码: 0
+                      名称: 供应商采购成本
                 - 编号: setup_fee
                   名称: 安装费
               数据:
@@ -118,11 +126,20 @@ output:
                         from: "{{record}}"
                         path: attributes.purchase_currency.value
                         default: USD
-                    - $get:
-                        from: "{{record}}"
-                        path: attributes.purchase_unit.value
-                        default: package
-                    - supplier_purchase_cost
+                    - $lookup:
+                        from:
+                          package: 0
+                        key:
+                          $get:
+                            from: "{{record}}"
+                            path: attributes.purchase_unit.value
+                            default: package
+                        default:
+                          $get:
+                            from: "{{record}}"
+                            path: attributes.purchase_unit.value
+                            default: package
+                    - 0
                     - $get:
                         from: "{{record}}"
                         path: attributes.setup_fee.value
