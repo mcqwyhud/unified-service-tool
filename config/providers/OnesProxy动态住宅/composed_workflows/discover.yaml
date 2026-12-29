@@ -2,25 +2,14 @@ version: "1"
 input_schema:
   type: object
   title: 动态住宅目录发现
-  properties:
-    parameters:
-      type: object
-      title: 查询参数
-      properties:
-        gigabyte:
-          type: integer
-          title: 流量 GiB
-          minimum: 1
-          description: 可选流量筛选值；留空时按供应商默认目录查询。
-      additionalProperties: false
+  properties: {}
   additionalProperties: false
 steps:
   - id: discover_packages
     operation: discover
     for_each_values:
       - {}
-    input:
-      parameters: "{{input.parameters}}"
+    input: {}
     collect: offers
     collect_item_id_from:
       - offer.product_id
