@@ -1,17 +1,7 @@
 input_schema:
   type: object
-  title: Discover 参数
-  properties:
-    parameters:
-      type: object
-      title: 查询参数
-      properties:
-        gigabyte:
-          type: integer
-          title: 流量 GiB
-          minimum: 1
-          description: 可选的流量筛选值；留空时按供应商默认目录查询。
-      additionalProperties: false
+  title: 动态住宅资源目录获取
+  properties: {}
   additionalProperties: false
 effect: read
 method: POST
