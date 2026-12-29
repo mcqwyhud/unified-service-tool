@@ -146,6 +146,10 @@ output:
                   名称: 采购币种
                 - 编号: purchase_unit
                   名称: 采购计价单位
+                  选项:
+                    - 值: month
+                      编码: 0
+                      名称: 月
               数据:
                 $map:
                   from: "{{records}}"
@@ -197,4 +201,8 @@ output:
                             default: "{{region}}"
                     - "{{record.purchase_price}}"
                     - "{{record.purchase_currency}}"
-                    - "{{record.purchase_unit}}"
+                    - $lookup:
+                        from:
+                          month: 0
+                        key: "{{record.purchase_unit}}"
+                        default: "{{record.purchase_unit}}"
