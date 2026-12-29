@@ -29,6 +29,7 @@ steps:
       specs.traffic_unit: offer.attributes.bandwidth.unit
       specs.available_region_codes: offer.attributes.region.value
       purchase_price: offer.attributes.purchase_price.value
+      purchase_prices_by_region: offer.attributes.location_cost.value
       purchase_currency: offer.attributes.purchase_currency.value
       purchase_unit: offer.attributes.purchase_unit.value
 output:
@@ -59,6 +60,7 @@ output:
               traffic_unit: "{{sku.specs.traffic_unit}}"
               available_region_codes: "{{sku.specs.available_region_codes}}"
               purchase_price: "{{sku.purchase_price}}"
+              purchase_prices_by_region: "{{sku.purchase_prices_by_region}}"
               purchase_currency: "{{sku.purchase_currency}}"
               purchase_unit: "{{sku.purchase_unit}}"
     in:
@@ -140,7 +142,9 @@ output:
                   名称: 可用地区代码
                 - 编号: available_region_names
                   名称: 可用地区
-                - 编号: purchase_price
+                - 编号: purchase_prices_by_region
+              名称: 各地区采购价格映射
+            - 编号: purchase_price
                   名称: 采购价格
                 - 编号: purchase_currency
                   名称: 采购币种
@@ -195,6 +199,7 @@ output:
                               syd: 澳大利亚悉尼
                             key: "{{region}}"
                             default: "{{region}}"
-                    - "{{record.purchase_price}}"
+                    - "{{record.purchase_prices_by_region}}"
+                - "{{record.purchase_price}}"
                     - "{{record.purchase_currency}}"
                     - "{{record.purchase_unit}}"
