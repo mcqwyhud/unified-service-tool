@@ -208,13 +208,20 @@ output:
                   名称: 采购计价单位
                   选项:
                     - 值: per_proxy_per_selected_term
+                      编码: 0
                       名称: 代理／周期
                     - 值: per_proxy
+                      编码: 1
                       名称: 代理
                     - 值: per_gb
+                      编码: 2
                       名称: GB
                 - 编号: price_role
                   名称: 价格角色
+                  选项:
+                    - 值: supplier_purchase_cost
+                      编码: 0
+                      名称: 供应商采购成本
                 - 编号: setup_fee
                   名称: 安装费
                 - 编号: country_iso
@@ -254,14 +261,34 @@ output:
                         from: "{{record}}"
                         path: attributes.purchase_currency.value
                         default: USD
-                    - $get:
-                        from: "{{record}}"
-                        path: attributes.purchase_unit.value
-                        default: per_proxy_per_selected_term
-                    - $get:
-                        from: "{{record}}"
-                        path: attributes.price_role.value
-                        default: supplier_purchase_cost
+                    - $lookup:
+                        from:
+                          per_proxy_per_selected_term: 0
+                          per_proxy: 1
+                          per_gb: 2
+                        key:
+                          $get:
+                            from: "{{record}}"
+                            path: attributes.purchase_unit.value
+                            default: per_proxy_per_selected_term
+                        default:
+                          $get:
+                            from: "{{record}}"
+                            path: attributes.purchase_unit.value
+                            default: per_proxy_per_selected_term
+                    - $lookup:
+                        from:
+                          supplier_purchase_cost: 0
+                        key:
+                          $get:
+                            from: "{{record}}"
+                            path: attributes.price_role.value
+                            default: supplier_purchase_cost
+                        default:
+                          $get:
+                            from: "{{record}}"
+                            path: attributes.price_role.value
+                            default: supplier_purchase_cost
                     - $get:
                         from: "{{record}}"
                         path: attributes.setup_fee.value
