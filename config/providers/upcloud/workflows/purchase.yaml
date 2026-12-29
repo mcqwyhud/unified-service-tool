@@ -1,3 +1,60 @@
+input_schema:
+  type: object
+  title: 创建 UpCloud 云服务器
+  properties:
+    offer:
+      type: object
+      title: 已选择的套餐
+      properties:
+        product_id:
+          type: string
+          title: 套餐编号
+          minLength: 1
+      required: [product_id]
+      additionalProperties: false
+    parameters:
+      type: object
+      title: 服务器配置
+      properties:
+        title:
+          type: string
+          title: 服务器名称
+          minLength: 1
+        zone:
+          type: string
+          title: 数据中心区域
+          minLength: 1
+        hostname:
+          type: string
+          title: 主机名
+        login_username:
+          type: string
+          title: 登录用户名
+          minLength: 1
+        ssh_keys:
+          type: array
+          title: SSH 公钥编号
+          items:
+            type: string
+            minLength: 1
+        template_storage_uuid:
+          type: string
+          title: 系统盘模板存储 UUID
+          minLength: 1
+        storage_size:
+          type: integer
+          title: 存储容量（GiB）
+          minimum: 1
+        storage_tier:
+          type: string
+          title: 存储性能等级
+        storage_title:
+          type: string
+          title: 存储名称
+      required: [title, zone, login_username, ssh_keys, template_storage_uuid, storage_size, storage_tier]
+      additionalProperties: false
+  required: [offer, parameters]
+  additionalProperties: false
 effect: write
 method: POST
 path: /1.3/server
