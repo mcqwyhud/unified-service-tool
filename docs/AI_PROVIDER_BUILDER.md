@@ -94,7 +94,7 @@ UST Runtime 提供通用数据处理能力，不内置业务模板、字段名�
 - 组合工作流、只读 for_each、for_each_values、for_each_matrix、collect 和分组/变体聚合。
 - 单次响应同时包含根级元数据和明细集合时，可同时配置 response_mapping 与 response_collection_path/response_item_mapping。循环收集时若根级元数据需要独立保留，使用 collect_root_fields；它会验证各次响应的根字段一致，并将其单独输出，不要把全局价格表复制到每条记录。
 - Provider-defined authentication：Bearer、Basic、API Key、自定义凭证字段注入、声明式 HMAC-SHA1/SHA256/SHA512，以及 OAuth2 Client Credentials。
-- 字段元数据：label、type、unit、normalization 和 options。options 使用对象数组，每项显式提供 value 与 label，可选 standard_value；不再使用旧的 placement/values 映射格式。
+- 中间响应的 `attributes` 可以由 YAML 自由组织，例如 `attributes.<key>.value` 及可选的 `label`、`unit`；这些只是供应商响应映射阶段的中间数据，不是统一输出契约的固定字段或 Go 元数据模型。最终 `output` 应显式将所需值映射到统一契约的属性、规格或数据字段。不要引入 `field_metadata`、`placement/values` 等旧输出机制。
 
 不要臆造配置字段。当前不支持的认证协议或任意代码转换能力必须明确报告缺口；不能写供应商专属 Go 分支来绕过通用配置边界，除非另行确认扩展范围。
 
