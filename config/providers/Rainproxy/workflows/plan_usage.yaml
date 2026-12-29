@@ -23,7 +23,6 @@ response_mapping:
   plan_id: plan_id
   range: range
   history_available: history_available
-  interval: interval
   used_gb: used_gb
   remaining_gb: remaining_gb
 auth_profile: main
@@ -41,8 +40,6 @@ output:
           名称: 查询时间范围
         - 编号: history_available
           名称: 是否提供历史曲线
-        - 编号: interval
-          名称: 历史数据间隔
         - 编号: used_gb
           名称: 已使用流量（GB）
         - 编号: remaining_gb
@@ -51,6 +48,5 @@ output:
         - - "{{response.plan_id}}"
           - "{{response.range}}"
           - "{{response.history_available}}"
-          - "{{response.interval}}"
           - "{{response.used_gb}}"
           - "{{response.remaining_gb}}"
