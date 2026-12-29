@@ -46,5 +46,15 @@ response_item_defaults:
   attributes.purchase_unit.label: 计价单位
   attributes.purchase_unit.type: string
   attributes.purchase_unit.value: month
+pagination:
+  strategy: next_link
+  request_parameter: cursor
+  next_link_path: meta.links.next
+  page_size_parameter: per_page
+  page_size: 500
+  response_collection_path: plans
+  max_pages: 100
+  max_items: 100000
+  max_total_response_bytes: 33554432
 auth_profile: main
 max_response_bytes: 4194304
