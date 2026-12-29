@@ -183,7 +183,7 @@ output:
                         值: "{{option}}"
                         名称: "{{option}} Mbps"
                 - 编号: udp_status
-                  名称: UDP 支持
+                  名称: UDP 功能
                   选项:
                     $map:
                       from: "{{dimensions.udp_status}}"
@@ -193,8 +193,8 @@ output:
                         名称:
                           $lookup:
                             from:
-                              "0": 不支持 UDP
-                              "1": 支持 UDP
+                              "0": 关闭 UDP
+                              "1": 开启 UDP
                             key: "{{option}}"
                             default: "{{option}}"
               数据列定义:
