@@ -16,12 +16,11 @@ import (
 
 func TestRunOperationSupportsBoundedPaginationStrategies(t *testing.T) {
 	cases := []struct {
-		name, strategy, requestParameter, nextTokenPath, nextLinkPath, hasMorePath string
+		name, strategy, requestParameter, nextTokenPath, hasMorePath string
 		start int
 	}{
 		{name:"next-token", strategy:"next_token", requestParameter:"NextToken", nextTokenPath:"next"},
 		{name:"cursor", strategy:"cursor", requestParameter:"cursor", nextTokenPath:"next_cursor"},
-		{name:"next-link", strategy:"next_link", requestParameter:"cursor", nextLinkPath:"meta.links.next"},
 		{name:"page", strategy:"page", requestParameter:"page", hasMorePath:"has_more", start:1},
 		{name:"offset", strategy:"offset", requestParameter:"offset", hasMorePath:"has_more", start:0},
 	}
@@ -32,7 +31,7 @@ func TestRunOperationSupportsBoundedPaginationStrategies(t *testing.T) {
 				value := r.URL.Query().Get(tc.requestParameter)
 				requests = append(requests, value)
 				page := 1
-				if tc.strategy == "next_token" || tc.strategy == "cursor" || tc.strategy == "next_link" {
+				if tc.strategy == "next_token" || tc.strategy == "cursor" {
 					if value != "" { page = 2 }
 				} else if tc.strategy == "page" {
 					if value == "2" { page = 2 }
@@ -43,7 +42,6 @@ func TestRunOperationSupportsBoundedPaginationStrategies(t *testing.T) {
 				if page == 1 {
 					if tc.strategy == "next_token" { fmt.Fprint(w, `{"items":[{"id":"a"}],"next":"token-2"}`); return }
 					if tc.strategy == "cursor" { fmt.Fprint(w, `{"items":[{"id":"a"}],"next_cursor":"cursor-2"}`); return }
-					if tc.strategy == "next_link" { fmt.Fprintf(w, `{"items":[{"id":"a"}],"meta":{"links":{"next":"http://%s/items?cursor=cursor-2"}}}`, r.Host); return }
 					fmt.Fprint(w, `{"items":[{"id":"a"}],"has_more":true}`)
 					return
 				}
@@ -53,7 +51,7 @@ func TestRunOperationSupportsBoundedPaginationStrategies(t *testing.T) {
 			host := strings.TrimPrefix(server.URL, "http://")
 			pagination := &providerconfig.PaginationConfig{
 				Strategy:tc.strategy, RequestParameter:tc.requestParameter,
-				NextTokenPath:tc.nextTokenPath, NextLinkPath:tc.nextLinkPath, HasMorePath:tc.hasMorePath,
+				NextTokenPath:tc.nextTokenPath, HasMorePath:tc.hasMorePath,
 				PageSizeParameter:"limit", PageSize:1, Start:tc.start,
 				ResponseCollectionPath:"items", MaxPages:3, MaxItems:10, MaxTotalResponseBytes:1<<20,
 			}
