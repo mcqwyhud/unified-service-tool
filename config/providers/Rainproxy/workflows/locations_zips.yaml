@@ -1,0 +1,90 @@
+input_schema:
+  type: object
+  title: 查询 Rainproxy 当前在线邮政区域库存
+  properties:
+    plan_id:
+      type: integer
+      title: 套餐编号
+      minimum: 1
+    country:
+      type: string
+      title: 国家或地区代码
+      minLength: 2
+      maxLength: 2
+    all:
+      type: boolean
+      title: 返回完整邮政区域列表
+      enum: [true]
+  required: [plan_id, country, all]
+  additionalProperties: false
+effect: read
+method: GET
+path: /locations/zips
+query_mapping:
+  plan_id: input.plan_id
+  country: input.country
+  all: input.all
+pagination:
+  strategy: offset
+  request_parameter: offset
+  page_size_parameter: limit
+  page_size: 1000
+  response_collection_path: zips
+  start: 0
+  has_more_path: paging.has_more
+  max_pages: 100
+  max_items: 100000
+  max_total_response_bytes: 33554432
+response_collection_path: zips
+response_collection_name: zips
+response_item_mapping:
+  zip: zip
+  area: area
+  lat: lat
+  lon: lon
+  country: country
+  state: state
+  city: city
+  ips: ips
+  online: online
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_online_zip_inventory
+      类型: proxy_location_inventory
+      名称: Rainproxy 在线邮政区域库存
+      字段定义:
+        - 编号: zip
+          名称: 邮政编码
+        - 编号: area
+          名称: 邮政区域
+        - 编号: lat
+          名称: 纬度
+        - 编号: lon
+          名称: 经度
+        - 编号: country
+          名称: 国家或地区代码
+        - 编号: state
+          名称: 州或省
+        - 编号: city
+          名称: 城市
+        - 编号: ips
+          名称: 在线 IP 数量
+        - 编号: online
+          名称: 是否在线
+      数据:
+        $map:
+          from: "{{response.zips}}"
+          as: item
+          value:
+            - "{{item.zip}}"
+            - "{{item.area}}"
+            - "{{item.lat}}"
+            - "{{item.lon}}"
+            - "{{item.country}}"
+            - "{{item.state}}"
+            - "{{item.city}}"
+            - "{{item.ips}}"
+            - "{{item.online}}"
