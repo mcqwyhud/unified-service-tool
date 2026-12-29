@@ -72,7 +72,7 @@ output:
     - 编号: upcloud_server_creation
       类型: operation_result
       名称: UpCloud 云服务器创建结果
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 云服务器编号
         - 编号: provider_order_id

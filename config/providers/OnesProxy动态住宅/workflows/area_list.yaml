@@ -42,7 +42,7 @@ output:
     - 编号: dynamic_proxy_areas
       类型: proxy_area
       名称: 动态住宅代理地区目录
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 地区编号
         - 编号: name

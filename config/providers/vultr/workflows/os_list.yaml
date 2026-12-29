@@ -28,7 +28,7 @@ output:
     - 编号: vultr_operating_systems
       类型: operating_system
       名称: Vultr 操作系统目录
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 操作系统编号
         - 编号: name

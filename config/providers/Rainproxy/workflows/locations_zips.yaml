@@ -54,7 +54,7 @@ output:
     - 编号: rainproxy_online_zip_inventory
       类型: proxy_location_inventory
       名称: Rainproxy 在线邮政区域库存
-      字段定义:
+      数据列定义:
         - 编号: zip
           名称: 邮政编码
         - 编号: area

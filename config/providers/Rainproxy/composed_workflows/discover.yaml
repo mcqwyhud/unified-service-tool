@@ -93,7 +93,7 @@ output:
                       value:
                         值: "{{option}}"
                         名称: "{{option}}"
-              字段定义:
+              数据列定义:
                 - 编号: id
                   名称: 供应商规格编号
                 - 编号: available

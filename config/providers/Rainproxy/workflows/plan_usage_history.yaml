@@ -36,7 +36,7 @@ output:
     - 编号: rainproxy_plan_usage_history
       类型: usage_history
       名称: Rainproxy 套餐流量历史
-      字段定义:
+      数据列定义:
         - 编号: plan_id
           名称: 套餐编号
         - 编号: range

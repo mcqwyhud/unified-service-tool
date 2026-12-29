@@ -100,7 +100,7 @@ output:
     - 编号: aliyun_ecs_resource
       类型: compute_resource
       名称: 阿里云 ECS 实例资源详情
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 实例编号
         - 编号: status

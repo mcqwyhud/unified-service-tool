@@ -33,7 +33,7 @@ output:
     - 编号: rainproxy_plan_usage_summary
       类型: usage_summary
       名称: Rainproxy 套餐流量用量汇总
-      字段定义:
+      数据列定义:
         - 编号: plan_id
           名称: 套餐编号
         - 编号: range

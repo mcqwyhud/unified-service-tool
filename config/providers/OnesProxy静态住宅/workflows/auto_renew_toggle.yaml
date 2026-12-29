@@ -35,7 +35,7 @@ output:
     - 编号: static_proxy_auto_renew
       类型: operation_result
       名称: OnesProxy 静态住宅自动续费设置结果
-      字段定义:
+      数据列定义:
         - 编号: auto_extend
           名称: 自动续费设置
         - 编号: proxy_ids

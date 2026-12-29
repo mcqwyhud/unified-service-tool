@@ -31,7 +31,7 @@ output:
     - 编号: dynamic_proxy_resource
       类型: proxy_resource
       名称: 动态住宅代理资源详情
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 代理资源编号
         - 编号: category

@@ -20,7 +20,7 @@ output:
     - 编号: resource_catalog
       类型: resource_catalog
       名称: 资源目录
-      字段定义:
+      数据列定义:
         - 编号: resource_id
           名称: 资源编号
         - 编号: term_days

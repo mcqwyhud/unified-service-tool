@@ -25,7 +25,7 @@ output:
     - 编号: rainproxy_shared_isp_subnet_ips
       类型: proxy_subnet_ips
       名称: Rainproxy 共享 ISP 子网 IP 列表
-      字段定义:
+      数据列定义:
         - 编号: subnet
           名称: 子网
         - 编号: count

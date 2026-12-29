@@ -37,7 +37,7 @@ output:
     - 编号: rainproxy_postcode_locations
       类型: proxy_location
       名称: Rainproxy 可定位邮政编码
-      字段定义:
+      数据列定义:
         - 编号: postcode
           名称: 邮政编码
         - 编号: key

@@ -33,7 +33,7 @@ output:
     - 编号: upcloud_server_resource
       类型: compute_resource
       名称: UpCloud 云服务器资源详情
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 云服务器编号
         - 编号: status

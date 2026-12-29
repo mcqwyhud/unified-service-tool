@@ -36,7 +36,7 @@ output:
     - 编号: example_renewal_result
       类型: operation_result
       名称: 示例续费结果
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 续费编号
         - 编号: provider_order_id

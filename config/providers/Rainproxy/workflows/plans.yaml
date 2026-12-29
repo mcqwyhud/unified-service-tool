@@ -31,7 +31,7 @@ output:
     - 编号: rainproxy_active_plans
       类型: proxy_plan
       名称: Rainproxy 当前账户套餐
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 套餐编号
         - 编号: product

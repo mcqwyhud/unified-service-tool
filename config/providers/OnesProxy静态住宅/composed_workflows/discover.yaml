@@ -146,6 +146,7 @@ output:
                             from:
                               dynamic: 动态住宅
                               sticky: 静态住宅
+                              static: 静态住宅
                             key: "{{option}}"
                             default: "{{option}}"
                 - 编号: proxy_format
@@ -170,7 +171,15 @@ output:
                       from: "{{dimensions.duration_days}}"
                       as: option
                       value:
-                        值: "{{option}}"
+                        值:
+                          $lookup:
+                            from:
+                              "30": 30d
+                              "90": 90d
+                              "180": 180d
+                              "360": 360d
+                            key: "{{option}}"
+                            default: "{{option}}"
                         名称: "{{option}}"
                 - 编号: bandwidth_mbps
                   名称: 带宽
@@ -196,7 +205,7 @@ output:
                               "1": 支持 UDP
                             key: "{{option}}"
                             default: "{{option}}"
-              字段定义:
+              数据列定义:
                 - 编号: id
                   名称: 供应商规格编号
                 - 编号: purchase_price
@@ -209,6 +218,14 @@ output:
                   名称: 价格角色
                 - 编号: setup_fee
                   名称: 安装费
+                - 编号: country_iso
+                  名称: ISO 国家代码
+                - 编号: duration_days
+                  名称: 使用期限天数
+                - 编号: proxy_count
+                  名称: 购买 IP 数量
+                - 编号: udp_enabled
+                  名称: 是否启用 UDP
               数据:
                 $map:
                   from: "{{records}}"
@@ -249,4 +266,69 @@ output:
                     - $get:
                         from: "{{record}}"
                         path: attributes.setup_fee.value
+                        default: null
+                    - $lookup:
+                        from:
+                          "ID": ID
+                          "JP": JP
+                          "KR": KR
+                          "PH": PH
+                          "SG": SG
+                          "VN": VN
+                          "TH": TH
+                          "MY": MY
+                          "GB": GB
+                          "FR": FR
+                          "IT": IT
+                          frankfurt: DE
+                          "ES": ES
+                          "NL": NL
+                          "US": US
+                          "CA": CA
+                          "MX": MX
+                          "BR": BR
+                          "AU": AU
+                          "ZA": ZA
+                          "HK": HK
+                          "TW": TW
+                          virginia: US
+                          saltlakecity: US
+                          phenixcity: US
+                          newyork: US
+                          losangeles: US
+                          chicago: US
+                          washington: US
+                          dallas: US
+                          berlin: DE
+                          dubai: AE
+                          DEEY: DE
+                          HKEY: HK
+                          JPEY: JP
+                          KREY: KR
+                          FREY: FR
+                          GBEY: GB
+                          SGEY: SG
+                          USEY: US
+                          seattle: US
+                          milan: IT
+                          Miami: US
+                          Atlanta: US
+                          USSFO: US
+                          Orleans: US
+                          Boston: US
+                          Minneapolis: US
+                          LasVegas: US
+                          Philly: US
+                          "IN": IN
+                          "NG": NG
+                          Detroit: US
+                        key: "{{record.attributes.region_code.value}}"
+                        default: null
+                    - "{{record.attributes.term_days.value}}"
+                    - 1
+                    - $lookup:
+                        from:
+                          "0": false
+                          "1": true
+                        key: "{{record.attributes.udp_status.value}}"
                         default: null

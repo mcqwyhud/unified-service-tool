@@ -91,7 +91,7 @@ output:
     - 编号: rainproxy_proxy_connections
       类型: proxy_connections
       名称: Rainproxy 代理连接信息
-      字段定义:
+      数据列定义:
         - 编号: plan_id
           名称: 套餐编号
         - 编号: proxy_connection

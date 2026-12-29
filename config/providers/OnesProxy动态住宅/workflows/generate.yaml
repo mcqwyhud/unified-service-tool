@@ -68,7 +68,7 @@ output:
     - 编号: generated_proxy_connections
       类型: proxy_connections
       名称: 动态住宅代理连接信息
-      字段定义:
+      数据列定义:
         - 编号: category
           名称: 资源分类
         - 编号: connections

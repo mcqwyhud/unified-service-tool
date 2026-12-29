@@ -46,7 +46,7 @@ output:
     - 编号: aliyun_ecs_instance_availability
       类型: compute_availability
       名称: 阿里云 ECS 实例规格地域库存
-      字段定义:
+      数据列定义:
         - 编号: region_id
           名称: 地域 ID
         - 编号: zone_id

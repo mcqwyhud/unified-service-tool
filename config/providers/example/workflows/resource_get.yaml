@@ -27,7 +27,7 @@ output:
     - 编号: example_resource
       类型: generic_resource
       名称: 示例资源详情
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 资源编号
         - 编号: provider_id

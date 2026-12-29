@@ -64,7 +64,7 @@ output:
     - 编号: aliyun_domain_renewal
       类型: operation_result
       名称: 阿里云域名续费任务提交结果
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 任务编号
         - 编号: provider_order_id

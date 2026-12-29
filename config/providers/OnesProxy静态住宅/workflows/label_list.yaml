@@ -27,7 +27,7 @@ output:
     - 编号: static_proxy_labels
       类型: proxy_business_label
       名称: 静态住宅代理业务标签
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 标签编号
         - 编号: name

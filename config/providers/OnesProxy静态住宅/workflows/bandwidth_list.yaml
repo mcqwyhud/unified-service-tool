@@ -43,7 +43,7 @@ output:
     - 编号: static_proxy_bandwidth_options
       类型: proxy_bandwidth_option
       名称: 静态住宅代理带宽选项
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 带宽编号
         - 编号: name

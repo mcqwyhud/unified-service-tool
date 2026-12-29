@@ -45,7 +45,7 @@ output:
     - 编号: example_catalog
       类型: catalog
       名称: 示例资源目录
-      字段定义:
+      数据列定义:
         - 编号: product_id
           名称: 资源编号
         - 编号: product_name

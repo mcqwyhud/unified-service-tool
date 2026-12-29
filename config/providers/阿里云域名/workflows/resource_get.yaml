@@ -47,7 +47,7 @@ output:
     - 编号: aliyun_domain_resource
       类型: domain_resource
       名称: 阿里云域名资源详情
-      字段定义:
+      数据列定义:
         - 编号: domain_name
           名称: 域名
         - 编号: instance_id

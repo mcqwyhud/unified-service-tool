@@ -50,7 +50,7 @@ output:
     - 编号: aliyun_domain_task_details
       类型: domain_task
       名称: 阿里云域名任务状态
-      字段定义:
+      数据列定义:
         - 编号: task_detail_no
           名称: 任务详情编号
         - 编号: task_no

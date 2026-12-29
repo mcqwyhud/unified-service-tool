@@ -26,7 +26,7 @@ output:
     - 编号: aliyun_ecs_release
       类型: operation_result
       名称: 阿里云 ECS 实例释放结果
-      字段定义:
+      数据列定义:
         - 编号: resource_id
           名称: 实例编号
         - 编号: request_id

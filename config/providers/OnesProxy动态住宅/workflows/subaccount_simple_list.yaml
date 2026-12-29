@@ -40,7 +40,7 @@ output:
     - 编号: dynamic_proxy_subaccounts_simple
       类型: proxy_subaccount
       名称: 动态住宅子账户简要列表
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 子账户编号
         - 编号: category

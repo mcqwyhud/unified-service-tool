@@ -21,7 +21,7 @@ output:
     - 编号: rainproxy_isp_country_offers
       类型: proxy_offer
       名称: Rainproxy 静态 ISP 国家报价
-      字段定义:
+      数据列定义:
         - 编号: category
           名称: 资源类别
         - 编号: country
@@ -54,7 +54,7 @@ output:
     - 编号: rainproxy_isp_city_offers
       类型: proxy_offer
       名称: Rainproxy 静态 ISP 城市报价
-      字段定义:
+      数据列定义:
         - 编号: category
           名称: 资源类别
         - 编号: city

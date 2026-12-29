@@ -45,7 +45,7 @@ output:
     - 编号: example_purchase_result
       类型: purchase_result
       名称: 示例采购结果
-      字段定义:
+      数据列定义:
         - 编号: id
           名称: 采购记录编号
         - 编号: provider_order_id

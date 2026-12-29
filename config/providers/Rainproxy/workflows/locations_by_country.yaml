@@ -33,7 +33,7 @@ output:
     - 编号: rainproxy_plan_country_detail
       类型: proxy_location
       名称: Rainproxy 国家州和城市
-      字段定义:
+      数据列定义:
         - 编号: plan_id
           名称: 套餐编号
         - 编号: country_code
