@@ -33,7 +33,11 @@ func TestProvidersValidateShippedConfigurationAndIgnoresLegacyEnvironment(t *tes
 	configDir, err := filepath.Abs(filepath.Join("..", "..", "config"))
 	if err != nil { t.Fatal(err) }
 	configPath := filepath.Join(t.TempDir(), "ust.yaml")
-	data := "schema_version: 1\npaths:\n  provider_config_dir: " + configDir + "\n  database: state.db\n"
+	data := "schema_version: 1
+paths:
+  provider_config_dir: " + configDir + "
+  database: state.db
+"
 	if err := os.WriteFile(configPath, []byte(data), 0600); err != nil { t.Fatal(err) }
 	t.Setenv("UST_CONFIG_DIR", filepath.Join(t.TempDir(), "must-be-ignored"))
 	t.Setenv("UST_DB_PATH", filepath.Join(t.TempDir(), "must-be-ignored.db"))
@@ -66,7 +70,12 @@ func TestToolsListRejectsExtraArguments(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "usage: ust tools list") { t.Fatalf("expected tools usage error, got %v", err) }
 }
 
-func TestConfigUpdateRejectsExtraArguments(t *testing.T) {\n\t_, err := runCLI(t, "config", "update", "extra")\n\tif err == nil || !strings.Contains(err.Error(), "usage: ust config update") { t.Fatalf("expected usage error, got %v", err) }\n}\n\nfunc TestInitAndConfigSet(t *testing.T) {
+func TestConfigUpdateRejectsExtraArguments(t *testing.T) {
+\t_, err := runCLI(t, "config", "update", "extra")
+\tif err == nil || !strings.Contains(err.Error(), "usage: ust config update") { t.Fatalf("expected usage error, got %v", err) }
+}
+
+func TestInitAndConfigSet(t *testing.T) {
 	dir := t.TempDir()
 	old, err := os.Getwd(); if err != nil { t.Fatal(err) }
 	if err := os.Chdir(dir); err != nil { t.Fatal(err) }
@@ -87,10 +96,26 @@ func TestProvidersConfigureWritesCredentialsWithoutEchoingSecret(t *testing.T) {
 	configDir := filepath.Join(dir, "config")
 	providerDir := filepath.Join(configDir, "providers", "vultr")
 	if err := os.MkdirAll(providerDir, 0700); err != nil { t.Fatal(err) }
-	provider := "schema_version: \"1\"\nprovider:\n  id: vultr\n  name: Vultr\napi:\n  base_url: https://api.vultr.com/v2\n  allowed_hosts: [api.vultr.com]\n  timeout: 30s\nauth_profiles:\n  main:\n    type: bearer\n    credential_ref: main\n"
+	provider := "schema_version: \"1\"
+provider:
+  id: vultr
+  name: Vultr
+api:
+  base_url: https://api.vultr.com/v2
+  allowed_hosts: [api.vultr.com]
+  timeout: 30s
+auth_profiles:
+  main:
+    type: bearer
+    credential_ref: main
+"
 	if err := os.WriteFile(filepath.Join(providerDir, "provider.yaml"), []byte(provider), 0600); err != nil { t.Fatal(err) }
 	configPath := filepath.Join(dir, "ust.yaml")
-	config := "schema_version: 1\npaths:\n  provider_config_dir: " + configDir + "\n  database: state.db\n"
+	config := "schema_version: 1
+paths:
+  provider_config_dir: " + configDir + "
+  database: state.db
+"
 	if err := os.WriteFile(configPath, []byte(config), 0600); err != nil { t.Fatal(err) }
 	secret := "local-test-secret"
 	var stdout, stderr bytes.Buffer
@@ -107,7 +132,11 @@ func TestProvidersConfigureWritesCredentialsWithoutEchoingSecret(t *testing.T) {
 func TestConfigFlagCanFollowCommand(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "ust.yaml")
-	if err := os.WriteFile(configPath, []byte("schema_version: 1\npaths:\n  provider_config_dir: config\n  database: state.db\n"), 0600); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(configPath, []byte("schema_version: 1
+paths:
+  provider_config_dir: config
+  database: state.db
+"), 0600); err != nil { t.Fatal(err) }
 	output, err := runCLI(t, "info", "--config", configPath, "--json")
 	if err != nil { t.Fatal(err) }
 	if !strings.Contains(output, "ust.yaml") { t.Fatalf("config path missing from info: %s", output) }
