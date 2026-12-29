@@ -14,6 +14,7 @@
 
 - `discover`：调用 `DescribeInstanceTypes`，通过 NextToken/MaxResults 自动分页，输出全局 ECS 实例规格目录，包括 CPU、内存、规格族、CPU 架构、GPU 数量、GPU 显存/型号、实例类别、规格族级别和最大可挂载磁盘数。
 - `availability`：调用 `DescribeAvailableResource`，按地域、实例规格和 I/O 优化类型查询各可用区库存，保留每个可用区的 SupportedResources 明细。
+- GPU 型号和显存按 `DescribeInstanceTypes` 原始字段保留；部分规格即使 `GPUAmount=0` 也可能返回 GPU 型号/显存字段，消费方应以 `GPUAmount` 判断是否实际配置 GPU。
 - `purchase`：调用 `RunInstances` 创建实例。输出首个实例 ID、全部实例 ID 和请求 ID；`provisioning` 表示请求已受理，实例启动完成需继续查询状态。
 - `resource_get`：调用 `DescribeInstanceAttribute` 查询实例基础属性，并通过通用响应增强查询操作系统和磁盘详情。
 - `release`：调用 `DeleteInstance` 释放实例，输出资源 ID 和请求 ID。
