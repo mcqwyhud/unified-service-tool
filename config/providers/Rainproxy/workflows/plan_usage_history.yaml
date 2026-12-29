@@ -1,0 +1,56 @@
+input_schema:
+  type: object
+  title: 查询 Rainproxy 套餐流量历史曲线
+  description: 仅当 plan_usage 返回 history_available=true 时调用。
+  properties:
+    plan_id:
+      type: integer
+      title: 套餐编号
+      minimum: 1
+    range:
+      type: string
+      title: 查询时间范围
+      enum: [24h, 7d, 30d]
+  required: [plan_id, range]
+  additionalProperties: false
+effect: read
+method: GET
+path: /plans/{id}/usage
+path_parameters:
+  id: input.plan_id
+query_mapping:
+  range: input.range
+response_mapping:
+  plan_id: plan_id
+  range: range
+response_collection_path: history
+response_collection_name: history
+response_item_mapping:
+  time: time
+  gb: gb
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_plan_usage_history
+      类型: usage_history
+      名称: Rainproxy 套餐流量历史
+      字段定义:
+        - 编号: plan_id
+          名称: 套餐编号
+        - 编号: range
+          名称: 查询时间范围
+        - 编号: time
+          名称: 统计时间
+        - 编号: gb
+          名称: 该时间段使用流量（GB）
+      数据:
+        $map:
+          from: "{{response.history}}"
+          as: item
+          value:
+            - "{{response.plan_id}}"
+            - "{{response.range}}"
+            - "{{item.time}}"
+            - "{{item.gb}}"
