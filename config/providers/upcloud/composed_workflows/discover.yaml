@@ -204,6 +204,10 @@ output:
                   名称: 采购币种
                 - 编号: purchase_unit
                   名称: 采购计价单位
+                  选项:
+                    - 值: hour
+                      编码: 0
+                      名称: 小时
               数据:
                 $map:
                   from: "{{records}}"
@@ -235,4 +239,8 @@ output:
                     - "{{record.traffic_unit}}"
                     - "{{record.purchase_price}}"
                     - "{{record.purchase_currency}}"
-                    - "{{record.purchase_unit}}"
+                    - $lookup:
+                        from:
+                          hour: 0
+                        key: "{{record.purchase_unit}}"
+                        default: "{{record.purchase_unit}}"
