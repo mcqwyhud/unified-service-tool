@@ -1,6 +1,6 @@
 # 阿里云 ECS
 
-本供应商工作流最终输出使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../contracts/data.yaml)。ECS 规格、地域库存、实例资源及操作结果均由 YAML 组织。
+本供应商工作流最终输出使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../docs/OUTPUT_CONTRACT_TEMPLATES.md)。ECS 规格、地域库存、实例资源及操作结果均由 YAML 组织。
 
 ## 官方文档
 
