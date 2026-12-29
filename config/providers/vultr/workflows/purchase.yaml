@@ -1,3 +1,57 @@
+input_schema:
+  type: object
+  title: 创建 Vultr 云服务器
+  properties:
+    requirements:
+      type: object
+      title: 部署要求
+      properties:
+        region:
+          type: string
+          title: 数据中心区域代码
+          minLength: 1
+      required: [region]
+      additionalProperties: false
+    offer:
+      type: object
+      title: 已选择的套餐
+      properties:
+        product_id:
+          type: string
+          title: 套餐编号
+          minLength: 1
+      required: [product_id]
+      additionalProperties: false
+    parameters:
+      type: object
+      title: 服务器配置
+      properties:
+        os_id:
+          type: integer
+          title: 操作系统编号
+        snapshot_id:
+          type: string
+          title: 快照编号
+        enable_ipv6:
+          type: boolean
+          title: 启用 IPv6
+        ssh_key_ids:
+          type: array
+          title: SSH 密钥编号
+          items:
+            type: string
+        user_data:
+          type: string
+          title: 启动脚本（User Data）
+        label:
+          type: string
+          title: 实例名称
+        tag:
+          type: string
+          title: 标签
+      additionalProperties: false
+  required: [requirements, offer, parameters]
+  additionalProperties: false
 effect: write
 method: POST
 path: /instances
