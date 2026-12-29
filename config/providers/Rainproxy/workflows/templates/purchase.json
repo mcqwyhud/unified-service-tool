@@ -1,5 +1,7 @@
 {
-  "pool": "{{input.parameters.pool}}",
-  "days": "{{input.parameters.days}}",
+  "pool": "{{input.parameters.pool?}}",
+  "country": "{{input.parameters.country?}}",
+  "city": "{{input.parameters.city?}}",
+  "days": "{{input.parameters.days?}}",
   "quantity": "{{input.quantity}}"
 }
