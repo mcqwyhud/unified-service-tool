@@ -2,10 +2,19 @@
   "region": "{{input.requirements.region}}",
   "plan": "{{input.offer.product_id}}",
   "os_id": "{{input.parameters.os_id?}}",
+  "iso_id": "{{input.parameters.iso_id?}}",
+  "app_id": "{{input.parameters.app_id?}}",
+  "image_id": "{{input.parameters.image_id?}}",
   "snapshot_id": "{{input.parameters.snapshot_id?}}",
   "enable_ipv6": "{{input.parameters.enable_ipv6?}}",
+  "disable_public_ipv4": "{{input.parameters.disable_public_ipv4?}}",
   "sshkey_id": "{{input.parameters.ssh_key_ids?}}",
   "user_data": "{{input.parameters.user_data?}}",
   "label": "{{input.parameters.label?}}",
-  "tag": "{{input.parameters.tag?}}"
+  "hostname": "{{input.parameters.hostname?}}",
+  "tags": "{{input.parameters.tags?}}",
+  "backups": "{{input.parameters.backups?}}",
+  "ddos_protection": "{{input.parameters.ddos_protection?}}",
+  "activation_email": "{{input.parameters.activation_email?}}",
+  "reserved_ipv4": "{{input.parameters.reserved_ipv4?}}"
 }
