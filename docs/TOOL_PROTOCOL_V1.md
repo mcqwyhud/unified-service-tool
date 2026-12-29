@@ -1,8 +1,6 @@
 # 工具协议
 
-UST 的协议无关工具清单由 `ust tools list` 输出，包含工具 ID、effect 和 inputSchema。外部总控或 MCP 适配器应读取清单并按工具输入调用 CLI 或 Go SDK。
-
-使用 `ust tools list` 获取工具 ID、effect 和输入 Schema。CLI、Go SDK 和外部适配器使用同一处理器。
+UST 的协议无关工具清单由 `ust tools list` 输出，包含工具 ID、effect 和 inputSchema。外部总控或 MCP 适配器应读取清单，并按工具输入调用 CLI 或 Go SDK。CLI、Go SDK 和外部适配器使用同一处理器。
 
 | 工具 | 用途 |
 |---|---|
