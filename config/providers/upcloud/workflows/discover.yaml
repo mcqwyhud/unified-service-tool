@@ -27,6 +27,7 @@ response_item_mapping:
   attributes.memory.value: memory_amount
   attributes.storage.value: storage_size
   attributes.storage_tier.value: storage_tier
+  attributes.traffic.value: public_traffic_out
   attributes.current_offering.value: current_offering
 response_item_defaults:
   template: vps
@@ -36,12 +37,15 @@ response_item_defaults:
   attributes.cpu.unit: 核
   attributes.memory.label: 内存
   attributes.memory.type: number
-  attributes.memory.unit: MB
+  attributes.memory.unit: MiB
   attributes.storage.label: 存储容量
   attributes.storage.type: number
-  attributes.storage.unit: GB
+  attributes.storage.unit: GiB
   attributes.storage_tier.label: 存储类型
   attributes.storage_tier.type: string
+  attributes.traffic.label: 公网流量额度
+  attributes.traffic.type: number
+  attributes.traffic.unit: GB
   attributes.current_offering.label: 当前在售
   attributes.current_offering.type: string
   attributes.purchase_price.label: 采购价格
