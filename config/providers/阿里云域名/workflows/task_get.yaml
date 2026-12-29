@@ -1,0 +1,89 @@
+input_schema:
+  type: object
+  title: 阿里云域名任务状态查询
+  properties:
+    task_no:
+      type: string
+      title: 任务编号
+      minLength: 1
+  required: [task_no]
+  additionalProperties: false
+effect: read
+method: GET
+path: /
+rpc_action: QueryTaskDetailList
+rpc_version: "2018-01-29"
+query_mapping:
+  TaskNo: input.task_no
+pagination:
+  strategy: page
+  request_parameter: PageNum
+  page_size_parameter: PageSize
+  page_size: 1000
+  response_collection_path: Data.TaskDetail
+  start: 1
+  has_more_path: NextPage
+  max_pages: 100
+  max_items: 100000
+  max_total_response_bytes: 33554432
+response_collection_path: Data.TaskDetail
+response_collection_name: tasks
+response_item_mapping:
+  task_detail_no: TaskDetailNo
+  create_time: CreateTime
+  update_time: UpdateTime
+  instance_id: InstanceId
+  domain_name: DomainName
+  task_type: TaskType
+  task_no: TaskNo
+  task_status_code: TaskStatusCode
+  task_status: TaskStatus
+  task_type_description: TaskTypeDescription
+  try_count: TryCount
+auth_profile: main
+success_status: [200]
+max_response_bytes: 33554432
+output:
+  data:
+    - 编号: aliyun_domain_task_details
+      类型: domain_task
+      名称: 阿里云域名任务状态
+      字段定义:
+        - 编号: task_detail_no
+          名称: 任务详情编号
+        - 编号: task_no
+          名称: 任务编号
+        - 编号: domain_name
+          名称: 域名
+        - 编号: instance_id
+          名称: 域名实例编号
+        - 编号: task_type
+          名称: 任务类型代码
+        - 编号: task_type_description
+          名称: 任务类型说明
+        - 编号: task_status_code
+          名称: 任务状态代码
+        - 编号: task_status
+          名称: 任务状态
+        - 编号: try_count
+          名称: 已重试次数
+        - 编号: create_time
+          名称: 创建时间
+        - 编号: update_time
+          名称: 最后更新时间
+      数据:
+        $map:
+          from: "{{response.tasks}}"
+          as: task
+          value:
+            - "{{task.task_detail_no}}"
+            - "{{task.task_no}}"
+            - "{{task.domain_name}}"
+            - "{{task.instance_id}}"
+            - "{{task.task_type}}"
+            - "{{task.task_type_description}}"
+            - "{{task.task_status_code}}"
+            - "{{task.task_status}}"
+            - "{{task.try_count}}"
+            - "{{task.create_time}}"
+            - "{{task.update_time}}"
