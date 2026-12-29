@@ -39,7 +39,7 @@
 
 ## 3. 统一输出契约（所有业务共用）
 
-UST 只有一套统一输出契约，入口为 `data`，定义见 [contracts/data.yaml](../contracts/data.yaml)。不再为 VPS、住宅 IP、域名、支付、爬虫等业务分别选择或创建独立契约。
+UST 只有一套统一输出契约，入口为 `data`，定义见 [统一输出契约](OUTPUT_CONTRACT_TEMPLATES.md)。不再为 VPS、住宅 IP、域名、支付、爬虫等业务分别选择或创建独立契约。
 
 每个 `data` 列表项表示一个数据集合，结构由以下部分组成：
 
