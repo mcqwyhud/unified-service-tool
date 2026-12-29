@@ -227,14 +227,14 @@ output:
                     values:
                       $unique:
                         from: "{{records}}"
-                        select: storage_type
-                    value: "{{record.storage_type}}"
+                        select: traffic_value
+                    value: "{{record.traffic_value}}"
                 - $index:
                     values:
                       $unique:
                         from: "{{records}}"
-                        select: traffic_value
-                    value: "{{record.traffic_value}}"
+                        select: storage_type
+                    value: "{{record.storage_type}}"
                 - "{{record.product_id}}"
                 - "{{record.product_name}}"
                 - "{{record.sku_id}}"
