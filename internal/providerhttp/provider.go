@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"strconv"
 
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
@@ -304,7 +305,7 @@ func (p *Provider) runPaginated(ctx context.Context, operationName string, opera
 		if policy.PageSizeParameter != "" && requestLocation == "query" { query[policy.PageSizeParameter] = strconv.Itoa(policy.PageSize) }
 		var pageValue string
 		switch policy.Strategy {
-		case "next_token", "cursor":
+		case "next_token", "cursor", "next_link":
 			if page > 0 { pageValue = nextToken }
 		case "page":
 			pageValue = strconv.Itoa(policy.Start + page)
@@ -333,6 +334,19 @@ func (p *Provider) runPaginated(ctx context.Context, operationName string, opera
 				switch tokenValue.(type) { case map[string]any, []any, bool: return providerruntime.Response{}, fmt.Errorf("pagination next token at %q must be a non-empty scalar", policy.NextTokenPath) }
 				nextToken = fmt.Sprint(tokenValue)
 				if seenTokens[nextToken] { return providerruntime.Response{}, fmt.Errorf("pagination repeated token at %q", policy.NextTokenPath) }
+				seenTokens[nextToken] = true
+				hasMore = true
+			}
+		case "next_link":
+			linkValue, exists := getPath(decoded, policy.NextLinkPath)
+			if exists && linkValue != nil && fmt.Sprint(linkValue) != "" {
+				link, ok := linkValue.(string)
+				if !ok { return providerruntime.Response{}, fmt.Errorf("pagination next link at %q must be a string", policy.NextLinkPath) }
+				parsed, err := url.Parse(link)
+				if err != nil { return providerruntime.Response{}, fmt.Errorf("pagination next link at %q is invalid: %w", policy.NextLinkPath, err) }
+				nextToken = parsed.Query().Get(policy.RequestParameter)
+				if nextToken == "" { return providerruntime.Response{}, fmt.Errorf("pagination next link at %q does not contain query parameter %q", policy.NextLinkPath, policy.RequestParameter) }
+				if seenTokens[nextToken] { return providerruntime.Response{}, fmt.Errorf("pagination repeated cursor in next link at %q", policy.NextLinkPath) }
 				seenTokens[nextToken] = true
 				hasMore = true
 			}
