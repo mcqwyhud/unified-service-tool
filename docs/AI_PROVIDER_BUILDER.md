@@ -89,7 +89,7 @@ UST Runtime 提供通用数据处理能力，不内置业务模板、字段名�
 优先使用 UST 已有能力：
 
 - 请求映射、响应映射、集合映射、默认值和只读响应增强。
-- 通用分页：next_token、cursor、next_link、page、offset；next_link 从响应中的下一页 URL 提取指定查询参数，不直接访问该 URL；必须配置最大页数和最大记录数。
+- 通用分页：next_token、cursor、page、offset；必须配置最大页数和最大记录数。
 - 跨响应数组 Join：按多个标量键进行 left/inner 关联，支持 one/many 基数；重复的一对一匹配会失败。
 - 组合工作流、只读 for_each、for_each_values、for_each_matrix、collect 和分组/变体聚合。
 - 单次响应同时包含根级元数据和明细集合时，可同时配置 response_mapping 与 response_collection_path/response_item_mapping。循环收集时若根级元数据需要独立保留，使用 collect_root_fields；它会验证各次响应的根字段一致，并将其单独输出，不要把全局价格表复制到每条记录。
