@@ -171,16 +171,8 @@ output:
                       from: "{{dimensions.duration_days}}"
                       as: option
                       value:
-                        值:
-                          $lookup:
-                            from:
-                              "30": 30d
-                              "90": 90d
-                              "180": 180d
-                              "360": 360d
-                            key: "{{option}}"
-                            default: "{{option}}"
-                        名称: "{{option}}"
+                        值: "{{option}}"
+                        名称: "{{option}} 天"
                 - 编号: bandwidth_mbps
                   名称: 带宽
                   选项:
@@ -189,7 +181,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} Mbps"
                 - 编号: udp_status
                   名称: UDP 支持
                   选项:
