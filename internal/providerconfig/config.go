@@ -420,7 +420,7 @@ func (c Config) Validate() error {
 			if p.PageSize < 1 || p.PageSize > 1000 || p.MaxPages < 1 || p.MaxPages > 1000 || p.MaxItems < 1 || p.MaxItems > 100000 || p.MaxTotalResponseBytes < 1 || p.MaxTotalResponseBytes > 128<<20 { return fmt.Errorf("operation %s: pagination page_size must be 1..1000, max_pages 1..1000, max_items 1..100000, max_total_response_bytes 1..128 MiB", name) }
 			switch p.Strategy {
 			case "next_token", "cursor":
-				if !validFieldPath(p.NextTokenPath) || p.NextLinkPath != "" || p.HasMorePath != "" { return fmt.Errorf("operation %s: next_token/cursor pagination requires next_token_path only", name) }
+				if !validFieldPath(p.NextTokenPath) || p.HasMorePath != "" { return fmt.Errorf("operation %s: next_token/cursor pagination requires next_token_path only", name) }
 			case "page":
 				if !validFieldPath(p.HasMorePath) || p.NextTokenPath != "" || p.Start < 1 { return fmt.Errorf("operation %s: page pagination requires has_more_path and start >= 1", name) }
 			case "offset":
