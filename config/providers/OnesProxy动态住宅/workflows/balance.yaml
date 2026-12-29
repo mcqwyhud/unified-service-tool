@@ -1,3 +1,8 @@
+input_schema:
+  type: object
+  title: 查询 OnesProxy 账户余额
+  properties: {}
+  additionalProperties: false
 effect: read
 method: GET
 path: /v1/openApi/user/balance
