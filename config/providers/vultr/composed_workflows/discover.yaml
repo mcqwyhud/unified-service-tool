@@ -143,8 +143,8 @@ output:
                 - 编号: available_region_names
                   名称: 可用地区
                 - 编号: purchase_prices_by_region
-              名称: 各地区采购价格映射
-            - 编号: purchase_price
+                  名称: 各地区采购价格映射
+                - 编号: purchase_price
                   名称: 采购价格
                 - 编号: purchase_currency
                   名称: 采购币种
@@ -200,6 +200,6 @@ output:
                             key: "{{region}}"
                             default: "{{region}}"
                     - "{{record.purchase_prices_by_region}}"
-                - "{{record.purchase_price}}"
+                    - "{{record.purchase_price}}"
                     - "{{record.purchase_currency}}"
                     - "{{record.purchase_unit}}"
