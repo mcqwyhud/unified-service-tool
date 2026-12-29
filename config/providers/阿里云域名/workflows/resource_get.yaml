@@ -1,0 +1,102 @@
+input_schema:
+  type: object
+  title: 阿里云域名详情查询
+  properties:
+    parameters:
+      type: object
+      title: 查询参数
+      properties:
+        domain_name:
+          type: string
+          title: 域名
+          minLength: 1
+      required: [domain_name]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
+effect: read
+method: GET
+path: /
+rpc_action: QueryDomainByDomainName
+rpc_version: "2018-01-29"
+query_mapping:
+  DomainName: input.parameters.domain_name
+response_mapping:
+  domain_name: DomainName
+  instance_id: InstanceId
+  registration_date: RegistrationDate
+  registration_date_unix_ms: RegistrationDateLong
+  expiration_date: ExpirationDate
+  expiration_date_unix_ms: ExpirationDateLong
+  real_name_status: RealNameStatus
+  domain_name_verification_status: DomainNameVerificationStatus
+  premium: Premium
+  dns_servers: DnsList.Dns
+  domain_proxy_enabled: DomainNameProxyService
+  email: Email
+  email_verification_status: EmailVerificationStatus
+  email_verification_client_hold: EmailVerificationClientHold
+  transfer_out_status: TransferOutStatus
+  transfer_prohibition_lock: TransferProhibitionLock
+  update_prohibition_lock: UpdateProhibitionLock
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: aliyun_domain_resource
+      类型: domain_resource
+      名称: 阿里云域名资源详情
+      字段定义:
+        - 编号: domain_name
+          名称: 域名
+        - 编号: instance_id
+          名称: 域名实例编号
+        - 编号: registration_date
+          名称: 注册时间
+        - 编号: registration_date_unix_ms
+          名称: 注册时间（Unix 毫秒）
+        - 编号: expiration_date
+          名称: 到期时间
+        - 编号: expiration_date_unix_ms
+          名称: 到期时间（Unix 毫秒，可用于续费）
+        - 编号: real_name_status
+          名称: 实名认证状态
+        - 编号: domain_name_verification_status
+          名称: 域名验证状态
+        - 编号: premium
+          名称: 是否为溢价域名
+        - 编号: dns_servers
+          名称: DNS 服务器
+        - 编号: domain_proxy_enabled
+          名称: 是否开启隐私保护
+        - 编号: email
+          名称: 注册联系人邮箱
+        - 编号: email_verification_status
+          名称: 邮箱验证状态
+        - 编号: email_verification_client_hold
+          名称: 是否处于邮箱验证锁定
+        - 编号: transfer_out_status
+          名称: 转出状态
+        - 编号: transfer_prohibition_lock
+          名称: 转移锁状态
+        - 编号: update_prohibition_lock
+          名称: 更新锁状态
+      数据:
+        - - "{{response.domain_name}}"
+          - "{{response.instance_id}}"
+          - "{{response.registration_date}}"
+          - "{{response.registration_date_unix_ms}}"
+          - "{{response.expiration_date}}"
+          - "{{response.expiration_date_unix_ms}}"
+          - "{{response.real_name_status}}"
+          - "{{response.domain_name_verification_status}}"
+          - "{{response.premium}}"
+          - "{{response.dns_servers}}"
+          - "{{response.domain_proxy_enabled}}"
+          - "{{response.email}}"
+          - "{{response.email_verification_status}}"
+          - "{{response.email_verification_client_hold}}"
+          - "{{response.transfer_out_status}}"
+          - "{{response.transfer_prohibition_lock}}"
+          - "{{response.update_prohibition_lock}}"
