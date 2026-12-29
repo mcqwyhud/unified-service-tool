@@ -12,3 +12,14 @@ func TestSyncDirectoriesReplacesOfficialAndPreservesCustom(t *testing.T){
  b,e=os.ReadFile(filepath.Join(dst,"custom","provider.yaml"));if e!=nil||string(b)!="custom"{t.Fatalf("custom changed: %q %v",b,e)}
 }
 func TestSyncDirectoriesRejectsEmptySource(t *testing.T){r:=t.TempDir();s:=filepath.Join(r,"s");d:=filepath.Join(r,"d");if e:=os.MkdirAll(s,0700);e!=nil{t.Fatal(e)};if e:=os.MkdirAll(d,0700);e!=nil{t.Fatal(e)};if e:=syncDirectories(s,d);e==nil{t.Fatal("expected empty source error")}}
+
+func TestProviderArchivePathSkipsProvidersRootDirectory(t *testing.T) {
+ rel, include, err := providerArchivePath("owner-repo-tag/config/providers/", true)
+ if err != nil { t.Fatal(err) }
+ if include || rel != "" { t.Fatalf("root providers directory should be skipped, got rel=%q include=%v", rel, include) }
+}
+func TestProviderArchivePathKeepsProviderDirectory(t *testing.T) {
+ rel, include, err := providerArchivePath("owner-repo-tag/config/providers/OnesProxy静态住宅/", true)
+ if err != nil { t.Fatal(err) }
+ if !include || rel != "OnesProxy静态住宅" { t.Fatalf("unexpected provider path: rel=%q include=%v", rel, include) }
+}
