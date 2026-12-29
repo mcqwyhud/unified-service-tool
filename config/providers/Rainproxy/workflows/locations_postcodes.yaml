@@ -1,0 +1,66 @@
+input_schema:
+  type: object
+  title: 搜索 Rainproxy 可定位邮政编码
+  properties:
+    country:
+      type: string
+      title: 国家或地区代码
+      minLength: 2
+      maxLength: 2
+    q:
+      type: string
+      title: 邮政编码或地点名称前缀
+      minLength: 1
+  required: [country, q]
+  additionalProperties: false
+effect: read
+method: GET
+path: /locations/postcodes
+query_mapping:
+  country: input.country
+  q: input.q
+response_collection_path: results
+response_collection_name: results
+response_item_mapping:
+  postcode: postcode
+  key: key
+  place: place
+  state: state
+  area: area
+  lat: lat
+  lon: lon
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_postcode_locations
+      类型: proxy_location
+      名称: Rainproxy 可定位邮政编码
+      字段定义:
+        - 编号: postcode
+          名称: 邮政编码
+        - 编号: key
+          名称: 标准化编码
+        - 编号: place
+          名称: 地点
+        - 编号: state
+          名称: 州或省
+        - 编号: area
+          名称: 邮政区域
+        - 编号: lat
+          名称: 纬度
+        - 编号: lon
+          名称: 经度
+      数据:
+        $map:
+          from: "{{response.results}}"
+          as: item
+          value:
+            - "{{item.postcode}}"
+            - "{{item.key}}"
+            - "{{item.place}}"
+            - "{{item.state}}"
+            - "{{item.area}}"
+            - "{{item.lat}}"
+            - "{{item.lon}}"
