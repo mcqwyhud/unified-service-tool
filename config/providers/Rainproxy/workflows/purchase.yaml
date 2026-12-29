@@ -8,14 +8,20 @@ input_schema:
       properties:
         pool:
           type: string
-          title: ISP pool ID
-          minLength: 1
+          title: ISP 池编号（与 country/city 二选一）
+        country:
+          type: string
+          title: 国家或地区代码（30 天，供应商随机选择城市）
+          minLength: 2
+          maxLength: 2
+        city:
+          type: string
+          title: 城市名称（30 天，指定城市）
         days:
           type: integer
-          title: Rental days
+          title: 租用天数（pool 模式支持 1、7、30 天；country/city 模式为 30 天）
           enum: [1, 7, 30]
-      required: [pool, days]
-      additionalProperties: true
+      additionalProperties: false
     quantity:
       type: integer
       title: Number of IPs
