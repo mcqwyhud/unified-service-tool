@@ -36,6 +36,38 @@ func (f *fakeRunner) RunOperation(_ context.Context, name string, input json.Raw
 	return result, nil
 }
 
+
+func TestRenderEmbeddedScalarPlaceholders(t *testing.T) {
+	root := map[string]any{"option": float64(30), "unit": "天", "enabled": true}
+	for input, want := range map[string]string{
+		"{{option}} 天": "30 天",
+		"使用期限 {{option}} 天": "使用期限 30 天",
+		"{{option}} {{unit}}": "30 天",
+		"UDP {{enabled}}": "UDP true",
+	} {
+		got, err := render(input, root)
+		if err != nil { t.Fatalf("render %q: %v", input, err) }
+		if got != want { t.Fatalf("render %q = %#v, want %q", input, got, want) }
+	}
+}
+
+func TestRenderWholePlaceholderPreservesNativeType(t *testing.T) {
+	root := map[string]any{"option": float64(30)}
+	got, err := render("{{option}}", root)
+	if err != nil { t.Fatal(err) }
+	if got != float64(30) { t.Fatalf("whole placeholder must preserve numeric type, got %#v (%T)", got, got) }
+}
+
+func TestRenderEmbeddedPlaceholderRejectsMissingAndCompositeValues(t *testing.T) {
+	for _, root := range []map[string]any{
+		{"option": map[string]any{"days": 30}},
+		{"option": []any{30, 90}},
+		{},
+	} {
+		if _, err := render("期限 {{option}} 天", root); err == nil { t.Fatalf("expected embedded placeholder error for %#v", root) }
+	}
+}
+
 func TestExecutePassesNamedStepOutputIntoNextStep(t *testing.T) {
 	runner := &fakeRunner{
 		effects: map[string]string{"lookup":"read", "details":"read"},
