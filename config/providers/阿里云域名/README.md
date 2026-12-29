@@ -1,6 +1,6 @@
 # 阿里云域名
 
-本供应商工作流最终输出使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../docs/OUTPUT_CONTRACT_TEMPLATES.md)。域名注册、续费、任务状态和域名详情均由 YAML 声明。
+本供应商工作流最终输出使用统一数据契约：根节点为 `data`，定义见 [统一输出契约示例](../../../contracts/data.yaml)，规则见[契约规范](../../../docs/OUTPUT_CONTRACT_TEMPLATES.md)。域名注册、续费、任务状态和域名详情均由 YAML 声明。
 
 ## 官方文档
 
