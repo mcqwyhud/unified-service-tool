@@ -8,6 +8,7 @@ body_file: workflows/templates/purchase.json
 response_mapping:
   id: TaskNo
   provider_order_id: TaskNo
+  request_id: RequestId
 response_defaults:
   status: accepted
 success_status: [200]
@@ -24,9 +25,12 @@ output:
           名称: 任务编号
         - 编号: provider_order_id
           名称: 供应商任务编号
+        - 编号: request_id
+          名称: 请求编号
         - 编号: status
           名称: 受理状态
       数据:
         - - "{{response.id}}"
           - "{{response.provider_order_id}}"
+          - "{{response.request_id}}"
           - "{{response.status}}"
