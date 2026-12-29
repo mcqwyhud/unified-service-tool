@@ -1,18 +1,11 @@
 input_schema:
   type: object
   title: 查询 Rainproxy 静态 ISP 地区和城市价格
-  properties:
-    country:
-      type: string
-      title: 国家或地区代码
-      minLength: 2
-      maxLength: 2
+  properties: {}
   additionalProperties: false
 effect: read
 method: GET
 path: /isp/locations
-query_mapping:
-  country: input.country
 response_mapping:
   currency: currency
   days: days
