@@ -1,3 +1,53 @@
+input_schema:
+  type: object
+  title: 生成动态住宅代理连接
+  properties:
+    parameters:
+      type: object
+      properties:
+        proxy_id:
+          type: string
+          title: 代理资源编号
+          minLength: 1
+        proxy_mode:
+          type: string
+          title: 代理模式
+          minLength: 1
+        protocol_type:
+          type: string
+          title: 代理协议类型
+          minLength: 1
+        proxy_conn_type:
+          type: string
+          title: 连接类型
+          minLength: 1
+        country_code:
+          type: string
+          title: 国家或地区代码
+        state_code:
+          type: string
+          title: 州或省代码
+        city_code:
+          type: string
+          title: 城市代码
+        session_time:
+          type: integer
+          title: 会话时长
+          minimum: 1
+        proxy_num:
+          type: integer
+          title: 生成数量
+          minimum: 1
+        conn_route_code:
+          type: string
+          title: 线路代码
+        subaccount_id:
+          type: string
+          title: 子账户编号
+      required: [proxy_id, proxy_mode, protocol_type, proxy_conn_type]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
 effect: read
 method: POST
 path: /v1/openApi/openApiDynamicGenerateProxyRule
