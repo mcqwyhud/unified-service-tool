@@ -46,11 +46,7 @@ func Update(ctx context.Context, configDir string)(string,[]string,error){
  sourceConfig:=filepath.Join(work,"config");sourceProviders:=filepath.Join(sourceConfig,"providers");if err=os.MkdirAll(sourceProviders,0700);err!=nil{return "",nil,err}
  var expanded int64
  for _,f:=range zr.File{
-  parts:=strings.Split(strings.TrimPrefix(f.Name,"./"),"/");at:=-1
-  for i:=0;i+2<len(parts);i++{if parts[i]=="config"&&parts[i+1]=="providers"{at=i+2;break}}
-  if at<0||at>=len(parts){continue}
-  name:=parts[at];if name==""||name=="."||name==".."||strings.ContainsAny(name,"\\:"){return "",nil,fmt.Errorf("unsafe provider directory %q",name)}
-  rel:=path.Join(parts[at:]...);if rel=="."||path.IsAbs(rel)||strings.HasPrefix(rel,"../"){return "",nil,fmt.Errorf("unsafe archive path %q",f.Name)}
+  rel,include,e:=providerArchivePath(f.Name,f.FileInfo().IsDir());if e!=nil{return "",nil,e};if !include{continue}
   if f.Mode()&os.ModeSymlink!=0{return "",nil,fmt.Errorf("archive symlink not allowed: %s",f.Name)}
   dst:=filepath.Join(sourceProviders,filepath.FromSlash(rel))
   if f.FileInfo().IsDir(){if err=os.MkdirAll(dst,0700);err!=nil{return "",nil,err};continue}
@@ -65,6 +61,20 @@ func Update(ctx context.Context, configDir string)(string,[]string,error){
  names:=make([]string,0,len(configs));for _,c:=range configs{names=append(names,c.Provider.ID)}
  if err=syncDirectories(sourceProviders,target);err!=nil{return "",nil,err}
  return release.Tag,names,nil
+}
+
+// providerArchivePath returns a path relative to config/providers in a GitHub ZIP archive.
+// The config/providers/ directory entry itself is a container, not a provider.
+func providerArchivePath(archiveName string,isDir bool)(string,bool,error){
+ parts:=strings.Split(strings.TrimPrefix(archiveName,"./"),"/");at:=-1
+ for i:=0;i+2<len(parts);i++{if parts[i]=="config"&&parts[i+1]=="providers"{at=i+2;break}}
+ if at<0||at>=len(parts){return "",false,nil}
+ name:=parts[at]
+ if name==""&&isDir&&at==len(parts)-1{return "",false,nil}
+ if name==""||name=="."||name==".."||strings.ContainsAny(name,"\\:"){return "",false,fmt.Errorf("unsafe provider directory %q",name)}
+ rel:=path.Join(parts[at:]...)
+ if rel=="."||path.IsAbs(rel)||strings.HasPrefix(rel,"../"){return "",false,fmt.Errorf("unsafe archive path %q",archiveName)}
+ return rel,true,nil
 }
 
 type swap struct{name,target,stage,backup string;had,installed bool}
