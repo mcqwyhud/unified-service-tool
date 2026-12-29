@@ -29,12 +29,24 @@ input_schema:
         os_id:
           type: integer
           title: 操作系统编号
+        iso_id:
+          type: string
+          title: ISO 编号
+        app_id:
+          type: integer
+          title: 应用编号
+        image_id:
+          type: string
+          title: Marketplace 镜像编号
         snapshot_id:
           type: string
           title: 快照编号
         enable_ipv6:
           type: boolean
           title: 启用 IPv6
+        disable_public_ipv4:
+          type: boolean
+          title: 启用 IPv6 时禁用公网 IPv4
         ssh_key_ids:
           type: array
           title: SSH 密钥编号
@@ -46,9 +58,27 @@ input_schema:
         label:
           type: string
           title: 实例名称
-        tag:
+        hostname:
           type: string
-          title: 标签
+          title: 主机名
+        tags:
+          type: array
+          title: 标签列表
+          items:
+            type: string
+        backups:
+          type: string
+          title: 自动备份设置
+          enum: [enabled, disabled]
+        ddos_protection:
+          type: boolean
+          title: 启用 DDoS 防护
+        activation_email:
+          type: boolean
+          title: 部署完成后发送邮件
+        reserved_ipv4:
+          type: string
+          title: 指定保留 IPv4 地址编号
       additionalProperties: false
   required: [requirements, offer, parameters]
   additionalProperties: false
