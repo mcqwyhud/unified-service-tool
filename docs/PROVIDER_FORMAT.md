@@ -182,7 +182,7 @@ output:
 
 ## 可配置认证
 
-传统认证类型继续兼容：bearer、api_key、basic、headers 和专用的 alibaba_rpc。API Key 可放在 Header、Query 或 Form Body。需要多个自定义凭证字段或不同注入位置时使用 custom；需要 HMAC 请求签名时使用 hmac。
+内置认证类型包括 bearer、api_key、basic、headers 和专用的 alibaba_rpc。API Key 可放在 Header、Query 或 Form Body。需要多个自定义凭证字段或不同注入位置时使用 custom；需要 HMAC 请求签名时使用 hmac。
 
 ### Custom：凭证字段与请求位置由 YAML 声明
 
