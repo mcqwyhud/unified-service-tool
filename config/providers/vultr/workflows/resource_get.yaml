@@ -1,3 +1,13 @@
+input_schema:
+  type: object
+  title: 查询 Vultr 云服务器详情
+  properties:
+    resource_id:
+      type: string
+      title: 实例编号
+      minLength: 1
+  required: [resource_id]
+  additionalProperties: false
 effect: read
 method: GET
 path: /instances/{instance_id}
