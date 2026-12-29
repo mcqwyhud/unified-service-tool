@@ -1,3 +1,22 @@
+input_schema:
+  type: object
+  title: 购买动态住宅代理套餐
+  properties:
+    parameters:
+      type: object
+      properties:
+        gigabyte:
+          type: number
+          title: 流量额度（GiB）
+          exclusiveMinimum: 0
+        days:
+          type: integer
+          title: 套餐天数
+          minimum: 1
+      required: [gigabyte, days]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
 effect: write
 method: POST
 path: /v1/openApi/openApiDynamicPurchaseNewIp
