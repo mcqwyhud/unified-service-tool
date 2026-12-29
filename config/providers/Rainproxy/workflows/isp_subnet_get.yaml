@@ -1,0 +1,38 @@
+input_schema:
+  type: object
+  title: 查询 Rainproxy 指定共享 ISP 子网的 IP
+  properties:
+    subnet:
+      type: string
+      title: IPv4 子网 CIDR
+      minLength: 1
+  required: [subnet]
+  additionalProperties: false
+effect: read
+method: GET
+path: /isp/subnets
+query_mapping:
+  subnet: input.subnet
+response_mapping:
+  subnet: subnet
+  count: count
+  ips: ips
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_shared_isp_subnet_ips
+      类型: proxy_subnet_ips
+      名称: Rainproxy 共享 ISP 子网 IP 列表
+      字段定义:
+        - 编号: subnet
+          名称: 子网
+        - 编号: count
+          名称: IP 数量
+        - 编号: ips
+          名称: IP 地址列表
+      数据:
+        - - "{{response.subnet}}"
+          - "{{response.count}}"
+          - "{{response.ips}}"
