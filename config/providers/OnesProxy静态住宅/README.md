@@ -1,6 +1,6 @@
 # OnesProxy 静态住宅
 
-本供应商的所有工作流最终输出均使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../contracts/data.yaml)。各操作的最终结构由 YAML `output` 声明；目录发现通过 composed workflow 生成稀疏规格目录。
+本供应商的所有工作流最终输出均使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../docs/OUTPUT_CONTRACT_TEMPLATES.md)。各操作的最终结构由 YAML `output` 声明；目录发现通过 composed workflow 生成稀疏规格目录。
 
 ## 官方来源
 
