@@ -88,7 +88,9 @@ if [ -d "$TMP/config/providers" ]; then
   done
 fi
 if [ ! -f "$INSTALL_DIR/ust.yaml" ]; then (cd "$INSTALL_DIR" && "$INSTALL_DIR/ust" init); fi
-"$INSTALL_DIR/ust" --config "$INSTALL_DIR/ust.yaml" config update
+if ! "$INSTALL_DIR/ust" --config "$INSTALL_DIR/ust.yaml" config update; then
+  echo "Warning: official provider configuration could not be synchronized; the bundled configuration remains available." >&2
+fi
 printf 'Installed ust to %s\n' "$INSTALL_DIR"
 printf 'Configuration file: %s/ust.yaml\n' "$INSTALL_DIR"
 printf 'SQLite database default: %s/data/state.db\n' "$INSTALL_DIR"
