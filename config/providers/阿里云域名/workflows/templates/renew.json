@@ -1,0 +1,11 @@
+{
+  "DomainName": "{{input.parameters.domain_name}}",
+  "CurrentExpirationDate": "{{input.parameters.current_expiration_date}}",
+  "SubscriptionDuration": "{{input.parameters.subscription_duration}}",
+  "UserClientIp": "{{input.parameters.user_client_ip?}}",
+  "Lang": "{{input.parameters.lang?}}",
+  "CouponNo": "{{input.parameters.coupon_no?}}",
+  "UseCoupon": "{{input.parameters.use_coupon?}}",
+  "PromotionNo": "{{input.parameters.promotion_no?}}",
+  "UsePromotion": "{{input.parameters.use_promotion?}}"
+}
