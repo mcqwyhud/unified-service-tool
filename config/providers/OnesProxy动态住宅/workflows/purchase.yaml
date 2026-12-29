@@ -8,7 +8,7 @@ input_schema:
         gigabyte:
           type: number
           title: 流量额度（GiB）
-          exclusiveMinimum: 0
+          minimum: 0.001
         days:
           type: integer
           title: 套餐天数
