@@ -1,3 +1,36 @@
+input_schema:
+  type: object
+  title: 查询静态住宅代理资源列表
+  properties:
+    parameters:
+      type: object
+      properties:
+        proxy_format:
+          type: string
+          title: 代理产品格式
+          minLength: 1
+        proxy_ids:
+          type: array
+          title: 代理编号列表
+          items:
+            type: string
+            minLength: 1
+        order_id:
+          type: string
+          title: 订单编号
+        page:
+          type: integer
+          title: 页码
+          minimum: 1
+        page_size:
+          type: integer
+          title: 每页数量
+          minimum: 1
+          maximum: 1000
+      required: [proxy_format, page, page_size]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
 effect: read
 method: POST
 path: /v1/openApi/openApiStaticGetList
