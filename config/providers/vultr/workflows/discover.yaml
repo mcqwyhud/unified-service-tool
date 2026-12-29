@@ -17,7 +17,6 @@ response_item_mapping:
   attributes.disk.value: disk
   attributes.bandwidth.value: bandwidth
   attributes.region.value: locations
-  attributes.location_cost.value: location_cost
   attributes.purchase_price.value: monthly_cost
 response_item_defaults:
   template: vps
@@ -36,8 +35,6 @@ response_item_defaults:
   attributes.bandwidth.unit: GB/month
   attributes.region.label: 可用地区
   attributes.region.type: array
-  attributes.location_cost.label: 地区价格映射
-  attributes.location_cost.type: object
   attributes.purchase_price.label: 采购价格
   attributes.purchase_price.type: number
   attributes.purchase_currency.label: 币种
