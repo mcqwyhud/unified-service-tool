@@ -16,7 +16,7 @@
 4. [通用输出变换语法](../reference/OUTPUT_TRANSFORMS.md)：确认可用表达式及其语义。
 5. 与目标业务最接近的现有供应商目录：阅读其 `provider.yaml`、相关 `workflows/*.yaml`、必要的 `composed_workflows/*.yaml`、请求模板和 `README.md`。这些文件用于学习真实配置写法，不代表新供应商 API 语义相同。
 
-`docs/TOOL_CONTRACT.md` 描述 UST 对外工具调用协议；只有任务还涉及工具调用入口或调用方集成时才需要额外阅读，不是生成供应商 YAML 的必读规范。
+`../reference/TOOL_CONTRACT.md` 描述 UST 对外工具调用协议；只有任务还涉及工具调用入口或调用方集成时才需要额外阅读，不是生成供应商 YAML 的必读规范。
 
 ## 1. 信息来源与可信度
 
@@ -51,7 +51,7 @@
 
 ## 3. 统一输出契约（所有业务共用）
 
-UST 只有一套统一输出契约，入口为 `data`。结构规则见 [统一输出契约规范](OUTPUT_CONTRACT_TEMPLATES.md)，完整 YAML 示例见 [统一输出契约示例](../contracts/data.yaml)。
+UST 只有一套统一输出契约，入口为 `data`。结构规则见 [统一输出契约规范](../reference/OUTPUT_CONTRACT.md)，完整 YAML 示例见 [统一输出契约示例](../../contracts/data.yaml)。
 
 每个 `data` 列表项表示一个数据集合，结构由以下部分组成：
 
@@ -114,7 +114,7 @@ UST Runtime 提供通用数据处理能力，不内置业务模板、字段名�
 
 ## 6. 通用输出变换
 
-workflow 的 `output` 使用通用 YAML 数据表达式组织最终结果。Runtime 不识别统一契约中的字段名、业务类型或嵌套结构。表达式语法及完整示例见 [通用输出变换语法](GENERIC_OUTPUT_TRANSFORMS.md)。
+workflow 的 `output` 使用通用 YAML 数据表达式组织最终结果。Runtime 不识别统一契约中的字段名、业务类型或嵌套结构。表达式语法及完整示例见 [通用输出变换语法](../reference/OUTPUT_TRANSFORMS.md)。
 
 每个可直接调用的单次 HTTP 操作必须在 `workflows/<operation>.yaml` 中声明 `output`。其表达式根作用域为 `input`（本次调用输入）和 `response`（完成响应映射、默认值、值转换及响应增强后的中间结果）。单次操作的最终结果必须由该 YAML 输出表达式组织为 `data` 契约。若同名 composed workflow 接管公开调用，则以该 composed workflow 的 `output` 为最终结果；底层操作仍向组合步骤提供中间响应，避免过早包装影响多步骤关联。仓库配置验证测试会检查这一规则；新增供应商配置必须满足这一要求。
 
