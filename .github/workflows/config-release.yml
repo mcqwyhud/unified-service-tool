@@ -1,0 +1,90 @@
+name: Provider Configuration Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'CONFIG_VERSION'
+      - 'config/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: config-release-main
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate official provider configurations
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache: true
+      - name: Resolve config version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < CONFIG_VERSION)"
+          if [[ ! "$VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]]; then
+            echo "CONFIG_VERSION is empty or invalid." >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Validate provider configurations
+        run: |
+          go test ./...
+          go run ./cmd/ust --config ust.example.yaml providers validate
+      - name: Build configuration archive
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d config/providers
+          mkdir -p dist
+          cd config
+          zip -qr "../dist/ust-config-${VERSION}.zip" providers
+          cd ../dist
+          sha256sum "ust-config-${VERSION}.zip" > "ust-config-${VERSION}.zip.sha256"
+          unzip -Z1 "ust-config-${VERSION}.zip" | grep -q '^providers/'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: provider-config-release
+          path: dist/*
+          if-no-files-found: error
+  publish:
+    name: Publish independent config release
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: provider-config-release
+          path: dist
+      - name: Publish prerelease without changing the latest program release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="config-v${VERSION}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists. Increase CONFIG_VERSION before publishing another config release." >&2
+            exit 1
+          fi
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "$TAG" --notes "Official UST provider configuration release ${VERSION}. This release does not contain or update UST binaries." --prerelease
