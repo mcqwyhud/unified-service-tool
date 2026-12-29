@@ -1,3 +1,22 @@
+input_schema:
+  type: object
+  title: 示例资源续费
+  properties:
+    resource:
+      type: object
+      properties:
+        id:
+          type: string
+          title: 资源编号
+          minLength: 1
+      required: [id]
+      additionalProperties: false
+    period:
+      type: object
+      title: 续费周期
+      additionalProperties: true
+  required: [resource, period]
+  additionalProperties: false
 effect: write
 method: POST
 path: /v1/renewals
