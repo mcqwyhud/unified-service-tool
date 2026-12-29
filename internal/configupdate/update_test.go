@@ -23,3 +23,12 @@ func TestProviderArchivePathKeepsProviderDirectory(t *testing.T) {
  if err != nil { t.Fatal(err) }
  if !include || rel != "OnesProxy静态住宅" { t.Fatalf("unexpected provider path: rel=%q include=%v", rel, include) }
 }
+
+func TestProviderArchivePathSupportsStandaloneConfigRelease(t *testing.T) {
+ rel, include, err := providerArchivePath("providers/", true)
+ if err != nil { t.Fatal(err) }
+ if include || rel != "" { t.Fatalf("providers root should be skipped, got rel=%q include=%v", rel, include) }
+ rel, include, err = providerArchivePath("providers/OnesProxy动态住宅/provider.yaml", false)
+ if err != nil { t.Fatal(err) }
+ if !include || rel != "OnesProxy动态住宅/provider.yaml" { t.Fatalf("unexpected standalone archive path: rel=%q include=%v", rel, include) }
+}
