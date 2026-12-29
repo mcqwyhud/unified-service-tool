@@ -27,6 +27,7 @@ API Base URL：`https://b2.rainproxy.io/api/v1`。认证使用 Bearer Public API
 | `locations_postcodes` | GET `/locations/postcodes`，按国家和地点前缀搜索可定位邮编 |
 | `locations_zips` | GET `/locations/zips`，按偏移分页查询当前在线邮编区域库存 |
 | `isp_subnets` | GET `/isp/subnets`，查询共享 ISP 子网和 IP 数量 |
+| `isp_subnet_get` | GET `/isp/subnets?subnet=...`，查询指定共享子网内的 IP 地址 |
 | `purchase` | POST `/isp/orders`，支持 pool、country 或 city 方式下单 |
 | `order_get` | GET `/isp/orders/{id}`，查询订单状态 |
 | `generate` | POST `/proxy-strings`，为已有 plan_id 生成代理连接字符串 |
