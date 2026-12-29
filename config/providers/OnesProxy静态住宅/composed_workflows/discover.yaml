@@ -206,6 +206,13 @@ output:
                   名称: 采购币种
                 - 编号: purchase_unit
                   名称: 采购计价单位
+                  选项:
+                    - 值: per_proxy_per_selected_term
+                      名称: 代理／周期
+                    - 值: per_proxy
+                      名称: 代理
+                    - 值: per_gb
+                      名称: GB
                 - 编号: price_role
                   名称: 价格角色
                 - 编号: setup_fee
