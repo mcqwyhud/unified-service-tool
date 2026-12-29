@@ -72,7 +72,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} GiB"
                 - 编号: duration_days
                   名称: 使用期限
                   选项:
@@ -81,7 +81,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} 天"
               数据列定义:
                 - 编号: id
                   名称: 供应商套餐编号
