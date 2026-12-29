@@ -30,10 +30,13 @@
     名称: 采购计价单位
     选项:
       - 值: per_proxy_per_selected_term
+        编码: 0
         名称: 代理／周期
       - 值: per_proxy
+        编码: 1
         名称: 代理
       - 值: per_gb
+        编码: 2
         名称: GB
 ```
 
