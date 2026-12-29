@@ -71,8 +71,8 @@ func TestToolsListRejectsExtraArguments(t *testing.T) {
 }
 
 func TestConfigUpdateRejectsExtraArguments(t *testing.T) {
-\t_, err := runCLI(t, "config", "update", "extra")
-\tif err == nil || !strings.Contains(err.Error(), "usage: ust config update") { t.Fatalf("expected usage error, got %v", err) }
+	_, err := runCLI(t, "config", "update", "extra")
+	if err == nil || !strings.Contains(err.Error(), "usage: ust config update") { t.Fatalf("expected usage error, got %v", err) }
 }
 
 func TestInitAndConfigSet(t *testing.T) {
