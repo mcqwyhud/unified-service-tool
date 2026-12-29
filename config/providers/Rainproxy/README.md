@@ -1,6 +1,6 @@
 # Rainproxy Dedicated ISP
 
-本供应商的工作流最终输出均使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../contracts/data.yaml)。各操作的最终输出由 YAML `output` 声明。
+本供应商工作流最终输出使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../contracts/data.yaml)。所有操作的输出结构由 YAML `output` 声明。
 
 ## 官方来源
 
@@ -10,23 +10,34 @@
 - [服务条款](https://rainproxy.io/terms-of-service)
 - [Reseller Program](https://rainproxy.io/reseller)
 
-API Base URL：`https://b2.rainproxy.io/api/v1`。认证使用 Bearer Public API Key。
+API Base URL：`https://b2.rainproxy.io/api/v1`。认证使用 Bearer Public API Key。官方限速为每分钟 120 次请求，其中代理连接生成接口每分钟最多 30 次。
 
 ## 已配置操作
 
-- `discover`：GET `/isp/pools?days=...`，按 1、7、30 天读取 ISP 池、库存、价格表和批量折扣。组合工作流保留响应根级的 currency、prices、volume_discounts，并把真实池记录组织为 `data` 中的稀疏规格目录。
-- `purchase`：POST `/isp/orders`，传入 pool、days、quantity。输出包含 order_id、plan_id、status、ISP、天数、数量、单价、实际扣款和钱包余额。
+| 操作 | API / 用途 |
+|---|---|
+| `discover` | GET `/isp/pools`，按 1、7、30 天查询 ISP 池、库存和价格 |
+| `isp_locations` | GET `/isp/locations`，查询国家/城市类别、价格和库存 |
+| `plans` | GET `/plans`，查询当前账户套餐、用量、到期和自动续费状态 |
+| `purchase` | POST `/isp/orders`，支持 pool、country 或 city 方式下单 |
+| `order_get` | GET `/isp/orders/{id}`，查询订单状态 |
+| `generate` | POST `/proxy-strings`，为已有 plan_id 生成代理连接字符串 |
+| `cancel` | POST `/isp/ips/{id}/cancel`，取消指定 ISP IP 的续费 |
+| `cancel_undo` | DELETE `/isp/ips/{id}/cancel`，撤销取消操作 |
 
-采购状态需按官方语义解释：`active` 表示 IP 已就绪，`processing` 表示订单已扣款但仍在配置中。返回 `plan_id` 不能被误认为订单编号；`order_id` 才是订单标识。需要后续确认时可查询官方 `GET /isp/orders/{id}`。
+`plans` 输出不包含 API 返回的登录密码；代理连接凭据只通过用户明确调用的 `generate` 操作返回。生成连接时使用 `plans` 返回的套餐编号。
 
-## 尚未配置的资源操作
+## 订单和生命周期语义
 
-- 官方 `GET /plans` 返回当前账户的计划列表；目前尚未将计划与每条静态 IP 的标准资源记录及连接信息完整关联。
-- 连接串可通过 `POST /proxy-strings` 生成，但当前配置尚未把代理串解析为标准 host、port、username、password 和 protocol 字段。
-- 官方取消接口会关闭续费，但 IP 仍可使用至当前到期日且不退款，不等于立即释放资源，因此不配置为 `release`。
-- 再次订购同一 ISP 不保证续费原 IP，不映射为 `renew`。
+- ISP 订单 `active` 表示 IP 已就绪，`processing` 表示订单已付款但仍在配置，`failed` 表示未交付。
+- `order_id` 是订单编号，`plan_id` 是实际套餐/单个 IP 的资源编号，两者不能混用。
+- `cancel` 使用 plan_id。取消后 IP 仍可用至当前到期日，不退款，并关闭续费。
+- `cancel_undo` 只保留 IP，不会重新开启自动续费；需要恢复自动续费时须在供应商控制台单独开启。
+- 重新购买相同 ISP 不等于续费原 IP；当前没有将其映射为 `renew`。
 
-因此当前不能将 Rainproxy 静态 ISP 商品线路自动启用标准自动履约。补齐计划、订单、代理连接串关联及客户隔离后，再评估启用。
+## 尚未配置的官方 API
+
+当前尚未接入账户信息、套餐用量历史、邮编位置查询、共享 ISP 子网和子用户管理等端点。需要这些能力时应按官方 OpenAPI 增加独立 YAML 操作，不在 Go 中增加 Rainproxy 专用逻辑。
 
 ## 商业使用限制
 
