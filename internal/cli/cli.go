@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/mcqwyhud/unified-service-tool/internal/configupdate"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerhttp"
 	"github.com/mcqwyhud/unified-service-tool/internal/providerruntime"
@@ -44,7 +45,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		if len(commandArgs) != 1 { return errors.New("usage: ust [--config <path>] init") }
 		return initialize(configPath, stdout)
 	case "config":
-		return runConfigCommand(configPath, commandArgs[1:], stdout)
+		return runConfigCommand(ctx, configPath, commandArgs[1:], stdout)
 	case "info":
 		return runInfo(configPath, commandArgs[1:], stdout)
 	case "doctor":
@@ -127,14 +128,22 @@ func resolvePaths(configPath string) (runtimePaths, error) {
 	_, paths, err := loadRuntimeConfig(configPath); return paths, err
 }
 
-func runConfigCommand(configPath string, args []string, stdout io.Writer) error {
-	if len(args) == 0 { return errors.New("usage: ust config show [--json] | set <key> <value>") }
+func runConfigCommand(ctx context.Context, configPath string, args []string, stdout io.Writer) error {
+	if len(args) == 0 { return errors.New("usage: ust config show [--json] | update | set <key> <value>") }
 	switch args[0] {
 	case "show":
 		if len(args) > 2 || (len(args) == 2 && args[1] != "--json") { return errors.New("usage: ust config show [--json]") }
 		cfg, paths, err := loadRuntimeConfig(configPath); if err != nil { return err }
 		if len(args) == 2 { return writeJSON(stdout, map[string]any{"schema_version":cfg.SchemaVersion,"paths":map[string]string{"provider_config_dir":paths.ProviderConfigDir,"database":paths.Database}}) }
 		_, err = fmt.Fprintf(stdout, "配置文件: %s\n供应商配置目录: %s\nSQLite 数据库: %s\n", paths.ConfigPath, paths.ProviderConfigDir, paths.Database)
+		return err
+	case "update":
+		if len(args) != 1 { return errors.New("usage: ust config update") }
+		_, paths, err := loadRuntimeConfig(configPath)
+		if err != nil { return err }
+		tag, providers, err := configupdate.Update(ctx, paths.ProviderConfigDir)
+		if err != nil { return err }
+		_, err = fmt.Fprintf(stdout, "已同步官方配置 %s（%d 个供应商）\n", tag, len(providers))
 		return err
 	case "set":
 		if len(args) != 3 { return errors.New("usage: ust config set <paths.provider_config_dir|paths.database> <value>") }
@@ -293,6 +302,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w,"用法:")
 	fmt.Fprintln(w,"  ust [--config <path>] init")
 	fmt.Fprintln(w,"  ust [--config <path>] config show [--json]")
+	fmt.Fprintln(w,"  ust [--config <path>] config update")
 	fmt.Fprintln(w,"  ust [--config <path>] config set <key> <value>")
 	fmt.Fprintln(w,"  ust [--config <path>] info [--json]")
 	fmt.Fprintln(w,"  ust [--config <path>] doctor [--json]")

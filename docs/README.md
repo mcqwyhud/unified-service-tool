@@ -23,6 +23,10 @@
 - [工具契约](reference/TOOL_CONTRACT.md)：CLI、SDK 和外部适配器使用的工具入口与行为。
 - [供应商清单](reference/SUPPORTED_PROVIDERS.md)：仓库内供应商配置目录及其验证边界。
 
+## 日常运维
+
+- 使用 `ust config update` 同步最新正式 Release 中的官方供应商 YAML；该操作不更新 UST 程序，也不会覆盖凭证和运行数据。
+
 ## 配置目录说明
 
 - [config 目录说明](../config/README.md)：凭证、供应商目录及配置组织方式。

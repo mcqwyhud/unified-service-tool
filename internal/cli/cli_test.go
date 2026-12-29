@@ -66,6 +66,11 @@ func TestToolsListRejectsExtraArguments(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "usage: ust tools list") { t.Fatalf("expected tools usage error, got %v", err) }
 }
 
+func TestConfigUpdateRejectsExtraArguments(t *testing.T) {
+	_, err := runCLI(t, "config", "update", "extra")
+	if err == nil || !strings.Contains(err.Error(), "usage: ust config update") { t.Fatalf("expected usage error, got %v", err) }
+}
+
 func TestInitAndConfigSet(t *testing.T) {
 	dir := t.TempDir()
 	old, err := os.Getwd(); if err != nil { t.Fatal(err) }
