@@ -1,3 +1,27 @@
+input_schema:
+  type: object
+  title: 续费静态住宅代理
+  properties:
+    resource:
+      type: object
+      properties:
+        id:
+          type: string
+          title: 代理资源编号
+          minLength: 1
+      required: [id]
+      additionalProperties: false
+    period:
+      type: object
+      properties:
+        count:
+          type: integer
+          title: 续费天数
+          minimum: 1
+      required: [count]
+      additionalProperties: false
+  required: [resource, period]
+  additionalProperties: false
 effect: write
 method: POST
 path: /v1/openApi/openApiStaticRenewalIp
