@@ -14,7 +14,7 @@
 
 ## 已配置操作
 
-- `discover`：GET `/1.3/plan` 读取套餐目录，再按 `input.parameters.zone` 调用 GET `/1.3/price` 获取该区域价格。输出 `data` 稀疏目录，规格维度包括 CPU、内存、存储容量、存储类型和区域；采购价格、币种和小时计价单位按 SKU 输出。
+- `discover`：GET `/1.3/plan` 读取套餐目录，再按 `input.parameters.zone` 调用 GET `/1.3/price` 获取该区域价格。输出 `data` 稀疏目录，规格维度包括 CPU、内存、存储容量、存储类型、区域和公网流量额度；采购价格、币种和小时计价单位按 SKU 输出。内存单位按官方 API 保留 MiB，存储单位保留 GiB，公网流量额度保留 GB。
 - `purchase`：POST `/1.3/server` 创建云服务器。返回服务器 UUID 和 `provisioning` 状态；HTTP 202 表示异步创建已受理，不代表服务器已进入 started 状态。
 - `resource_get`：GET `/1.3/server/{uuid}` 查询服务器详情。
 - `release`：DELETE `/1.3/server/{uuid}`，成功返回 HTTP 204；输出保留输入资源 ID 和 released 结果。
