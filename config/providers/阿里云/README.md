@@ -1,24 +1,30 @@
 # 阿里云 ECS
 
-本供应商所有工作流最终输出均使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../contracts/data.yaml)。ECS 规格、实例资源及操作结果均由 YAML 组织。
+本供应商工作流最终输出使用统一数据契约：根节点为 `data`，定义见 [contracts/data.yaml](../../../contracts/data.yaml)。ECS 规格、地域库存、实例资源及操作结果均由 YAML 组织。
 
 ## 官方文档
 
 - [DescribeInstanceTypes](https://www.alibabacloud.com/help/en/ecs/developer-reference/api-ecs-2014-05-26-describeinstancetypes)
+- [DescribeAvailableResource](https://www.alibabacloud.com/help/en/ecs/developer-reference/api-ecs-2014-05-26-describeavailableresource)
 - [RunInstances](https://www.alibabacloud.com/help/en/ecs/developer-reference/api-ecs-2014-05-26-runinstances)
 - [DescribeInstanceAttribute](https://www.alibabacloud.com/help/en/ecs/developer-reference/api-ecs-2014-05-26-describeinstanceattribute)
 - [DeleteInstance](https://www.alibabacloud.com/help/en/ecs/developer-reference/api-ecs-2014-05-26-deleteinstance)
 
 ## 已配置操作
 
-- `discover`：按 `input.requirements.region` 调用 `DescribeInstanceTypes`，通过 NextToken/MaxResults 自动分页，输出 ECS 规格目录。当前接口没有采购价格，也不代表指定地域当前有可购买库存。
-- `purchase`：调用 `RunInstances` 创建实例。输出保留首个实例 ID、全部实例 ID、请求 ID及可用的订单标识；`provisioning` 表示创建请求已受理，实例启动完成需继续查询状态。
+- `discover`：调用 `DescribeInstanceTypes`，通过 NextToken/MaxResults 自动分页，输出全局 ECS 实例规格目录，包括 CPU、内存、规格族、CPU 架构和 GPU 数量。
+- `availability`：调用 `DescribeAvailableResource`，按地域、实例规格和 I/O 优化类型查询各可用区库存，保留每个可用区的 SupportedResources 明细。
+- `purchase`：调用 `RunInstances` 创建实例。输出首个实例 ID、全部实例 ID 和请求 ID；`provisioning` 表示请求已受理，实例启动完成需继续查询状态。
 - `resource_get`：调用 `DescribeInstanceAttribute` 查询实例基础属性，并通过通用响应增强查询操作系统和磁盘详情。
 - `release`：调用 `DeleteInstance` 释放实例，输出资源 ID 和请求 ID。
 
-## 目录边界
+## 目录与库存语义
 
-`DescribeInstanceTypes` 返回实例规格参数，不检查地域可售库存。若需要确认当前可购买资源，应另行接入官方 `DescribeAvailableResource`。目录结果不得被解释为实时库存承诺。
+`DescribeInstanceTypes` 不接受 RegionId，只返回规格目录。因此 `discover` 不附加虚假的地域维度。要确认某个实例规格在指定地域是否可用，调用 `availability`；其输入包括 region_id、instance_type、destination_resource=InstanceType 和 io_optimized。
+
+注意：可用区的 `Status=Available` 只表示至少有一种资源可用，不代表指定实例规格一定有库存。应检查 `resources[].SupportedResources.SupportedResource[].Status` 和 `StatusCategory` 才能判断目标实例规格状态。
+
+当前这些 ECS API 不提供统一的实时采购价格，目录输出不伪造价格，也不将规格目录等同于库存承诺。
 
 ## 实例查询返回信息
 
