@@ -22,6 +22,11 @@ steps:
       specs.instance_family: offer.attributes.family.value
       specs.cpu_architecture: offer.attributes.cpu_architecture.value
       specs.gpu_amount: offer.attributes.gpu_amount.value
+      attributes.gpu_memory_size: offer.attributes.gpu_memory.value
+      attributes.gpu_spec: offer.attributes.gpu_spec.value
+      attributes.instance_category: offer.attributes.instance_category.value
+      attributes.instance_family_level: offer.attributes.family_level.value
+      attributes.disk_quantity: offer.attributes.disk_quantity.value
 output:
   $let:
     as: records
@@ -47,6 +52,11 @@ output:
               instance_family: "{{sku.specs.instance_family}}"
               cpu_architecture: "{{sku.specs.cpu_architecture}}"
               gpu_amount: "{{sku.specs.gpu_amount}}"
+              gpu_memory_size: "{{sku.attributes.gpu_memory_size}}"
+              gpu_spec: "{{sku.attributes.gpu_spec}}"
+              instance_category: "{{sku.attributes.instance_category}}"
+              instance_family_level: "{{sku.attributes.instance_family_level}}"
+              disk_quantity: "{{sku.attributes.disk_quantity}}"
     in:
       $let:
         as: dimensions
@@ -131,6 +141,16 @@ output:
                   名称: SKU 编号
                 - 编号: memory_unit
                   名称: 内存单位
+                - 编号: gpu_memory_size
+                  名称: GPU 显存（GiB）
+                - 编号: gpu_spec
+                  名称: GPU 型号
+                - 编号: instance_category
+                  名称: 实例类别
+                - 编号: instance_family_level
+                  名称: 规格族级别
+                - 编号: disk_quantity
+                  名称: 最大可挂载磁盘数
               数据:
                 $map:
                   from: "{{records}}"
@@ -155,3 +175,8 @@ output:
                     - "{{record.product_name}}"
                     - "{{record.sku_id}}"
                     - "{{record.memory_unit}}"
+                    - "{{record.gpu_memory_size}}"
+                    - "{{record.gpu_spec}}"
+                    - "{{record.instance_category}}"
+                    - "{{record.instance_family_level}}"
+                    - "{{record.disk_quantity}}"
