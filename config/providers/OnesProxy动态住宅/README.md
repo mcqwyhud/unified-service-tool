@@ -1,6 +1,6 @@
 # OnesProxy 动态住宅
 
-本供应商的所有工作流最终输出均使用统一数据契约：根节点为 `data`，契约定义见 [contracts/data.yaml](../../../docs/OUTPUT_CONTRACT_TEMPLATES.md)。单次操作的最终结构由各自 workflow YAML 的 `output` 声明；目录发现由 composed workflow 统一组织。
+本供应商的所有工作流最终输出均使用统一数据契约：根节点为 `data`，契约定义见 [统一输出契约示例](../../../contracts/data.yaml)，规则见[契约规范](../../../docs/OUTPUT_CONTRACT_TEMPLATES.md)。单次操作的最终结构由各自 workflow YAML 的 `output` 声明；目录发现由 composed workflow 统一组织。
 
 ## 官方来源
 
