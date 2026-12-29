@@ -1,3 +1,27 @@
+input_schema:
+  type: object
+  title: 查询动态住宅代理子账户列表
+  properties:
+    parameters:
+      type: object
+      properties:
+        proxy_id:
+          type: string
+          title: 代理资源编号
+          minLength: 1
+        page:
+          type: integer
+          title: 页码
+          minimum: 1
+        page_size:
+          type: integer
+          title: 每页数量
+          minimum: 1
+          maximum: 1000
+      required: [proxy_id]
+      additionalProperties: false
+  required: [parameters]
+  additionalProperties: false
 effect: read
 method: POST
 path: /v1/openApi/openApiDynamicSubList
