@@ -14,8 +14,8 @@
 ## 已配置操作
 
 - `discover`：GET `/plans` 读取套餐和规格，最终输出 `data` 稀疏目录；保留 CPU、内存、磁盘、流量、可用地区、基础月价（USD/月）和可用地区代码列表。Vultr Plans API 提供 monthly_cost 与 locations，不提供可确认的地区独立价格字段；因此不推算或伪造地区价格。
-- `list`：GET `/instances` 查询实例列表，使用通用 `next_link` 分页，自动从 `meta.links.next` 提取 cursor，输出完整资源记录集合。
-- `discover`、`os_list` 同样使用 `next_link` 自动分页，避免套餐、实例和操作系统目录只返回第一页。
+- `list`：GET `/instances` 查询实例列表，使用通用 `next_token` 分页，直接从 `meta.links.next` 读取 cursor，输出完整资源记录集合。
+- `discover`、`os_list` 同样使用 `next_token` 自动分页，避免套餐、实例和操作系统目录只返回第一页。
 - `resource_get`：GET `/instances/{instance_id}` 查询单个实例。
 - `os_list`：GET `/os` 查询可用操作系统目录。
 - `purchase`：POST `/instances` 创建实例，输出实例 ID 和 provisioning 状态；输入支持 OS、ISO、应用/Marketplace 镜像、快照、SSH 密钥、IPv6、User Data、标签、备份和 DDoS 等常用官方参数。
