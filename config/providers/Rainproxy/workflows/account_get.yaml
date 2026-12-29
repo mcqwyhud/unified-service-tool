@@ -1,0 +1,27 @@
+input_schema:
+  type: object
+  title: 查询 Rainproxy 账户余额
+  properties: {}
+  additionalProperties: false
+effect: read
+method: GET
+path: /account
+response_mapping:
+  wallet_balance: wallet_balance
+  currency: currency
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_account_balance
+      类型: account_balance
+      名称: Rainproxy 账户余额
+      字段定义:
+        - 编号: wallet_balance
+          名称: 钱包余额
+        - 编号: currency
+          名称: 币种
+      数据:
+        - - "{{response.wallet_balance}}"
+          - "{{response.currency}}"
