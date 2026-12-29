@@ -1,0 +1,52 @@
+input_schema:
+  type: object
+  title: 查询 Rainproxy 指定国家的州和城市
+  properties:
+    plan_id:
+      type: integer
+      title: 套餐编号
+      minimum: 1
+    country:
+      type: string
+      title: 国家或地区代码
+      minLength: 2
+      maxLength: 2
+  required: [plan_id, country]
+  additionalProperties: false
+effect: read
+method: GET
+path: /locations
+query_mapping:
+  plan_id: input.plan_id
+  country: input.country
+response_mapping:
+  plan_id: plan_id
+  country_code: country.code
+  country_name: country.name
+  states: states
+  cities: cities
+auth_profile: main
+success_status: [200]
+max_response_bytes: 4194304
+output:
+  data:
+    - 编号: rainproxy_plan_country_detail
+      类型: proxy_location
+      名称: Rainproxy 国家州和城市
+      字段定义:
+        - 编号: plan_id
+          名称: 套餐编号
+        - 编号: country_code
+          名称: 国家或地区代码
+        - 编号: country_name
+          名称: 国家或地区名称
+        - 编号: states
+          名称: 州和城市列表
+        - 编号: cities
+          名称: 城市列表
+      数据:
+        - - "{{response.plan_id}}"
+          - "{{response.country_code}}"
+          - "{{response.country_name}}"
+          - "{{response.states}}"
+          - "{{response.cities}}"
