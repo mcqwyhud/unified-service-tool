@@ -40,6 +40,8 @@ steps:
       specs.storage_value: offer.attributes.storage.value
       specs.storage_unit: offer.attributes.storage.unit
       specs.storage_type: offer.attributes.storage_tier.value
+      specs.traffic_value: offer.attributes.traffic.value
+      specs.traffic_unit: offer.attributes.traffic.unit
       specs.region_code: offer.attributes.region.value
       purchase_price: offer.attributes.purchase_price.value
       purchase_currency: offer.attributes.purchase_currency.value
@@ -70,6 +72,8 @@ output:
               storage_value: "{{sku.specs.storage_value}}"
               storage_unit: "{{sku.specs.storage_unit}}"
               storage_type: "{{sku.specs.storage_type}}"
+              traffic_value: "{{sku.specs.traffic_value}}"
+              traffic_unit: "{{sku.specs.traffic_unit}}"
               purchase_price: "{{sku.purchase_price}}"
               purchase_currency: "{{sku.purchase_currency}}"
               purchase_unit: "{{sku.purchase_unit}}"
@@ -147,6 +151,18 @@ output:
                   value:
                     值: "{{option}}"
                     名称: "{{option}}"
+            - 编号: traffic_value
+              名称: 公网流量额度（GB）
+              选项:
+                $map:
+                  from:
+                    $unique:
+                      from: "{{records}}"
+                      select: traffic_value
+                  as: option
+                  value:
+                    值: "{{option}}"
+                    名称: "{{option}}"
             - 编号: storage_type
               名称: 存储类型
               选项:
@@ -170,6 +186,8 @@ output:
               名称: 内存单位
             - 编号: storage_unit
               名称: 存储单位
+            - 编号: traffic_unit
+              名称: 流量单位
             - 编号: purchase_price
               名称: 采购价格
             - 编号: purchase_currency
@@ -211,11 +229,18 @@ output:
                         from: "{{records}}"
                         select: storage_type
                     value: "{{record.storage_type}}"
+                - $index:
+                    values:
+                      $unique:
+                        from: "{{records}}"
+                        select: traffic_value
+                    value: "{{record.traffic_value}}"
                 - "{{record.product_id}}"
                 - "{{record.product_name}}"
                 - "{{record.sku_id}}"
                 - "{{record.memory_unit}}"
                 - "{{record.storage_unit}}"
+                - "{{record.traffic_unit}}"
                 - "{{record.purchase_price}}"
                 - "{{record.purchase_currency}}"
                 - "{{record.purchase_unit}}"
