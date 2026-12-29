@@ -163,7 +163,6 @@ type PaginationConfig struct {
 	RequestValueType string `yaml:"request_value_type,omitempty"`
 	RequestParameter string `yaml:"request_parameter"`
 	NextTokenPath string `yaml:"next_token_path,omitempty"`
-	NextLinkPath string `yaml:"next_link_path,omitempty"`
 	HasMorePath string `yaml:"has_more_path,omitempty"`
 	PageSizeParameter string `yaml:"page_size_parameter,omitempty"`
 	PageSize int `yaml:"page_size"`
@@ -422,8 +421,6 @@ func (c Config) Validate() error {
 			switch p.Strategy {
 			case "next_token", "cursor":
 				if !validFieldPath(p.NextTokenPath) || p.NextLinkPath != "" || p.HasMorePath != "" { return fmt.Errorf("operation %s: next_token/cursor pagination requires next_token_path only", name) }
-			case "next_link":
-				if !validFieldPath(p.NextLinkPath) || p.NextTokenPath != "" || p.HasMorePath != "" { return fmt.Errorf("operation %s: next_link pagination requires next_link_path only", name) }
 			case "page":
 				if !validFieldPath(p.HasMorePath) || p.NextTokenPath != "" || p.Start < 1 { return fmt.Errorf("operation %s: page pagination requires has_more_path and start >= 1", name) }
 			case "offset":
