@@ -1,3 +1,36 @@
+input_schema:
+  type: object
+  title: 示例商品采购
+  properties:
+    requirements:
+      type: object
+      title: 资源要求
+      properties:
+        region:
+          type: string
+          title: 地区
+      required: [region]
+      additionalProperties: true
+    quantity:
+      type: integer
+      title: 采购数量
+      minimum: 1
+    parameters:
+      type: object
+      title: 扩展采购参数
+      additionalProperties: true
+    offer:
+      type: object
+      title: 已选商品
+      properties:
+        product_id:
+          type: string
+          title: 商品编号
+          minLength: 1
+      required: [product_id]
+      additionalProperties: false
+  required: [requirements, quantity, offer]
+  additionalProperties: false
 version: "1"
 steps:
   - id: submit
