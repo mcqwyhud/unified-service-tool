@@ -28,9 +28,9 @@ response_item_defaults:
   category: compute.virtual-machine
   renewable: false
 pagination:
-  strategy: next_link
+  strategy: next_token
   request_parameter: cursor
-  next_link_path: meta.links.next
+  next_token_path: meta.links.next
   page_size_parameter: per_page
   page_size: 500
   response_collection_path: instances
