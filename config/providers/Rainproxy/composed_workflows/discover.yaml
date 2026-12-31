@@ -92,7 +92,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} 天"
               数据列定义:
                 - 编号: id
                   名称: 供应商规格编号

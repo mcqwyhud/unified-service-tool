@@ -196,7 +196,7 @@ output:
                               "0": 关闭 UDP
                               "1": 开启 UDP
                             key: "{{option}}"
-                            default: "{{option}}"
+                            default: "未知 UDP 状态（{{option}}）"
               数据列定义:
                 - 编号: id
                   名称: 供应商规格编号

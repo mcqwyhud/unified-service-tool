@@ -95,7 +95,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} 核心"
                 - 编号: memory_value
                   名称: 内存容量（GiB）
                   选项:
@@ -104,7 +104,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} GiB"
                 - 编号: instance_family
                   名称: 实例规格族
                   选项:
@@ -113,7 +113,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} 实例族"
                 - 编号: cpu_architecture
                   名称: CPU 架构
                   选项:
@@ -122,7 +122,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} 架构"
                 - 编号: gpu_amount
                   名称: GPU 数量
                   选项:
@@ -131,7 +131,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} 个"
               数据列定义:
                 - 编号: product_id
                   名称: 实例规格编号
