@@ -33,7 +33,7 @@
 
 ## 目录与地区代码
 
-`discover` 使用 `for_each_matrix` 展开 2 种代理格式 × 4 种期限 × 2 种 UDP 状态，最多 16 次官方价格请求。规格维度为地区、代理模式、代理格式、期限、带宽和 UDP 状态；只输出 API 实际返回的组合，不生成笛卡尔积。
+`discover` 使用 `for_each_matrix` 展开 2 种代理格式 × 4 种期限 × 2 种 UDP 状态，最多 16 次官方价格请求。规格维度为地区、代理模式、代理格式、使用时长、带宽和 UDP 状态；使用时长统一使用注册字段 `duration`，值为 ISO 8601 Duration（例如 `P30D`）；只输出 API 实际返回的组合，不生成笛卡尔积。
 
 地区代码保留供应商原始值。供应商地区标识可能是国家代码，也可能是城市或自定义代码（例如 `newyork`、`losangeles`），不能一律当作 ISO 国家代码。中文名称通过 composed workflow 中的 `$lookup` 映射，只作为展示名称，不替换原始代码。可参考 [OnesProxy 官方地区代码表](https://docs.google.com/spreadsheets/d/1J7mVVOUiHMhRsPvAjS2FgI9UshobsQjqsO7HyC5LQXw/edit?gid=0)；实时可售组合仍以价格 API 响应为准。
 
