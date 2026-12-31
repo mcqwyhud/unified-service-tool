@@ -29,11 +29,11 @@
 | `auto_renew_toggle` | 批量开启或关闭静态代理自动续费 |
 | `resource_get` | 查询单个静态 IP |
 
-所有操作均返回 `data` 根节点。自动续费设置通过官方 `openApiStaticToggleAutoRenewal` 接口批量操作，`auto_extend=1` 开启、`-1` 关闭。采购与续费结果保留订单号、数量、天数、金额和余额；批量续费另外保留总数、成功数、失败数及逐项结果。列表结果保留 `_meta.order_filter_applied` 查询元数据，供调用方判断订单过滤是否由供应商执行。
+所有操作均返回 `data` 根节点。自动续费设置通过官方 `openApiStaticToggleAutoRenewal` 接口批量操作，`auto_extend=1` 开启、`-1` 关闭。采购与续费结果保留订单号、数量、使用时长、金额和余额；批量续费另外保留总数、成功数、失败数及逐项结果。列表结果保留 `_meta.order_filter_applied` 查询元数据，供调用方判断订单过滤是否由供应商执行。
 
 ## 目录与地区代码
 
-`discover` 使用 `for_each_matrix` 展开 2 种代理格式 × 4 种期限 × 2 种 UDP 状态，最多 16 次官方价格请求。规格维度为地区、代理模式、代理格式、期限、带宽和 UDP 状态；只输出 API 实际返回的组合，不生成笛卡尔积。
+`discover` 使用 `for_each_matrix` 展开 2 种代理格式 × 4 种期限 × 2 种 UDP 状态，最多 16 次官方价格请求。规格维度为地区、代理模式、代理格式、使用时长、带宽和 UDP 状态；使用时长统一使用注册字段 `duration`，值为 ISO 8601 Duration（例如 `P30D`）；只输出 API 实际返回的组合，不生成笛卡尔积。
 
 地区代码保留供应商原始值。供应商地区标识可能是国家代码，也可能是城市或自定义代码（例如 `newyork`、`losangeles`），不能一律当作 ISO 国家代码。中文名称通过 composed workflow 中的 `$lookup` 映射，只作为展示名称，不替换原始代码。可参考 [OnesProxy 官方地区代码表](https://docs.google.com/spreadsheets/d/1J7mVVOUiHMhRsPvAjS2FgI9UshobsQjqsO7HyC5LQXw/edit?gid=0)；实时可售组合仍以价格 API 响应为准。
 

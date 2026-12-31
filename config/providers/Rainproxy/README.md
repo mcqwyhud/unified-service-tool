@@ -16,7 +16,7 @@ API Base URL：`https://b2.rainproxy.io/api/v1`。认证使用 Bearer Public API
 
 | 操作 | API / 用途 |
 |---|---|
-| `discover` | GET `/isp/pools`，按 1、7、30 天查询 ISP 池、库存和价格 |
+| `discover` | GET `/isp/pools`，按 1、7、30 天查询 ISP 池、库存和价格；最终输出使用标准字段 `duration`（ISO 8601 Duration） |
 | `isp_locations` | GET `/isp/locations`，查询国家/城市类别、价格和库存 |
 | `plans` | GET `/plans`，查询当前账户套餐、用量、到期和自动续费状态 |
 | `plan_usage` | GET `/plans/{id}/usage`，查询套餐用量汇总和是否提供历史曲线 |
@@ -34,7 +34,7 @@ API Base URL：`https://b2.rainproxy.io/api/v1`。认证使用 Bearer Public API
 | `cancel` | POST `/isp/ips/{id}/cancel`，取消指定 ISP IP 的续费 |
 | `cancel_undo` | DELETE `/isp/ips/{id}/cancel`，撤销取消操作 |
 
-`plans` 输出不包含 API 返回的登录密码；代理连接凭据只通过用户明确调用的 `generate` 操作返回。生成连接时使用 `plans` 返回的套餐编号。
+`plans` 输出将套餐剩余有效天数标准化为注册字段 `duration`（ISO 8601 Duration，例如 `P7D`），到期日期仍单独保留；采购与地区报价输出的租用期限也使用 `duration`。`plans` 输出不包含 API 返回的登录密码；代理连接凭据只通过用户明确调用的 `generate` 操作返回。生成连接时使用 `plans` 返回的套餐编号。
 
 ## 订单和生命周期语义
 

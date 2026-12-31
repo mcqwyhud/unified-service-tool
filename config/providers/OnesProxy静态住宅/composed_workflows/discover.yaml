@@ -49,7 +49,7 @@ output:
             $unique:
               from: "{{records}}"
               select: attributes.proxy_format.value
-          duration_days:
+          duration:
             $unique:
               from: "{{records}}"
               select: attributes.term_days.value
@@ -164,14 +164,14 @@ output:
                               StaticBroadcastISPIP: 广播 ISP
                             key: "{{option}}"
                             default: "{{option}}"
-                - 编号: duration_days
-                  名称: 使用期限
+                - 编号: duration
+                  名称: 使用时长
                   选项:
                     $map:
-                      from: "{{dimensions.duration_days}}"
+                      from: "{{dimensions.duration}}"
                       as: option
                       value:
-                        值: "{{option}}"
+                        值: "P{{option}}D"
                         名称: "{{option}} 天"
                 - 编号: bandwidth_mbps
                   名称: 带宽
@@ -226,8 +226,6 @@ output:
                   名称: 安装费
                 - 编号: country_iso
                   名称: ISO 国家代码
-                - 编号: duration_days
-                  名称: 使用期限天数
                 - 编号: proxy_count
                   名称: 购买 IP 数量
                 - 编号: udp_enabled
@@ -247,7 +245,7 @@ output:
                         values: "{{dimensions.proxy_format}}"
                         value: "{{record.attributes.proxy_format.value}}"
                     - $index:
-                        values: "{{dimensions.duration_days}}"
+                        values: "{{dimensions.duration}}"
                         value: "{{record.attributes.term_days.value}}"
                     - $index:
                         values: "{{dimensions.bandwidth_mbps}}"
@@ -350,7 +348,6 @@ output:
                           Detroit: US
                         key: "{{record.attributes.region_code.value}}"
                         default: null
-                    - "{{record.attributes.term_days.value}}"
                     - 1
                     - $lookup:
                         from:

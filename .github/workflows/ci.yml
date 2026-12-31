@@ -12,6 +12,8 @@ on:
       - 'CONFIG_VERSION'
       - 'ust.example.yaml'
       - 'config/**'
+      - 'contracts/**'
+      - 'tools/**'
       - 'install.sh'
       - 'install.ps1'
       - 'Makefile'
@@ -26,6 +28,8 @@ on:
       - 'CONFIG_VERSION'
       - 'ust.example.yaml'
       - 'config/**'
+      - 'contracts/**'
+      - 'tools/**'
       - 'install.sh'
       - 'install.ps1'
       - 'Makefile'
@@ -35,7 +39,22 @@ permissions:
   contents: read
 
 jobs:
+  contracts:
+    name: Validate field registry and output contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Install contract validator dependency
+        run: python -m pip install PyYAML==6.0.2
+      - name: Validate field registry and output contracts
+        run: python tools/validate_contracts.py
+
   test:
+    needs: contracts
     name: Test and validate
     runs-on: ${{ matrix.os }}
     strategy:
