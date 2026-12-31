@@ -132,7 +132,7 @@ output:
                               "NG": 尼日利亚
                               Detroit: 美国·底特律
                             key: "{{option}}"
-                            default: "未知 UDP 状态（{{option}}）"
+                            default: "{{option}}"
                 - 编号: proxy_mode
                   名称: 代理模式
                   选项:
@@ -196,7 +196,7 @@ output:
                               "0": 关闭 UDP
                               "1": 开启 UDP
                             key: "{{option}}"
-                            default: "{{option}}"
+                            default: "未知 UDP 状态（{{option}}）"
               数据列定义:
                 - 编号: id
                   名称: 供应商规格编号
