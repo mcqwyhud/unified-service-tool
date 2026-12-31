@@ -28,6 +28,8 @@ on:
       - 'CONFIG_VERSION'
       - 'ust.example.yaml'
       - 'config/**'
+      - 'contracts/**'
+      - 'tools/**'
       - 'install.sh'
       - 'install.ps1'
       - 'Makefile'
