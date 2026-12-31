@@ -2,7 +2,7 @@
 fields:
   - id: duration
     name: 使用时长
-    meaning: 表示某项服务、资源或权益可使用/有效的时间长度；不表示计费周期、续费周期、轮换间隔、请求超时或单次会话持续时间。
+    meaning: 表示某项服务、资源或权益可使用/有效的时间长度；不表示计费周期、自动续费频率/续费间隔、轮换间隔、请求超时或单次会话持续时间。
     type: string
     format: ISO 8601 duration
     unit: ISO 8601 duration components
