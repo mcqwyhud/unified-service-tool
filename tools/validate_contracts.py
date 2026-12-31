@@ -106,10 +106,10 @@ for spec in duration_specs:
 provider_yaml = list((ROOT / "config/providers").rglob("*.yaml"))
 for path in provider_yaml:
     source = path.read_text(encoding="utf-8")
-    if re.search(r"编号:\\s*days\\s*\\n\\s*名称:\\s*(?:套餐天数|租用天数|续费天数|剩余天数|使用期限)", source):
+    if re.search(r"编号:\s*days\s*\n\s*名称:\s*(?:套餐天数|租用天数|续费天数|剩余天数|使用期限)", source):
         fail(f"{path.relative_to(ROOT)} exposes a duration as the non-standard field 'days'")
-    if re.search(r"编号:\\s*duration(?:\\s|$)", source):
-        if '"P{{' not in source and not re.search(r'值:\\s*P\\d', source):
+    if re.search(r"编号:\s*duration(?:\s|$)", source):
+        if '"P{{' not in source and not re.search(r'值:\s*P\d', source):
             fail(f"{path.relative_to(ROOT)} defines duration without converting it to ISO 8601")
 
 # Existing provider duration terms may remain in supplier inputs/intermediate responses.
