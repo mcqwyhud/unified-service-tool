@@ -148,7 +148,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} 核心"
                 - 编号: memory_value
                   名称: 内存容量
                   选项:
@@ -157,7 +157,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} MB"
                 - 编号: storage_value
                   名称: 存储容量
                   选项:
@@ -166,7 +166,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} GB"
                 - 编号: traffic_value
                   名称: 公网流量额度（GB）
                   选项:
@@ -175,7 +175,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} GB"
                 - 编号: storage_type
                   名称: 存储类型
                   选项:
@@ -184,7 +184,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} 存储类型"
               数据列定义:
                 - 编号: product_id
                   名称: 套餐编号
