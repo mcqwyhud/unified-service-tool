@@ -25,7 +25,7 @@
 | `generate` | POST `/v1/openApi/openApiDynamicGenerateProxyRule` | 连接信息记录 |
 | `purchase` | POST `/v1/openApi/openApiDynamicPurchaseNewIp` | 订单、受理状态、数量、套餐、金额和余额 |
 
-`discover` 的规格维度由 YAML 声明，包括代理模式、代理格式、流量和期限；每条真实报价对应一条稀疏数据行，不生成笛卡尔积。采购输出保留官方响应中的订单编号、代理类型、购买数量、流量、天数、金额和账户余额。状态 `accepted` 表示供应商已受理，不代表代理已交付。
+`discover` 的规格维度由 YAML 声明，包括代理模式、代理格式、流量和使用时长。使用时长统一采用字段注册表中的 `duration`，最终值为 ISO 8601 Duration（例如 `P30D`）；每条真实报价对应一条稀疏数据行，不生成笛卡尔积。采购输出保留官方响应中的订单编号、代理类型、购买数量、流量、天数、金额和账户余额。状态 `accepted` 表示供应商已受理，不代表代理已交付。
 
 ## 履约边界
 
