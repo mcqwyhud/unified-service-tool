@@ -157,7 +157,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}} MB"
+                        名称: "{{option}} MiB"
                 - 编号: storage_value
                   名称: 存储容量
                   选项:
@@ -166,7 +166,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}} GB"
+                        名称: "{{option}} GiB"
                 - 编号: traffic_value
                   名称: 公网流量额度（GB）
                   选项:
