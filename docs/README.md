@@ -19,6 +19,8 @@
 - [供应商配置格式](reference/PROVIDER_FORMAT.md)：provider.yaml、workflow、认证、分页、Join、组合流程和 output 语法。
 - [统一输出契约规范](reference/OUTPUT_CONTRACT.md)：统一 data 输出结构的正式定义。
 - [统一输出契约 YAML 示例](../contracts/data.yaml)：可直接查看完整示例。
+- [统一字段注册入口](../contracts/fields/registry.yaml)：所有正式字段的唯一注册清单。
+- [字段注册规则](../contracts/fields/README.md)：字段语义、编号、冲突处理和扩展规则。
 - [通用输出变换语法](reference/OUTPUT_TRANSFORMS.md)：$let、$map、$flat_map、$unique、$index、$get、$lookup。
 - [工具契约](reference/TOOL_CONTRACT.md)：CLI、SDK 和外部适配器使用的工具入口与行为。
 - [供应商清单](reference/SUPPORTED_PROVIDERS.md)：仓库内供应商配置目录及其验证边界。
