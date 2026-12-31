@@ -2,7 +2,7 @@
 
 UST 是通用的数据接入、处理与标准化引擎。它通过 YAML 配置 HTTP 请求、认证、响应映射、分页、数据关联、循环和聚合，将不同数据源的数据转换为调用方定义的输出契约。数据源可以是商品供应商 API、爬虫、物流、支付、云资源或其他服务；UST 核心不内置特定业务对象。
 
-**所有输出共用一套通用数据结构。** 统一入口为 `data`，通过数据集合、属性定义和值、可选规格定义、数据列定义及稀疏数组行表达数据。具体字段和含义由调用方与供应商 YAML 定义；契约供人和 AI 参考，不由 Runtime 加载或执行。
+**所有输出共用一套通用数据结构。** 统一入口为 `data`，通过数据集合、属性定义和值、可选规格定义、数据列定义及稀疏数组行表达数据。输出字段由 YAML 组织；正式字段的语义和格式由 [统一字段注册表](contracts/fields/registry.yaml) 唯一维护。契约和字段注册表供人和 AI 参考，不由 Runtime 加载或执行。
 
 UST 面向任意业务场景下可由当前 HTTP Runtime 表达的 API 请求，不限于商品发现、购买或续费。可为供应商任意 API 端点定义 operation，例如账户查询、余额查询、创建/修改/删除资源、启动/停止任务、订单与状态查询、批量操作及异步任务轮询；具体可用操作取决于供应商 API、权限和当前 Runtime 能力。
 
@@ -86,6 +86,8 @@ CLI、SDK 和外部适配器应共享同一 SQLite 数据库以保持幂等状�
 - [技术规范](docs/reference/PROVIDER_FORMAT.md)
 - [统一输出契约规范](docs/reference/OUTPUT_CONTRACT.md)
 - [统一输出契约 YAML 示例](contracts/data.yaml)
+- [统一字段注册表](contracts/fields/registry.yaml)
+- [字段注册规则](contracts/fields/README.md)
 - [工具契约](docs/reference/TOOL_CONTRACT.md)
 
 ## 统一输出结构
