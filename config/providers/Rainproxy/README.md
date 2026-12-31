@@ -16,7 +16,7 @@ API Base URL：`https://b2.rainproxy.io/api/v1`。认证使用 Bearer Public API
 
 | 操作 | API / 用途 |
 |---|---|
-| `discover` | GET `/isp/pools`，按 1、7、30 天查询 ISP 池、库存和价格 |
+| `discover` | GET `/isp/pools`，按 1、7、30 天查询 ISP 池、库存和价格；最终输出使用标准字段 `duration`（ISO 8601 Duration） |
 | `isp_locations` | GET `/isp/locations`，查询国家/城市类别、价格和库存 |
 | `plans` | GET `/plans`，查询当前账户套餐、用量、到期和自动续费状态 |
 | `plan_usage` | GET `/plans/{id}/usage`，查询套餐用量汇总和是否提供历史曲线 |
