@@ -13,8 +13,8 @@ except ImportError as exc:
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "contracts/fields/registry.yaml"
 ISO_DURATION = re.compile(
-    r"^P(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+W)?(?:\\d+D)?"
-    r"(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+(?:\\.\\d+)?S)?)?$"
+    r"^P(?=\d|T)(?:\d+Y)?(?:\d+M)?(?:\d+W)?(?:\d+D)?"
+    r"(?:T(?=\d)(?:\d+H)?(?:\d+M)?(?:\d+(?:\.\d+)?S)?)?$"
 )
 
 
@@ -107,11 +107,11 @@ composed = list((ROOT / "config/providers").glob("*/composed_workflows/discover.
 for path in composed:
     source = path.read_text(encoding="utf-8")
     if "duration_days" in source or "term_days" in source:
-        if not re.search(r"编号:\\s*duration(?:\\s|$)", source):
+        if not re.search(r"编号:\s*duration(?:\s|$)", source):
             fail(f"{path.relative_to(ROOT)} has duration data but does not output registered field 'duration'")
         if '值: "P{{option}}D"' not in source:
             fail(f"{path.relative_to(ROOT)} must convert day-based duration options to ISO 8601 (P{{option}}D)")
-    if re.search(r"编号:\\s*(?:duration_days|term_days)\\b", source):
+    if re.search(r"编号:\s*(?:duration_days|term_days)\b", source):
         fail(f"{path.relative_to(ROOT)} uses a non-standard duration field identifier")
 
 print(f"Validated {len(field_ids)} registered field(s), {len(yaml_paths)} YAML file(s), and {len(composed)} composed discovery workflow(s).")
