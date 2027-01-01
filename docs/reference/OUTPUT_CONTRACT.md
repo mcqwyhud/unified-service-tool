@@ -111,7 +111,7 @@ UST 使用一套通用数据输出契约：
         语义值: P90D
 ```
 
-- `语义.编号` 是稳定、开放的跨供应商语义标识，例如 `duration`、`traffic`、`bandwidth`、`region`、`ip_type`、`protocol`；它不是字段注册表，不要求所有数据集合使用相同的规格编号。
+- `语义.编号` 是稳定、开放的跨供应商语义标识，例如 `duration`、`billing_period`、`traffic`、`bandwidth`、`region`、`ip_type`、`protocol`；它不是字段注册表，不要求所有数据集合使用相同的规格编号。
 - `语义.格式` 描述标准值格式，例如 `iso8601`、`quantity`、`iso3166-1-alpha-2`；`语义.单位` 描述标准单位，例如 `GiB`、`Mbps`。
 - `选项[].值` 始终保留供应商原始值，供销售 SKU 匹配和供应商采购参数使用；`选项[].语义值` 是可选的标准化值，供总控通用业务逻辑使用。
 - `duration + iso8601` 的语义值必须使用 ISO 8601 Duration，例如 `P30D`、`P1M`、`P1Y`。月、年保留日历语义，不得换算成固定天数。
