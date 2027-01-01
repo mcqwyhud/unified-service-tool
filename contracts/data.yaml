@@ -115,7 +115,7 @@ data:
       - 编号: billing_period
         名称: 计费周期
         语义:
-          编号: duration
+          编号: billing_period
           格式: iso8601
         选项:
           - 值: monthly
