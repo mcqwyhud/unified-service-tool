@@ -1,4 +1,4 @@
 {
-  "days": "{{input.parameters.days}}",
+  "days": {"$duration_days": "{{input.parameters.duration}}"},
   "proxy_ids": "{{input.parameters.proxy_ids}}"
 }
