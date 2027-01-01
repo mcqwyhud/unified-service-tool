@@ -2,6 +2,7 @@
 """Validate UST output-contract examples and provider YAML syntax."""
 
 from pathlib import Path
+import re
 import sys
 
 try:
@@ -44,6 +45,35 @@ for collection_index, collection in enumerate(example["data"]):
         fail(f"data[{collection_index}] specifications and columns must be arrays")
     if not isinstance(rows, list):
         fail(f"data[{collection_index}] 数据 must be an array")
+    for spec_index, spec in enumerate(specs):
+        if not isinstance(spec, dict):
+            fail(f"data[{collection_index}].规格定义[{spec_index}] must be an object")
+        semantic = spec.get("语义")
+        if semantic is not None:
+            if not isinstance(semantic, dict) or not isinstance(semantic.get("编号"), str) or not semantic["编号"].strip():
+                fail(f"data[{collection_index}].规格定义[{spec_index}] has invalid 语义.编号")
+            for key in ("格式", "单位"):
+                if key in semantic and not isinstance(semantic[key], str):
+                    fail(f"data[{collection_index}].规格定义[{spec_index}].语义.{key} must be a string")
+            options = spec.get("选项", [])
+            if not isinstance(options, list):
+                fail(f"data[{collection_index}].规格定义[{spec_index}].选项 must be an array")
+            for option_index, option in enumerate(options):
+                if not isinstance(option, dict):
+                    fail(f"data[{collection_index}].规格定义[{spec_index}].选项[{option_index}] must be an object")
+                if "语义值" not in option:
+                    continue
+                normalized = option["语义值"]
+                if normalized is None or isinstance(normalized, (dict, list)):
+                    fail(f"data[{collection_index}].规格定义[{spec_index}].选项[{option_index}].语义值 must be a non-null scalar")
+                if semantic["编号"] == "duration" and semantic.get("格式") == "iso8601":
+                    if not isinstance(normalized, str) or not re.fullmatch(
+                        r"P(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+W)?(?:\\d+D)?"
+                        r"(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+(?:\\.\\d+)?S)?)?",
+                        normalized,
+                    ):
+                        fail(f"data[{collection_index}].规格定义[{spec_index}].选项[{option_index}] has invalid ISO 8601 Duration semantic value")
+
     expected_width = len(specs) + len(columns)
     for row_index, row in enumerate(rows):
         if not isinstance(row, list):
