@@ -83,8 +83,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}} 天"
-                        语义值: "P{{option}}D"
+                        名称: "{{option}}"
                 - 编号: term_days
                   名称: 使用时长
                   语义:
@@ -97,6 +96,7 @@ output:
                       value:
                         值: "{{option}}"
                         名称: "{{option}} 天"
+                        语义值: "P{{option}}D"
               数据列定义:
                 - 编号: id
                   名称: 供应商规格编号
