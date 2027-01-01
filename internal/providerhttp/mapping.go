@@ -51,29 +51,6 @@ func requestPayload(operation providerconfig.Operation, source any) (any, error)
 var placeholderPattern = regexp.MustCompile("^\\{\\{([a-zA-Z0-9_.-]+)(\\?)?\\}\\}$")
 var embeddedPlaceholderPattern = regexp.MustCompile("\\{\\{([a-zA-Z0-9_.-]+)\\}\\}")
 
-var durationDaysPattern = regexp.MustCompile("^P([1-9][0-9]*)(D|W)$")
-
-// durationToDays converts only fixed whole-day ISO 8601 durations. Calendar
-// months/years and time components cannot be represented by supplier APIs that
-// accept a fixed integer day count, so they fail closed instead of being guessed.
-func durationToDays(value string) (int, error) {
-    match := durationDaysPattern.FindStringSubmatch(value)
-    if match == nil {
-        return 0, fmt.Errorf("duration %q cannot be represented as a whole number of supplier days", value)
-    }
-    count, err := strconv.ParseInt(match[1], 10, 64)
-    if err != nil || count <= 0 {
-        return 0, fmt.Errorf("duration %q has an invalid day count", value)
-    }
-    multiplier := int64(1)
-    if match[2] == "W" { multiplier = 7 }
-    maxInt := int64(^uint(0) >> 1)
-    if count > maxInt/multiplier {
-        return 0, fmt.Errorf("duration %q exceeds the supported supplier day count", value)
-    }
-    return int(count * multiplier), nil
-}
-
 // renderTemplateValue resolves JSON placeholders and the declared safe template transforms.
 func renderTemplateValue(value any, source any, inArray bool) (any, error) {
     switch typed := value.(type) {
@@ -98,18 +75,6 @@ func renderTemplateValue(value any, source any, inArray bool) (any, error) {
         if unresolved { return nil, fmt.Errorf("request template contains an unresolved placeholder: %s", result) }
         return result, nil
     case map[string]any:
-        if raw, ok := typed["$duration_days"]; ok {
-            if len(typed) != 1 {
-                return nil, errors.New("$duration_days must be the only key in its template object")
-            }
-            rendered, err := renderTemplateValue(raw, source, false)
-            if err != nil { return nil, err }
-            text, ok := rendered.(string)
-            if !ok { return nil, errors.New("$duration_days requires an ISO 8601 duration string") }
-            days, err := durationToDays(text)
-            if err != nil { return nil, err }
-            return days, nil
-        }
         output := make(map[string]any, len(typed))
         for key, child := range typed {
             rendered, err := renderTemplateValue(child, source, false)
