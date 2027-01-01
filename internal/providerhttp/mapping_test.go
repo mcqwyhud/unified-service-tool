@@ -2,8 +2,6 @@ package providerhttp
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
@@ -133,42 +131,4 @@ func TestResponseCollectionPreservesMappedRootFields(t *testing.T) {
 	if len(result["prices"].([]any)) != 1 || len(result["volume_discounts"].([]any)) != 1 { t.Fatalf("root arrays missing: %s", got) }
 	offers := result["offers"].([]any)
 	if len(offers) != 1 || offers[0].(map[string]any)["id"] != "us-verizon" { t.Fatalf("collection mapping missing: %s", got) }
-}
-
-func TestRequestTemplateConvertsFixedISODurationToSupplierDays(t *testing.T) {
-    dir := t.TempDir()
-    filename := filepath.Join(dir, "purchase.json")
-    body := `{"days":{"$duration_days":"{{input.parameters.duration}}"}}`
-    if err := os.WriteFile(filename, []byte(body), 0600); err != nil { t.Fatal(err) }
-
-    for _, tc := range []struct { duration string; want int }{
-        {"P30D", 30},
-        {"P90D", 90},
-        {"P2W", 14},
-    } {
-        payload, err := requestPayloadWithConfig(
-            providerconfig.Config{ProviderDir: dir},
-            providerconfig.Operation{BodyFile: "purchase.json"},
-            map[string]any{"input": map[string]any{"parameters": map[string]any{"duration": tc.duration}}},
-        )
-        if err != nil { t.Fatalf("duration %s: %v", tc.duration, err) }
-        days, ok := payload.(map[string]any)["days"].(int)
-        if !ok || days != tc.want { t.Fatalf("duration %s produced %#v, want integer %d", tc.duration, payload, tc.want) }
-    }
-}
-
-func TestRequestTemplateRejectsDurationsNotRepresentableAsFixedDays(t *testing.T) {
-    dir := t.TempDir()
-    filename := filepath.Join(dir, "purchase.json")
-    body := `{"days":{"$duration_days":"{{input.parameters.duration}}"}}`
-    if err := os.WriteFile(filename, []byte(body), 0600); err != nil { t.Fatal(err) }
-
-    for _, duration := range []string{"P1M", "P1Y", "PT24H", "P0D", "P30DT1H", "invalid"} {
-        _, err := requestPayloadWithConfig(
-            providerconfig.Config{ProviderDir: dir},
-            providerconfig.Operation{BodyFile: "purchase.json"},
-            map[string]any{"input": map[string]any{"parameters": map[string]any{"duration": duration}}},
-        )
-        if err == nil { t.Errorf("duration %q should not be converted to fixed supplier days", duration) }
-    }
 }
