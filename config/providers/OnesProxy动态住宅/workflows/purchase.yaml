@@ -63,8 +63,8 @@ output:
           名称: 账户余额
         - 编号: gigabyte
           名称: 流量额度 GiB
-        - 编号: duration
-          名称: 使用时长
+        - 编号: days
+          名称: 套餐天数
         - 编号: amount
           名称: 套餐费用
       数据:
@@ -76,5 +76,5 @@ output:
           - "{{response.quantity}}"
           - "{{response.balance}}"
           - "{{response.gigabyte}}"
-          - "P{{response.days}}D"
+          - "{{response.days}}"
           - "{{response.amount}}"
