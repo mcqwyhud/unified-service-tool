@@ -40,7 +40,7 @@ output:
             $unique:
               from: "{{records}}"
               select: attributes.resource_pool.value
-          duration:
+          term_days:
             $unique:
               from: "{{records}}"
               select: attributes.duration_days.value
@@ -82,13 +82,13 @@ output:
                       from: "{{dimensions.resource_pool}}"
                       as: option
                       value:
-                        值: "P{{option}}D"
+                        值: "{{option}}"
                         名称: "{{option}} 天"
-                - 编号: duration
+                - 编号: term_days
                   名称: 使用时长
                   选项:
                     $map:
-                      from: "{{dimensions.duration}}"
+                      from: "{{dimensions.term_days}}"
                       as: option
                       value:
                         值: "{{option}}"
@@ -120,7 +120,7 @@ output:
                         values: "{{dimensions.resource_pool}}"
                         value: "{{record.attributes.resource_pool.value}}"
                     - $index:
-                        values: "{{dimensions.duration}}"
+                        values: "{{dimensions.term_days}}"
                         value: "{{record.attributes.duration_days.value}}"
                     - "{{record.id}}"
                     - $get:
