@@ -87,7 +87,7 @@ output:
                       as: option
                       value:
                         值: "{{option}}"
-                        名称: "{{option}}"
+                        名称: "{{option}} 天"
                 - 编号: term_days
                   名称: 使用时长
                   语义:
