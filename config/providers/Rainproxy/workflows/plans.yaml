@@ -52,8 +52,8 @@ output:
           名称: 生效日期
         - 编号: expires_at
           名称: 到期日期
-        - 编号: duration
-          名称: 剩余使用时长
+        - 编号: days_left
+          名称: 剩余天数
         - 编号: status
           名称: 套餐状态
         - 编号: auto_renew
@@ -75,7 +75,7 @@ output:
             - "{{plan.usage_percent}}"
             - "{{plan.active_since}}"
             - "{{plan.expires_at}}"
-            - "P{{plan.days_left}}D"
+            - "{{plan.days_left}}"
             - "{{plan.status}}"
             - "{{plan.auto_renew}}"
             - "{{plan.free_trial}}"
