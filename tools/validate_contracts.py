@@ -68,8 +68,8 @@ for collection_index, collection in enumerate(example["data"]):
                     fail(f"data[{collection_index}].规格定义[{spec_index}].选项[{option_index}].语义值 must be a non-null scalar")
                 if semantic["编号"] == "duration" and semantic.get("格式") == "iso8601":
                     if not isinstance(normalized, str) or not re.fullmatch(
-                        r"P(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+W)?(?:\\d+D)?"
-                        r"(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+(?:\\.\\d+)?S)?)?",
+                        r"P(?=\d|T)(?:\d+Y)?(?:\d+M)?(?:\d+W)?(?:\d+D)?"
+                        r"(?:T(?=\d)(?:\d+H)?(?:\d+M)?(?:\d+(?:\.\d+)?S)?)?",
                         normalized,
                     ):
                         fail(f"data[{collection_index}].规格定义[{spec_index}].选项[{option_index}] has invalid ISO 8601 Duration semantic value")
