@@ -166,6 +166,9 @@ output:
                             default: "{{option}}"
                 - 编号: term_days
                   名称: 使用时长
+                  语义:
+                    编号: duration
+                    格式: iso8601
                   选项:
                     $map:
                       from: "{{dimensions.term_days}}"
@@ -173,8 +176,13 @@ output:
                       value:
                         值: "{{option}}"
                         名称: "{{option}} 天"
+                        语义值: "P{{option}}D"
                 - 编号: bandwidth_mbps
                   名称: 带宽
+                  语义:
+                    编号: bandwidth
+                    格式: quantity
+                    单位: Mbps
                   选项:
                     $map:
                       from: "{{dimensions.bandwidth_mbps}}"
@@ -182,6 +190,7 @@ output:
                       value:
                         值: "{{option}}"
                         名称: "{{option}} Mbps"
+                        语义值: "{{option}}"
                 - 编号: udp_status
                   名称: UDP 功能
                   选项:
