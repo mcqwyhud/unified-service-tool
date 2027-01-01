@@ -34,8 +34,8 @@ output:
           名称: 可用库存
         - 编号: currency
           名称: 币种
-        - 编号: duration
-          名称: 使用时长
+        - 编号: days
+          名称: 使用天数
         - 编号: max_ips
           名称: 单次最大购买数量
       数据:
@@ -49,7 +49,7 @@ output:
             - "{{item.price_per_ip}}"
             - "{{item.stock}}"
             - "{{response.currency}}"
-            - "P{{response.days}}D"
+            - "{{response.days}}"
             - "{{response.max_ips}}"
     - 编号: rainproxy_isp_city_offers
       类型: proxy_offer
@@ -69,8 +69,8 @@ output:
           名称: 可用库存
         - 编号: currency
           名称: 币种
-        - 编号: duration
-          名称: 使用时长
+        - 编号: days
+          名称: 使用天数
         - 编号: max_ips
           名称: 单次最大购买数量
       数据:
@@ -85,5 +85,5 @@ output:
             - "{{item.price_per_ip}}"
             - "{{item.stock}}"
             - "{{response.currency}}"
-            - "P{{response.days}}D"
+            - "{{response.days}}"
             - "{{response.max_ips}}"
