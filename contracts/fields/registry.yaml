@@ -1,4 +1,0 @@
-# UST 统一字段注册入口
-version: 1
-files:
-  - common.yaml
