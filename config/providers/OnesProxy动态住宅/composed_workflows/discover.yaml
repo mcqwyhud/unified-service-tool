@@ -66,6 +66,10 @@ output:
                         名称: 动态住宅代理
                 - 编号: traffic_gib
                   名称: 流量
+                  语义:
+                    编号: traffic
+                    格式: quantity
+                    单位: GiB
                   选项:
                     $map:
                       from: "{{dimensions.traffic_gib}}"
@@ -73,8 +77,12 @@ output:
                       value:
                         值: "{{option}}"
                         名称: "{{option}} GiB"
+                        语义值: "{{option}}"
                 - 编号: term_days
                   名称: 使用时长
+                  语义:
+                    编号: duration
+                    格式: iso8601
                   选项:
                     $map:
                       from: "{{dimensions.term_days}}"
@@ -82,6 +90,7 @@ output:
                       value:
                         值: "{{option}}"
                         名称: "{{option}} 天"
+                        语义值: "P{{option}}D"
               数据列定义:
                 - 编号: id
                   名称: 供应商套餐编号
