@@ -14,10 +14,10 @@ input_schema:
           title: 国家或地区代码
           minLength: 2
           maxLength: 2
-        days:
-          type: integer
-          title: 套餐天数
-          minimum: 1
+        duration:
+          type: string
+          title: 使用时长
+          enum: [P30D, P90D, P180D, P360D]
         bandwidth:
           type: number
           title: 带宽
@@ -29,7 +29,7 @@ input_schema:
           type: integer
           title: UDP 状态
           enum: [0, 1]
-      required: [proxy_format, country_code, days]
+      required: [proxy_format, country_code, duration]
       additionalProperties: false
     quantity:
       type: integer
