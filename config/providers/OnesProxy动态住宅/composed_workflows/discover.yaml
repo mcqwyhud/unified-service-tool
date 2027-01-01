@@ -48,6 +48,9 @@ output:
               规格定义:
                 - 编号: proxy_mode
                   名称: 代理模式
+                  语义:
+                    编号: ip_type
+                    格式: enum
                   选项:
                     $map:
                       from: "{{dimensions.proxy_mode}}"
@@ -55,8 +58,12 @@ output:
                       value:
                         值: "{{option}}"
                         名称: 动态住宅
+                        语义值: "{{option}}"
                 - 编号: proxy_format
                   名称: 代理格式
+                  语义:
+                    编号: proxy_format
+                    格式: enum
                   选项:
                     $map:
                       from: "{{dimensions.proxy_format}}"
@@ -64,6 +71,7 @@ output:
                       value:
                         值: "{{option}}"
                         名称: 动态住宅代理
+                        语义值: "{{option}}"
                 - 编号: traffic_gib
                   名称: 流量
                   语义:
