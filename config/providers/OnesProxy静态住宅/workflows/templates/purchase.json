@@ -7,7 +7,7 @@
       "count": "{{input.quantity}}"
     }
   ],
-  "days": {"$duration_days": "{{input.parameters.duration}}"},
+  "days": "{{input.parameters.days}}",
   "auto_extend": -1,
   "bandwidth": "{{input.parameters.bandwidth?}}",
   "label_id": "{{input.parameters.label_id?}}",
