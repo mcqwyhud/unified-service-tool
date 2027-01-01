@@ -125,6 +125,20 @@ data:
             名称: 年付
             语义值: P1Y
 
+      - 编号: bandwidth_mbps
+        名称: 带宽
+        语义:
+          编号: bandwidth
+          格式: quantity
+          单位: Mbps
+        选项:
+          - 值: 100
+            名称: 100 Mbps
+            语义值: 100
+          - 值: 500
+            名称: 500 Mbps
+            语义值: 500
+
     数据列定义:
       - 编号: id
         名称: 供应商规格编号
@@ -144,10 +158,37 @@ data:
         名称: 采购币种
 
     数据:
-      - [0, 0, us_basic_monthly, 2, 4, GB, 50, GB, 8, USD]
-      - [1, 1, de_basic_yearly, 4, 8, GB, 100, GB, 80, USD]
+      - [0, 0, 0, us_basic_monthly, 2, 4, GB, 50, GB, 8, USD]
+      - [1, 1, 1, de_basic_yearly, 4, 8, GB, 100, GB, 80, USD]
 
-  # 示例三：域名对象。没有规格维度时，数据行直接按数据列定义排列。
+  # 示例三：流量套餐。流量语义使用标准单位 GiB，原始选项值仍保留供应商表示。
+  - 编号: traffic_package
+    类型: traffic_package
+    名称: 流量套餐
+    规格定义:
+      - 编号: traffic_amount
+        名称: 流量额度
+        语义:
+          编号: traffic
+          格式: quantity
+          单位: GiB
+        选项:
+          - 值: 10
+            名称: 10 GiB
+            语义值: 10
+          - 值: 50
+            名称: 50 GiB
+            语义值: 50
+    数据列定义:
+      - 编号: id
+        名称: 供应商套餐编号
+      - 编号: purchase_price
+        名称: 采购价格
+    数据:
+      - [0, traffic_10_gib, 5]
+      - [1, traffic_50_gib, 18]
+
+  # 示例四：域名对象。没有规格维度时，数据行直接按数据列定义排列。
   - 编号: domains
     类型: domain_record
     名称: 域名记录
@@ -172,7 +213,7 @@ data:
       - [domain_001, example.test, test, true, available, false, [ns1.example.test, ns2.example.test]]
       - [domain_002, sample.test, test, false, registered, true, [ns1.sample.test, ns2.sample.test]]
 
-  # 示例四：支付交易。交易不是商品 SKU，也不需要规格定义。
+  # 示例五：支付交易。交易不是商品 SKU，也不需要规格定义。
   - 编号: payments
     类型: payment_transaction
     名称: 支付交易
@@ -191,7 +232,7 @@ data:
       - [tx_001, 100, USD, completed]
       - [tx_002, 200, EUR, pending]
 
-  # 示例五：爬虫任务。字段可以按业务需要自由定义。
+  # 示例六：爬虫任务。字段可以按业务需要自由定义。
   - 编号: crawler_tasks
     类型: crawler_task
     名称: 爬虫任务
