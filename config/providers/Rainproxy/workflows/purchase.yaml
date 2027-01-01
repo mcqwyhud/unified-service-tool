@@ -70,8 +70,8 @@ output:
           名称: 供应商说明
         - 编号: isp
           名称: ISP 信息
-        - 编号: duration
-          名称: 使用时长
+        - 编号: days
+          名称: 使用天数
         - 编号: quantity
           名称: 购买数量
         - 编号: price_per_ip
@@ -87,7 +87,7 @@ output:
           - "{{response.status}}"
           - "{{response.message}}"
           - "{{response.isp}}"
-          - "P{{response.days}}D"
+          - "{{response.days}}"
           - "{{response.quantity}}"
           - "{{response.price_per_ip}}"
           - "{{response.charged}}"
