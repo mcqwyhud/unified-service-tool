@@ -17,15 +17,6 @@ input_schema:
           type: string
           title: 使用时长
           enum: [P30D, P90D, P180D, P360D]
-        region_code:
-          type: string
-          title: 供应商地区标识
-          minLength: 1
-        country_iso:
-          type: string
-          title: ISO 国家代码
-          minLength: 2
-          maxLength: 2
         bandwidth:
           type: number
           title: 带宽
@@ -38,7 +29,7 @@ input_schema:
           type: integer
           title: UDP 状态
           enum: [0, 1]
-      required: [proxy_format, country_code, region_code, country_iso, duration]
+      required: [proxy_format, country_code, duration]
       additionalProperties: false
     quantity:
       type: integer
