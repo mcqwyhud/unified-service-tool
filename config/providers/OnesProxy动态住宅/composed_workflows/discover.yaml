@@ -36,7 +36,7 @@ output:
             $unique:
               from: "{{records}}"
               select: attributes.traffic_gib.value
-          duration:
+          term_days:
             $unique:
               from: "{{records}}"
               select: attributes.duration_days.value
@@ -73,14 +73,14 @@ output:
                       value:
                         值: "{{option}}"
                         名称: "{{option}} GiB"
-                - 编号: duration
+                - 编号: term_days
                   名称: 使用时长
                   选项:
                     $map:
-                      from: "{{dimensions.duration}}"
+                      from: "{{dimensions.term_days}}"
                       as: option
                       value:
-                        值: "P{{option}}D"
+                        值: "{{option}}"
                         名称: "{{option}} 天"
               数据列定义:
                 - 编号: id
@@ -118,7 +118,7 @@ output:
                         values: "{{dimensions.traffic_gib}}"
                         value: "{{record.attributes.traffic_gib.value}}"
                     - $index:
-                        values: "{{dimensions.duration}}"
+                        values: "{{dimensions.term_days}}"
                         value: "{{record.attributes.duration_days.value}}"
                     - "{{record.id}}"
                     - "{{record.attributes.purchase_price.value}}"
