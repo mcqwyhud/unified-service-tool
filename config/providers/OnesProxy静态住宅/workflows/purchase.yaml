@@ -15,9 +15,8 @@ input_schema:
           minLength: 1
         country_code:
           type: string
-          title: 国家或地区代码
-          minLength: 2
-          maxLength: 2
+          title: 供应商地区代码
+          minLength: 1
         duration:
           type: string
           title: 使用时长
