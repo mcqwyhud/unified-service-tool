@@ -59,8 +59,8 @@ output:
           名称: 续费数量
         - 编号: balance
           名称: 账户余额
-        - 编号: duration
-          名称: 使用时长
+        - 编号: days
+          名称: 续费天数
         - 编号: amount
           名称: 套餐费用
       数据:
@@ -69,5 +69,5 @@ output:
           - "{{response.status}}"
           - "{{response.quantity}}"
           - "{{response.balance}}"
-          - "P{{response.days}}D"
+          - "{{response.days}}"
           - "{{response.amount}}"
