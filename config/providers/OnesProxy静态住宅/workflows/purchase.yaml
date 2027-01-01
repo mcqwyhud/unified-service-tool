@@ -31,8 +31,9 @@ input_schema:
           title: 带宽
           minimum: 0
         label_id:
-          type: string
+          type: integer
           title: 业务标签编号
+          minimum: 1
         udp_status:
           type: integer
           title: UDP 状态
