@@ -84,8 +84,12 @@ output:
                       value:
                         值: "{{option}}"
                         名称: "{{option}} 天"
+                        语义值: "P{{option}}D"
                 - 编号: term_days
                   名称: 使用时长
+                  语义:
+                    编号: duration
+                    格式: iso8601
                   选项:
                     $map:
                       from: "{{dimensions.term_days}}"
