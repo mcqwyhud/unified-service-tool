@@ -69,12 +69,16 @@ output:
               规格定义:
                 - 编号: region_code
                   名称: 地区
+                  语义:
+                    编号: region
+                    格式: provider_code
                   选项:
                     $map:
                       from: "{{dimensions.region_code}}"
                       as: option
                       value:
                         值: "{{option}}"
+                        语义值: "{{option}}"
                         名称:
                           $lookup:
                             from:
@@ -135,12 +139,16 @@ output:
                             default: "{{option}}"
                 - 编号: proxy_mode
                   名称: 代理模式
+                  语义:
+                    编号: ip_type
+                    格式: enum
                   选项:
                     $map:
                       from: "{{dimensions.proxy_mode}}"
                       as: option
                       value:
                         值: "{{option}}"
+                        语义值: "{{option}}"
                         名称:
                           $lookup:
                             from:
@@ -151,12 +159,16 @@ output:
                             default: "{{option}}"
                 - 编号: proxy_format
                   名称: 代理格式
+                  语义:
+                    编号: proxy_format
+                    格式: enum
                   选项:
                     $map:
                       from: "{{dimensions.proxy_format}}"
                       as: option
                       value:
                         值: "{{option}}"
+                        语义值: "{{option}}"
                         名称:
                           $lookup:
                             from:
@@ -193,6 +205,9 @@ output:
                         语义值: "{{option}}"
                 - 编号: udp_status
                   名称: UDP 功能
+                  语义:
+                    编号: udp_support
+                    格式: boolean
                   选项:
                     $map:
                       from: "{{dimensions.udp_status}}"
