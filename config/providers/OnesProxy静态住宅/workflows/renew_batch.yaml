@@ -5,10 +5,10 @@ input_schema:
     parameters:
       type: object
       properties:
-        days:
-          type: integer
-          title: 续费天数
-          minimum: 1
+        duration:
+          type: string
+          title: 使用时长
+          enum: [P30D, P90D, P180D, P360D]
         proxy_ids:
           type: array
           title: 代理编号列表
@@ -16,7 +16,7 @@ input_schema:
           items:
             type: string
             minLength: 1
-      required: [days, proxy_ids]
+      required: [duration, proxy_ids]
       additionalProperties: false
   required: [parameters]
   additionalProperties: false
