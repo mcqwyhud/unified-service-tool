@@ -51,7 +51,6 @@ func requestPayload(operation providerconfig.Operation, source any) (any, error)
 var placeholderPattern = regexp.MustCompile("^\\{\\{([a-zA-Z0-9_.-]+)(\\?)?\\}\\}$")
 var embeddedPlaceholderPattern = regexp.MustCompile("\\{\\{([a-zA-Z0-9_.-]+)\\}\\}")
 
-// renderTemplateValue resolves JSON placeholders without evaluating code.
 var durationDaysPattern = regexp.MustCompile("^P([1-9][0-9]*)(D|W)$")
 
 // durationToDays converts only fixed whole-day ISO 8601 durations. Calendar
@@ -75,6 +74,7 @@ func durationToDays(value string) (int, error) {
     return int(count * multiplier), nil
 }
 
+// renderTemplateValue resolves JSON placeholders and the declared safe template transforms.
 func renderTemplateValue(value any, source any, inArray bool) (any, error) {
     switch typed := value.(type) {
     case string:
