@@ -63,12 +63,16 @@ output:
               规格定义:
                 - 编号: proxy_mode
                   名称: 代理模式
+                  语义:
+                    编号: ip_type
+                    格式: enum
                   选项:
                     $map:
                       from: "{{dimensions.proxy_mode}}"
                       as: option
                       value:
                         值: "{{option}}"
+                        语义值: "{{option}}"
                         名称:
                           $lookup:
                             from:
