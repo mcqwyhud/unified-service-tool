@@ -5,10 +5,6 @@ input_schema:
     parameters:
       type: object
       properties:
-        proxy_type:
-          type: string
-          title: 代理类型
-          minLength: 1
         proxy_format:
           type: string
           title: 代理产品格式
@@ -41,7 +37,7 @@ input_schema:
           type: integer
           title: UDP 状态
           enum: [0, 1]
-      required: [proxy_type, proxy_format, country_code, region_code, country_iso, duration]
+      required: [proxy_format, country_code, region_code, country_iso, duration]
       additionalProperties: false
     quantity:
       type: integer
