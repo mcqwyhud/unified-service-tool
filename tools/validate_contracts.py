@@ -49,6 +49,12 @@ for collection_index, collection in enumerate(example["data"]):
         if not isinstance(spec, dict):
             fail(f"data[{collection_index}].规格定义[{spec_index}] must be an object")
         semantic = spec.get("语义")
+        if semantic is None:
+            options_without_semantics = spec.get("选项", [])
+            if isinstance(options_without_semantics, list) and any(
+                isinstance(option, dict) and "语义值" in option for option in options_without_semantics
+            ):
+                fail(f"data[{collection_index}].规格定义[{spec_index}] has 语义值 without 语义 metadata")
         if semantic is not None:
             if not isinstance(semantic, dict) or not isinstance(semantic.get("编号"), str) or not semantic["编号"].strip():
                 fail(f"data[{collection_index}].规格定义[{spec_index}] has invalid 语义.编号")
