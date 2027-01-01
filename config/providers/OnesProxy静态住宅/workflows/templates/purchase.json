@@ -1,5 +1,5 @@
 {
-  "proxy_type": "{{input.parameters.proxy_type}}",
+  "proxy_type": "StaticResidentialProxy",
   "proxy_format": "{{input.parameters.proxy_format}}",
   "buy_data": [
     {
