@@ -52,61 +52,7 @@ var placeholderPattern = regexp.MustCompile("^\\{\\{([a-zA-Z0-9_.-]+)(\\?)?\\}\\
 var embeddedPlaceholderPattern = regexp.MustCompile("\\{\\{([a-zA-Z0-9_.-]+)\\}\\}")
 
 // renderTemplateValue resolves JSON placeholders without evaluating code.
-var durationDaysPattern = regexp.MustCompile(`^P([1-9][0-9]*)(D|W)package providerhttp
-
-import (
-	"bytes"
-	"encoding/json"
-	"errors"
-	"fmt"
-	"os"
-	"path/filepath"
-	"regexp"
-	"strconv"
-	"strings"
-	"time"
-
-	"github.com/mcqwyhud/unified-service-tool/internal/providerconfig"
-)
-
-func requestPayloadWithConfig(config providerconfig.Config, operation providerconfig.Operation, source any)(any,error) {
-    if operation.BodyFile != "" {
-        if config.ProviderDir == "" { return nil, errors.New("provider directory is unavailable for body template") }
-        filename := filepath.Join(config.ProviderDir, filepath.Clean(operation.BodyFile))
-        raw, err := os.ReadFile(filename)
-        if err != nil { return nil, fmt.Errorf("read request body template: %w", err) }
-        var template any
-        if err := json.Unmarshal(raw, &template); err != nil { return nil, fmt.Errorf("decode request body template %s: %w", operation.BodyFile, err) }
-        encoded, err := json.Marshal(source); if err != nil { return nil, err }
-        var decoded any
-        if err := json.Unmarshal(encoded, &decoded); err != nil { return nil, err }
-        return renderTemplateValue(template, decoded, false)
-    }
-	if len(operation.RequestMapping)==0 && len(operation.OptionalRequestMapping)==0 { return source,nil }
-	var decoded any
-	encoded,err:=json.Marshal(source); if err!=nil{return nil,err}
-	if err=json.Unmarshal(encoded,&decoded); err!=nil{return nil,err}
-	result:=map[string]any{}
-	for target,path:=range operation.RequestMapping {
-		value,ok:=getPath(decoded,path); if !ok { return nil,fmt.Errorf("request mapping source %q is missing",path) }
-		if err:=setPath(result,target,value); err!=nil{return nil,err}
-	}
-	for target,path:=range operation.OptionalRequestMapping {
-		value,ok:=getPath(decoded,path); if !ok { continue }
-		if err:=setPath(result,target,value); err!=nil{return nil,err}
-	}
-	return result,nil
-}
-
-
-func requestPayload(operation providerconfig.Operation, source any) (any, error) { return requestPayloadWithConfig(providerconfig.Config{}, operation, source) }
-
-
-var placeholderPattern = regexp.MustCompile("^\\{\\{([a-zA-Z0-9_.-]+)(\\?)?\\}\\}$")
-var embeddedPlaceholderPattern = regexp.MustCompile("\\{\\{([a-zA-Z0-9_.-]+)\\}\\}")
-
-// renderTemplateValue resolves JSON placeholders without evaluating code.
-)
+var durationDaysPattern = regexp.MustCompile("^P([1-9][0-9]*)(D|W)$")
 
 // durationToDays converts only fixed whole-day ISO 8601 durations. Calendar
 // months/years and time components cannot be represented by supplier APIs that
